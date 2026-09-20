@@ -158,10 +158,15 @@ final class BundleStatus {
     return json;
   }
 
-  /** The {@code revision} in a bundle's manifest, or null when it has none. */
+  /**
+   * The {@code revision} in a bundle's manifest, or null when it has none. An empty revision counts as
+   * none, as OPA's {@code omitempty} on the revision fields leaves it out.
+   */
   static String revisionOf(Bundle bundle) {
-    final Object revision = bundle == null || bundle.manifest == null ? null : bundle.manifest.get("revision");
-    return revision == null ? null : String.valueOf(revision);
+    if (bundle == null || bundle.manifest == null || bundle.manifest.getRevision().isEmpty()) {
+      return null;
+    }
+    return bundle.manifest.getRevision();
   }
 
   private static String orEmpty(String text) {

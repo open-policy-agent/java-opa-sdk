@@ -611,9 +611,10 @@ public final class DecisionLogPlugin implements Plugin {
         ObjectNode bundlesNode = MAPPER.createObjectNode();
         for (Map.Entry<String, Bundle> entry : bundles.entrySet()) {
           ObjectNode bundleInfo = MAPPER.createObjectNode();
-          if (entry.getValue().manifest != null
-              && entry.getValue().manifest.containsKey("revision")) {
-            bundleInfo.put("revision", String.valueOf(entry.getValue().manifest.get("revision")));
+          // OPA's BundleInfoV1.Revision is `omitempty`: an empty revision leaves the key out.
+          final String revision = BundleStatus.revisionOf(entry.getValue());
+          if (revision != null) {
+            bundleInfo.put("revision", revision);
           }
           bundlesNode.set(entry.getKey(), bundleInfo);
         }

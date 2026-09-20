@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
@@ -51,8 +52,8 @@ public abstract class AbstractStore implements Store {
   public String getDefaultEntrypoint() {
     return bundles.values().stream()
         .filter(bundle -> bundle.manifest != null)
-        .filter(bundle -> bundle.manifest.containsKey("default_decision"))
-        .map(bundle -> String.valueOf(bundle.manifest.get("default_decision")))
+        .map(bundle -> bundle.manifest.getDefaultDecision())
+        .filter(Objects::nonNull)
         .findFirst()
         .orElse("");
   }

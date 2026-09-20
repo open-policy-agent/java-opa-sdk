@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.bundle.Bundle;
+import io.github.open_policy_agent.opa.bundle.Manifest;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +40,7 @@ class BundleReloadTest {
   private static Bundle bundle(String... roots) {
     final Map<String, Object> manifest = new HashMap<>();
     manifest.put("roots", List.of(roots));
-    return new Bundle.Builder().withManifest(manifest).build();
+    return new Bundle.Builder().withManifest(Manifest.fromMap(manifest)).build();
   }
 
   private RegoValue at(String... path) {
