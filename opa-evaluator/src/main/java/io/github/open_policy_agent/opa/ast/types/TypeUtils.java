@@ -6,6 +6,8 @@ import java.util.Map;
 import io.github.open_policy_agent.opa.ast.builtin.BuiltinError;
 
 public final class TypeUtils {
+
+  private static final int SCAN_BLOCK = 512;
   // Up to this many characters, sign included, an integer string always fits a long.
   private static final int MAX_LONG_CHARS = 18;
 
@@ -86,6 +88,24 @@ public final class TypeUtils {
    * @return the text with every unpaired surrogate replaced
    */
   public static String replaceLoneSurrogates(String text) {
+    final int length = text.length();
+    // Copying blocks out lets the check run over a plain array, which stays fast whatever the string's encoding.
+    final char[] block = new char[Math.min(length, SCAN_BLOCK)];
+    for (int from = 0; from < length; from += block.length) {
+      final int count = Math.min(block.length, length - from);
+      text.getChars(from, from + count, block, 0);
+      int surrogates = 0;
+      for (int i = 0; i < count; i++) {
+        surrogates |= (block[i] & 0xF800) == 0xD800 ? 1 : 0;
+      }
+      if (surrogates != 0) {
+        return replaceSurrogates(text);
+      }
+    }
+    return text;
+  }
+
+  private static String replaceSurrogates(String text) {
     final int length = text.length();
     StringBuilder out = null;
     int i = 0;
