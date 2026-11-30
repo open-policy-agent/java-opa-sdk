@@ -5,15 +5,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 import io.github.open_policy_agent.opa.mapper.AnnotationIntrospector;
-import java.lang.reflect.Constructor;
+import io.github.open_policy_agent.opa.mapper.AnnotationIntrospector.ClassAnnotations;
+import io.github.open_policy_agent.opa.mapper.AnnotationIntrospector.PropertyAnnotations;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Parameter;
 import org.junit.jupiter.api.Test;
 
 class GsonAnnotationIntrospectorTest {
 
   private final AnnotationIntrospector introspector = new GsonAnnotationIntrospector();
+
+  private PropertyAnnotations prop(Class<?> clazz, Method getter, Field field) {
+    return introspector.introspect(clazz).property(getter, field);
+  }
 
   // --- findPropertyName ---
 
@@ -24,7 +28,7 @@ class GsonAnnotationIntrospectorTest {
   @Test
   void findPropertyName_readsSerializedNameOnField() throws Exception {
     Field field = FieldRenamed.class.getField("value");
-    assertThat(introspector.findPropertyName(null, field)).isEqualTo("alt");
+    assertThat(prop(FieldRenamed.class, null, field).name()).isEqualTo("alt");
   }
 
   static class GetterRenamed {
@@ -42,7 +46,7 @@ class GsonAnnotationIntrospectorTest {
     // @SerializedName on a getter does not influence property naming. The Jackson
     // introspector reads getters; Gson's does not.
     Method getter = GetterRenamed.class.getMethod("getValue");
-    assertThat(introspector.findPropertyName(getter, null)).isNull();
+    assertThat(prop(GetterRenamed.class, getter, null).name()).isNull();
   }
 
   static class NoAnnotation {
@@ -56,8 +60,8 @@ class GsonAnnotationIntrospectorTest {
   @Test
   void findPropertyName_returnsNullWhenUnannotated() throws Exception {
     Field field = NoAnnotation.class.getField("value");
-    assertThat(introspector.findPropertyName(null, field)).isNull();
-    assertThat(introspector.findPropertyName(null, null)).isNull();
+    assertThat(prop(NoAnnotation.class, null, field).name()).isNull();
+    assertThat(prop(NoAnnotation.class, null, null).name()).isNull();
   }
 
   // --- isIgnored ---
@@ -71,8 +75,8 @@ class GsonAnnotationIntrospectorTest {
   void isIgnored_respectsTransientModifier() throws Exception {
     Field secret = TransientField.class.getField("secret");
     Field visible = TransientField.class.getField("visible");
-    assertThat(introspector.isIgnored(null, secret)).isTrue();
-    assertThat(introspector.isIgnored(null, visible)).isFalse();
+    assertThat(prop(TransientField.class, null, secret).ignored()).isTrue();
+    assertThat(prop(TransientField.class, null, visible).ignored()).isFalse();
   }
 
   @Test
@@ -80,59 +84,28 @@ class GsonAnnotationIntrospectorTest {
     // No equivalent of @JsonIgnore in Gson's annotation set — getters can't be ignored
     // through annotations, only through ExclusionStrategy on the builder.
     Method getter = NoAnnotation.class.getMethod("getValue");
-    assertThat(introspector.isIgnored(getter, null)).isFalse();
-    assertThat(introspector.isIgnored(null, null)).isFalse();
+    assertThat(prop(NoAnnotation.class, getter, null).ignored()).isFalse();
+    assertThat(prop(NoAnnotation.class, null, null).ignored()).isFalse();
   }
 
-  // --- Methods Gson cannot express ---
+  // --- Metadata Gson cannot express ---
 
   @Test
-  void isNonNullInclude_alwaysFalse_gsonControlsThisGlobally() throws Exception {
-    // Documents that the SPI question "should this property omit nulls?" cannot be answered
-    // from Gson annotations — null inclusion is a builder-level concern.
+  void nonNullInclude_alwaysFalse_gsonControlsThisGlobally() throws Exception {
+    // Null inclusion is a builder-level concern in Gson, not an annotation.
     Field field = NoAnnotation.class.getField("value");
-    assertThat(introspector.isNonNullInclude(null, field)).isFalse();
-    assertThat(introspector.isNonNullInclude(null, null)).isFalse();
+    assertThat(prop(NoAnnotation.class, null, field).nonNullInclude()).isFalse();
+    assertThat(prop(NoAnnotation.class, null, null).nonNullInclude()).isFalse();
   }
 
   @Test
-  void isJsonCreator_alwaysFalse_gsonHasNoCreatorAnnotation() throws Exception {
-    Constructor<?> ctor = NoAnnotation.class.getDeclaredConstructor();
-    Method method = NoAnnotation.class.getMethod("getValue");
-    assertThat(introspector.isJsonCreator(ctor)).isFalse();
-    assertThat(introspector.isJsonCreator(method)).isFalse();
-  }
-
-  @Test
-  void findFieldVisibility_alwaysNull_gsonHasNoVisibilityAnnotation() {
-    // Defers to RegoMapper's JavaBean defaults; visibility configuration on Gson lives on
-    // the GsonBuilder, not in annotations.
-    assertThat(introspector.findFieldVisibility(NoAnnotation.class)).isNull();
-    assertThat(introspector.findFieldVisibility(FieldRenamed.class)).isNull();
-  }
-
-  @Test
-  void isJsonValue_alwaysFalse_gsonUsesTypeAdapters() throws Exception {
-    Method method = NoAnnotation.class.getMethod("getValue");
-    assertThat(introspector.isJsonValue(method)).isFalse();
-  }
-
-  // --- findCreatorParamName ---
-
-  static class WithCreator {
-    WithCreator(String foo, String bar) {}
-  }
-
-  @Test
-  void findCreatorParamName_alwaysNull_gsonHasNoParamAnnotation() throws NoSuchMethodException {
-    // Documents the SPI gap: Gson's @SerializedName cannot target parameters (its declared
-    // @Target is FIELD, METHOD only), and Gson's annotation set has no @JsonCreator analogue.
-    // Constructor injection is configured via InstanceCreator on the GsonBuilder, not via
-    // annotations, so this method has no annotation to read.
-    Constructor<?> ctor = WithCreator.class.getDeclaredConstructor(String.class, String.class);
-    Parameter[] params = ctor.getParameters();
-    assertThat(introspector.findCreatorParamName(params[0])).isNull();
-    assertThat(introspector.findCreatorParamName(params[1])).isNull();
+  void classLevelMetadata_isEmpty_gsonHasNoCreatorVisibilityOrValueAnnotations() {
+    // Creators, visibility, and @JsonValue-style methods are configured on the GsonBuilder
+    // (InstanceCreator, excludeFieldsWithModifiers, TypeAdapter), not through annotations.
+    ClassAnnotations annotations = introspector.introspect(FieldRenamed.class);
+    assertThat(annotations.creators()).isEmpty();
+    assertThat(annotations.fieldVisibility()).isNull();
+    assertThat(annotations.jsonValueMethod()).isNull();
   }
 
   // --- @Expose helper (out-of-SPI but useful for diagnostics) ---
@@ -157,7 +130,7 @@ class GsonAnnotationIntrospectorTest {
   void recordComponentAnnotations_areVisibleOnField() throws Exception {
     final Field renamed = AnnotatedRecord.class.getDeclaredField("renamed");
 
-    assertThat(introspector.findPropertyName(AnnotatedRecord.class.getMethod("renamed"), renamed))
+    assertThat(prop(AnnotatedRecord.class, AnnotatedRecord.class.getMethod("renamed"), renamed).name())
         .isEqualTo("alt");
   }
 }

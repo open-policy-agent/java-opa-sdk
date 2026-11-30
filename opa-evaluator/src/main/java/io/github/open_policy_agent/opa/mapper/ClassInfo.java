@@ -1,6 +1,7 @@
 package io.github.open_policy_agent.opa.mapper;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Executable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -65,8 +66,9 @@ final class ClassInfo {
     if (clazz.isRecord()) {
       return buildForRecord(clazz);
     }
+    AnnotationIntrospector.ClassAnnotations annotations = INTROSPECTOR.introspect(clazz);
     Constructor<?> ctor = findNoArgConstructor(clazz);
-    CreatorInfo creatorInfo = findJsonCreator(clazz);
+    CreatorInfo creatorInfo = findJsonCreator(annotations);
 
     List<PropertyInfo> props = new ArrayList<>();
     Set<String> discoveredNames = new HashSet<>();
@@ -92,16 +94,18 @@ final class ClassInfo {
         claimedFieldNames.add(backingField.getName());
       }
 
+      AnnotationIntrospector.PropertyAnnotations ann = annotations.property(method, backingField);
+
       // Check if the property is annotated as ignored (via getter or backing field)
-      if (INTROSPECTOR.isIgnored(method, backingField)) {
+      if (ann.ignored()) {
         continue;
       }
 
       // Resolve JSON name: annotation override beats derived name
-      String jsonName = resolveJsonName(method, backingField, propertyName);
+      String jsonName = resolveJsonName(ann, propertyName);
 
       // Check if NON_NULL inclusion is annotated on getter or field
-      boolean includeNonNull = INTROSPECTOR.isNonNullInclude(method, backingField);
+      boolean includeNonNull = ann.nonNullInclude();
 
       Class<?> rawType = method.getReturnType();
       Type genericType = method.getGenericReturnType();
@@ -121,9 +125,10 @@ final class ClassInfo {
 
     // Phase 2: Discover properties via fields not already found through getters.
     // Field visibility comes from the introspector when present; otherwise PUBLIC_ONLY.
-    AnnotationIntrospector.Visibility fieldVisibility = resolveFieldVisibility(clazz);
+    AnnotationIntrospector.Visibility fieldVisibility = resolveFieldVisibility(annotations);
     for (Field field : getAllFields(clazz)) {
-      if (INTROSPECTOR.isIgnored(null, field)) {
+      AnnotationIntrospector.PropertyAnnotations ann = annotations.property(null, field);
+      if (ann.ignored()) {
         continue;
       }
       if (Modifier.isStatic(field.getModifiers())) {
@@ -135,7 +140,7 @@ final class ClassInfo {
         continue;
       }
 
-      String annotatedName = INTROSPECTOR.findPropertyName(null, field);
+      String annotatedName = ann.name();
       boolean hasAnnotatedName = annotatedName != null && !annotatedName.isEmpty();
       if (!hasAnnotatedName && !isFieldVisible(field, fieldVisibility)) {
         continue;
@@ -147,7 +152,7 @@ final class ClassInfo {
         continue;
       }
 
-      boolean includeNonNull = INTROSPECTOR.isNonNullInclude(null, field);
+      boolean includeNonNull = ann.nonNullInclude();
 
       if (!setAccessibleQuietly(field)) {
         continue;
@@ -171,6 +176,7 @@ final class ClassInfo {
    * are ignored), and the canonical constructor is the creator unless an explicit one is annotated.
    */
   private static ClassInfo buildForRecord(Class<?> clazz) {
+    final AnnotationIntrospector.ClassAnnotations annotations = INTROSPECTOR.introspect(clazz);
     final RecordComponent[] components = clazz.getRecordComponents();
     final List<PropertyInfo> props = new ArrayList<>();
     final List<CreatorInfo.CreatorParam> params = new ArrayList<>();
@@ -181,12 +187,13 @@ final class ClassInfo {
       final Class<?> rawType = component.getType();
       final Type genericType = component.getGenericType();
 
-      if (INTROSPECTOR.isIgnored(accessor, field)) {
+      final AnnotationIntrospector.PropertyAnnotations ann = annotations.property(accessor, field);
+      if (ann.ignored()) {
         params.add(CreatorInfo.CreatorParam.ignored(rawType));
         continue;
       }
 
-      final String jsonName = resolveJsonName(accessor, field, component.getName());
+      final String jsonName = resolveJsonName(ann, component.getName());
       setAccessibleQuietly(accessor);
       props.add(
           new PropertyInfo(
@@ -196,11 +203,11 @@ final class ClassInfo {
               setAccessibleQuietly(field) ? field : null,
               rawType,
               genericType,
-              INTROSPECTOR.isNonNullInclude(accessor, field)));
+              ann.nonNullInclude()));
       params.add(new CreatorInfo.CreatorParam(jsonName, rawType, genericType));
     }
 
-    final CreatorInfo annotated = findJsonCreator(clazz);
+    final CreatorInfo annotated = findJsonCreator(annotations);
     return new ClassInfo(
         props, null, annotated != null ? annotated : canonicalCreator(clazz, components, params));
   }
@@ -218,8 +225,9 @@ final class ClassInfo {
   }
 
   /** Resolve field visibility from the introspector, defaulting to PUBLIC_ONLY. */
-  private static AnnotationIntrospector.Visibility resolveFieldVisibility(Class<?> clazz) {
-    AnnotationIntrospector.Visibility v = INTROSPECTOR.findFieldVisibility(clazz);
+  private static AnnotationIntrospector.Visibility resolveFieldVisibility(
+      AnnotationIntrospector.ClassAnnotations annotations) {
+    AnnotationIntrospector.Visibility v = annotations.fieldVisibility();
     return v != null ? v : AnnotationIntrospector.Visibility.PUBLIC_ONLY;
   }
 
@@ -339,8 +347,9 @@ final class ClassInfo {
     return null;
   }
 
-  private static String resolveJsonName(Method getter, Field field, String defaultName) {
-    String name = INTROSPECTOR.findPropertyName(getter, field);
+  private static String resolveJsonName(
+      AnnotationIntrospector.PropertyAnnotations ann, String defaultName) {
+    String name = ann.name();
     return (name != null && !name.isEmpty()) ? name : defaultName;
   }
 
@@ -398,49 +407,42 @@ final class ClassInfo {
   }
 
   /**
-   * Scan for an annotated creator constructor or static factory method via the introspector. Each
-   * parameter must have an annotated name. Returns null if none found.
+   * Pick the first annotated creator from the introspector whose parameters all carry a name and
+   * that can be made accessible. Returns null if none found.
    */
-  private static CreatorInfo findJsonCreator(Class<?> clazz) {
-    // Check constructors first
-    for (Constructor<?> ctor : clazz.getDeclaredConstructors()) {
-      if (!INTROSPECTOR.isJsonCreator(ctor)) {
+  private static CreatorInfo findJsonCreator(AnnotationIntrospector.ClassAnnotations annotations) {
+    for (AnnotationIntrospector.Creator creator : annotations.creators()) {
+      Executable executable = creator.executable();
+      List<CreatorInfo.CreatorParam> params =
+          resolveCreatorParams(executable.getParameters(), creator.parameterNames());
+      if (params == null || !setAccessibleQuietly(executable)) {
         continue;
       }
-      List<CreatorInfo.CreatorParam> params = resolveCreatorParams(ctor.getParameters());
-      if (params != null && setAccessibleQuietly(ctor)) {
-        return CreatorInfo.forConstructor(ctor, params);
+      if (executable instanceof Constructor) {
+        return CreatorInfo.forConstructor((Constructor<?>) executable, params);
+      }
+      if (executable instanceof Method && Modifier.isStatic(executable.getModifiers())) {
+        return CreatorInfo.forFactory((Method) executable, params);
       }
     }
-
-    // Check static factory methods
-    for (Method method : clazz.getDeclaredMethods()) {
-      if (!INTROSPECTOR.isJsonCreator(method)) {
-        continue;
-      }
-      if (!Modifier.isStatic(method.getModifiers())) {
-        continue;
-      }
-      List<CreatorInfo.CreatorParam> params = resolveCreatorParams(method.getParameters());
-      if (params != null && setAccessibleQuietly(method)) {
-        return CreatorInfo.forFactory(method, params);
-      }
-    }
-
     return null;
   }
 
-  /**
-   * Resolve creator parameters. Returns null if any parameter lacks an annotated name.
-   */
-  private static List<CreatorInfo.CreatorParam> resolveCreatorParams(Parameter[] parameters) {
+  /** Resolve creator parameters. Returns null if any parameter lacks a name. */
+  private static List<CreatorInfo.CreatorParam> resolveCreatorParams(
+      Parameter[] parameters, List<String> names) {
+    if (names.size() != parameters.length) {
+      return null;
+    }
     List<CreatorInfo.CreatorParam> params = new ArrayList<>();
-    for (Parameter param : parameters) {
-      CreatorInfo.CreatorParam cp = CreatorInfo.CreatorParam.fromParameter(param);
-      if (cp == null) {
+    for (int i = 0; i < parameters.length; i++) {
+      String name = names.get(i);
+      if (name == null || name.isEmpty()) {
         return null;
       }
-      params.add(cp);
+      params.add(
+          new CreatorInfo.CreatorParam(
+              name, parameters[i].getType(), parameters[i].getParameterizedType()));
     }
     return params;
   }
