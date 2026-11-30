@@ -359,14 +359,19 @@ final class HttpSendRequest {
     } catch (URISyntaxException e) {
       throw HttpSendFailure.internal("parse \"" + url + "\": " + e.getReason());
     }
+    requireHttpUri(uri, method);
+    return uri;
+  }
+
+  /** Rejects a URL the HTTP client cannot send to, with Go's wording: another scheme, or no host. */
+  static void requireHttpUri(URI uri, String method) {
     String scheme = uri.getScheme();
     if (scheme == null || !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))) {
-      throw HttpSendFailure.network(method, url, false, "unsupported protocol scheme \"" + (scheme == null ? "" : scheme) + "\"");
+      throw HttpSendFailure.network(method, uri.toString(), false, "unsupported protocol scheme \"" + (scheme == null ? "" : scheme) + "\"");
     }
     if (uri.getHost() == null) {
-      throw HttpSendFailure.network(method, url, false, "http: no Host in request URL");
+      throw HttpSendFailure.network(method, uri.toString(), false, "http: no Host in request URL");
     }
-    return uri;
   }
 
   private void readHeaders(RegoValue value) {

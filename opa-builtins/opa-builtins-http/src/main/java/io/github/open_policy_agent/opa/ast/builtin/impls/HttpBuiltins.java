@@ -293,6 +293,7 @@ public class HttpBuiltins implements BuiltinProvider {
       } catch (IllegalArgumentException e) {
         throw HttpSendFailure.network(request.method, request.url, false, "failed to parse Location header \"" + location + "\"");
       }
+      HttpSendRequest.requireHttpUri(target, request.method);
       headers = redirectHeaders(headers, uri, target, status == 307 || status == 308);
       if (status != 307 && status != 308) {
         // 301, 302 and 303 turn into a GET without a body, except for HEAD.

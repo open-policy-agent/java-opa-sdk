@@ -255,6 +255,37 @@ class HttpBuiltinsTest {
   }
 
   @Test
+  @DisplayName("reports a redirect to a URL it cannot send to as a network error")
+  void redirectToUnsupportedTarget() throws Exception {
+    try (HttpTestSupport.Server server =
+        new HttpTestSupport.Server()
+            .on(
+                "/redirect",
+                exchange -> {
+                  exchange.getResponseHeaders().add("Location", exchange.getRequestURI().getQuery());
+                  respond(exchange, 302, null, "");
+                })
+            .start()) {
+      String[][] cases = {
+        {"ftp://x/", "unsupported protocol scheme \"ftp\""},
+        {"mailto:a@b.example", "unsupported protocol scheme \"mailto\""},
+        {"x:y", "unsupported protocol scheme \"x\""},
+        {"http:///x", "http: no Host in request URL"}
+      };
+      for (String[] c : cases) {
+        RegoValue result = fetch(server, "/redirect?" + c[0], "enable_redirect", true, "raise_error", false);
+        assertEquals(0, intValue(get(result, "status_code")));
+        assertEquals("eval_http_send_network_error", text(get(get(result, "error"), "code")));
+        assertEquals("Get \"" + c[0] + "\": " + c[1], text(get(get(result, "error"), "message")));
+      }
+
+      // With the default raise_error it is an ordinary builtin error, not a crash.
+      BuiltinError raised = assertThrows(BuiltinError.class, () -> fetch(server, "/redirect?ftp://x/", "enable_redirect", true));
+      assertTrue(raised.getMessage().contains("unsupported protocol scheme \"ftp\""), raised.getMessage());
+    }
+  }
+
+  @Test
   @DisplayName("gives up on a redirect loop")
   void redirectLoop() throws Exception {
     try (HttpTestSupport.Server server =
