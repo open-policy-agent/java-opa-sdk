@@ -227,7 +227,7 @@ public class Eval implements Callable<Integer> {
     }
 
     for (int i = 0; i < count; i++) {
-      Metrics metrics = NoOpMetrics.Instance();
+      Metrics metrics = NoOpMetrics.instance();
       StatementProfiler statementProfiler = new NoOpStatementProfiler();
 
       if (showMetrics || showProfile) { // profile assumes metrics
