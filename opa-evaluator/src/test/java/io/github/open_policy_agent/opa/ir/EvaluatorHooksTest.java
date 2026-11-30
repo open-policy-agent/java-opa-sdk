@@ -95,7 +95,7 @@ class EvaluatorHooksTest {
           builder.withTracer(
               new QueryTracer() {
                 @Override
-                public void TraceEvent(Event event) {
+                public void traceEvent(Event event) {
                   log.add(
                       (event instanceof StatementEvent
                               ? "T:" + event.getOp() + ":" + ((StatementEvent) event).getStatement()
