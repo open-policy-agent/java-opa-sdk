@@ -10,6 +10,9 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - The evaluator no longer reads the clock and calls the tracer and profiler hooks for every
   statement when no tracer, profiler or statement profiler is attached, which makes evaluation
   noticeably faster on loop-heavy policies. What an attached hook receives is unchanged ([#302](https://github.com/open-policy-agent/java-opa-sdk/pull/302)) authored by @kroekle
+### Miscellaneous
+
+- Downgrade Jackson from 3.3.0 to 3.1.8 ([#303](https://github.com/open-policy-agent/java-opa-sdk/pull/303)) authored by @kroekle
 
 ## 0.8.0
 

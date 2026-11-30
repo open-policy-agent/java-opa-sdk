@@ -14,14 +14,14 @@ repositories {
 
 // protobuf-java 4.x is required: the vendored schemas use edition 2023, which
 // needs protoc >= 27 (the 4.27+ line) and a matching runtime.
-val protobufVersion = "4.35.1"
+val protobufVersion = "4.36.2"
 
 dependencies {
     api(project(":opa-evaluator"))
     api("com.google.protobuf:protobuf-java:$protobufVersion")
 
     testImplementation(project(":opa-jackson"))
-    testImplementation(platform("tools.jackson:jackson-bom:3.3.0"))
+    testImplementation(platform("tools.jackson:jackson-bom:3.1.8"))
     testImplementation("tools.jackson.core:jackson-databind")
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testImplementation("org.junit.jupiter:junit-jupiter-params:6.1.3")
