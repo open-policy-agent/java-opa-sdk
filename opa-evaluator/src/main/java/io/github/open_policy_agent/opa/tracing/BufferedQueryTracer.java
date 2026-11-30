@@ -17,6 +17,7 @@ public class BufferedQueryTracer implements QueryTracer {
     this.filters = Arrays.stream(filters).collect(Collectors.toList());
   }
 
+  @Override
   public void traceEvent(Event event) {
     if (!filters.isEmpty()) {
       for (Filter f : filters) {
