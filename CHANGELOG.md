@@ -13,6 +13,7 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - Checking decoded strings for unpaired surrogates (added in 0.8.0) now copies them out in blocks and checks the copy,
   which brings the cost for large inputs, such as `count` over 500 strings of 10,000 characters, from milliseconds back to
   about a tenth of that ([#312](https://github.com/open-policy-agent/java-opa-sdk/pull/312)) authored by @kroekle
+- `lower` and `upper` map ASCII strings directly instead of one code point at a time, as they did before 0.8.0; other text keeps the per-code-point mapping ([#312](https://github.com/open-policy-agent/java-opa-sdk/pull/312)) authored by @kroekle
 
 ### Miscellaneous
 
