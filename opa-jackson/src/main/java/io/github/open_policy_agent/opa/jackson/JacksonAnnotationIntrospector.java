@@ -12,7 +12,10 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Parameter;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Jackson-backed {@link AnnotationIntrospector}. Reads {@code @JsonProperty},
@@ -26,95 +29,126 @@ import java.lang.reflect.Parameter;
 public class JacksonAnnotationIntrospector implements AnnotationIntrospector {
 
   @Override
-  public String findPropertyName(Method getter, Field backingField) {
-    if (getter != null) {
-      JsonProperty jp = getter.getAnnotation(JsonProperty.class);
-      if (jp != null && !jp.value().isEmpty()) {
-        return jp.value();
+  public ClassAnnotations introspect(Class<?> clazz) {
+    return new JacksonClassAnnotations(clazz);
+  }
+
+  private static final class JacksonClassAnnotations implements ClassAnnotations {
+    private final Class<?> clazz;
+
+    JacksonClassAnnotations(Class<?> clazz) {
+      this.clazz = clazz;
+    }
+
+    @Override
+    public Visibility fieldVisibility() {
+      JsonAutoDetect ann = clazz.getAnnotation(JsonAutoDetect.class);
+      if (ann == null || ann.fieldVisibility() == JsonAutoDetect.Visibility.DEFAULT) {
+        return null;
+      }
+      switch (ann.fieldVisibility()) {
+        case ANY:
+          return Visibility.ANY;
+        case NON_PRIVATE:
+          return Visibility.NON_PRIVATE;
+        case PROTECTED_AND_PUBLIC:
+          return Visibility.PROTECTED_AND_PUBLIC;
+        case NONE:
+          return Visibility.NONE;
+        case PUBLIC_ONLY:
+        default:
+          return Visibility.PUBLIC_ONLY;
       }
     }
-    if (backingField != null) {
-      JsonProperty jp = backingField.getAnnotation(JsonProperty.class);
-      if (jp != null && !jp.value().isEmpty()) {
-        return jp.value();
+
+    @Override
+    public Method jsonValueMethod() {
+      for (Method method : clazz.getDeclaredMethods()) {
+        if (method.getParameterCount() == 0 && method.isAnnotationPresent(JsonValue.class)) {
+          return method;
+        }
       }
-      // Even an empty @JsonProperty marks a field as discovered (without renaming it).
-      if (backingField.isAnnotationPresent(JsonProperty.class)) {
-        return backingField.getName();
-      }
-    }
-    return null;
-  }
-
-  @Override
-  public boolean isIgnored(Method getter, Field backingField) {
-    return hasAnnotation(getter, backingField, JsonIgnore.class);
-  }
-
-  @Override
-  public boolean isNonNullInclude(Method getter, Field backingField) {
-    if (getter != null) {
-      JsonInclude ji = getter.getAnnotation(JsonInclude.class);
-      if (ji != null && ji.value() == JsonInclude.Include.NON_NULL) {
-        return true;
-      }
-    }
-    if (backingField != null) {
-      JsonInclude ji = backingField.getAnnotation(JsonInclude.class);
-      return ji != null && ji.value() == JsonInclude.Include.NON_NULL;
-    }
-    return false;
-  }
-
-  @Override
-  public String findCreatorParamName(Parameter param) {
-    JsonProperty jp = param.getAnnotation(JsonProperty.class);
-    return jp != null ? jp.value() : null;
-  }
-
-  @Override
-  public boolean isJsonCreator(Constructor<?> ctor) {
-    JsonCreator jc = ctor.getAnnotation(JsonCreator.class);
-    return jc != null && jc.mode() != JsonCreator.Mode.DELEGATING;
-  }
-
-  @Override
-  public boolean isJsonCreator(Method method) {
-    JsonCreator jc = method.getAnnotation(JsonCreator.class);
-    return jc != null && jc.mode() != JsonCreator.Mode.DELEGATING;
-  }
-
-  @Override
-  public Visibility findFieldVisibility(Class<?> clazz) {
-    JsonAutoDetect ann = clazz.getAnnotation(JsonAutoDetect.class);
-    if (ann == null || ann.fieldVisibility() == JsonAutoDetect.Visibility.DEFAULT) {
       return null;
     }
-    switch (ann.fieldVisibility()) {
-      case ANY:
-        return Visibility.ANY;
-      case NON_PRIVATE:
-        return Visibility.NON_PRIVATE;
-      case PROTECTED_AND_PUBLIC:
-        return Visibility.PROTECTED_AND_PUBLIC;
-      case NONE:
-        return Visibility.NONE;
-      case PUBLIC_ONLY:
-      default:
-        return Visibility.PUBLIC_ONLY;
-    }
-  }
 
-  @Override
-  public boolean isJsonValue(Method method) {
-    return method.isAnnotationPresent(JsonValue.class);
-  }
-
-  private static <A extends Annotation> boolean hasAnnotation(
-      Method getter, Field field, Class<A> annotationType) {
-    if (getter != null && getter.isAnnotationPresent(annotationType)) {
-      return true;
+    @Override
+    public List<Creator> creators() {
+      List<Creator> creators = new ArrayList<>();
+      for (Constructor<?> ctor : clazz.getDeclaredConstructors()) {
+        if (isPropertiesCreator(ctor.getAnnotation(JsonCreator.class))) {
+          creators.add(new Creator(ctor, parameterNames(ctor.getParameters())));
+        }
+      }
+      for (Method method : clazz.getDeclaredMethods()) {
+        if (Modifier.isStatic(method.getModifiers())
+            && isPropertiesCreator(method.getAnnotation(JsonCreator.class))) {
+          creators.add(new Creator(method, parameterNames(method.getParameters())));
+        }
+      }
+      return creators;
     }
-    return field != null && field.isAnnotationPresent(annotationType);
+
+    @Override
+    public PropertyAnnotations property(Method getter, Field backingField) {
+      return new PropertyAnnotations(
+          findPropertyName(getter, backingField),
+          hasAnnotation(getter, backingField, JsonIgnore.class),
+          isNonNullInclude(getter, backingField));
+    }
+
+    private static boolean isPropertiesCreator(JsonCreator jc) {
+      return jc != null && jc.mode() != JsonCreator.Mode.DELEGATING;
+    }
+
+    private static List<String> parameterNames(Parameter[] params) {
+      List<String> names = new ArrayList<>(params.length);
+      for (Parameter param : params) {
+        JsonProperty jp = param.getAnnotation(JsonProperty.class);
+        names.add(jp != null ? jp.value() : null);
+      }
+      return names;
+    }
+
+    private static String findPropertyName(Method getter, Field backingField) {
+      if (getter != null) {
+        JsonProperty jp = getter.getAnnotation(JsonProperty.class);
+        if (jp != null && !jp.value().isEmpty()) {
+          return jp.value();
+        }
+      }
+      if (backingField != null) {
+        JsonProperty jp = backingField.getAnnotation(JsonProperty.class);
+        if (jp != null && !jp.value().isEmpty()) {
+          return jp.value();
+        }
+        // Even an empty @JsonProperty marks a field as discovered (without renaming it).
+        if (backingField.isAnnotationPresent(JsonProperty.class)) {
+          return backingField.getName();
+        }
+      }
+      return null;
+    }
+
+    private static boolean isNonNullInclude(Method getter, Field backingField) {
+      if (getter != null) {
+        JsonInclude ji = getter.getAnnotation(JsonInclude.class);
+        if (ji != null && ji.value() == JsonInclude.Include.NON_NULL) {
+          return true;
+        }
+      }
+      if (backingField != null) {
+        JsonInclude ji = backingField.getAnnotation(JsonInclude.class);
+        return ji != null && ji.value() == JsonInclude.Include.NON_NULL;
+      }
+      return false;
+    }
+
+    private static <A extends Annotation> boolean hasAnnotation(
+        Method getter, Field field, Class<A> annotationType) {
+      if (getter != null && getter.isAnnotationPresent(annotationType)) {
+        return true;
+      }
+      return field != null && field.isAnnotationPresent(annotationType);
+    }
   }
 }

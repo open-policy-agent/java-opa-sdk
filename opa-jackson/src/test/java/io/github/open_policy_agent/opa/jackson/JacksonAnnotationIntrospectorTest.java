@@ -9,18 +9,28 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 import io.github.open_policy_agent.opa.mapper.AnnotationIntrospector;
+import io.github.open_policy_agent.opa.mapper.AnnotationIntrospector.Creator;
+import io.github.open_policy_agent.opa.mapper.AnnotationIntrospector.PropertyAnnotations;
 import io.github.open_policy_agent.opa.mapper.AnnotationIntrospector.Visibility;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Parameter;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class JacksonAnnotationIntrospectorTest {
 
   private final AnnotationIntrospector introspector = new JacksonAnnotationIntrospector();
 
-  // --- findPropertyName ---
+  private PropertyAnnotations prop(Class<?> clazz, Method getter, Field field) {
+    return introspector.introspect(clazz).property(getter, field);
+  }
+
+  private List<Creator> creators(Class<?> clazz) {
+    return introspector.introspect(clazz).creators();
+  }
+
+  // --- property name ---
 
   static class GetterRenamed {
     private String value;
@@ -32,9 +42,9 @@ class JacksonAnnotationIntrospectorTest {
   }
 
   @Test
-  void findPropertyName_readsRenameOnGetter() throws Exception {
+  void propertyName_readsRenameOnGetter() throws Exception {
     Method getter = GetterRenamed.class.getMethod("getValue");
-    assertThat(introspector.findPropertyName(getter, null)).isEqualTo("renamed");
+    assertThat(prop(GetterRenamed.class, getter, null).name()).isEqualTo("renamed");
   }
 
   static class FieldRenamed {
@@ -42,9 +52,9 @@ class JacksonAnnotationIntrospectorTest {
   }
 
   @Test
-  void findPropertyName_readsRenameOnField() throws Exception {
+  void propertyName_readsRenameOnField() throws Exception {
     Field field = FieldRenamed.class.getField("value");
-    assertThat(introspector.findPropertyName(null, field)).isEqualTo("alt");
+    assertThat(prop(FieldRenamed.class, null, field).name()).isEqualTo("alt");
   }
 
   static class FieldMarkedDiscovered {
@@ -52,9 +62,9 @@ class JacksonAnnotationIntrospectorTest {
   }
 
   @Test
-  void findPropertyName_emptyJsonPropertyOnFieldUsesFieldName() throws Exception {
+  void propertyName_emptyJsonPropertyOnFieldUsesFieldName() throws Exception {
     Field field = FieldMarkedDiscovered.class.getField("value");
-    assertThat(introspector.findPropertyName(null, field)).isEqualTo("value");
+    assertThat(prop(FieldMarkedDiscovered.class, null, field).name()).isEqualTo("value");
   }
 
   static class NoAnnotation {
@@ -66,14 +76,14 @@ class JacksonAnnotationIntrospectorTest {
   }
 
   @Test
-  void findPropertyName_returnsNullWhenUnannotated() throws Exception {
+  void propertyName_nullWhenUnannotated() throws Exception {
     Method getter = NoAnnotation.class.getMethod("getValue");
     Field field = NoAnnotation.class.getField("value");
-    assertThat(introspector.findPropertyName(getter, field)).isNull();
-    assertThat(introspector.findPropertyName(null, null)).isNull();
+    assertThat(prop(NoAnnotation.class, getter, field).name()).isNull();
+    assertThat(prop(NoAnnotation.class, null, null).name()).isNull();
   }
 
-  // --- isIgnored ---
+  // --- ignored ---
 
   static class IgnoredGetter {
     @JsonIgnore
@@ -87,14 +97,17 @@ class JacksonAnnotationIntrospectorTest {
   }
 
   @Test
-  void isIgnored_detectsAnnotationOnGetterOrField() throws Exception {
-    assertThat(introspector.isIgnored(IgnoredGetter.class.getMethod("getValue"), null)).isTrue();
-    assertThat(introspector.isIgnored(null, IgnoredField.class.getField("value"))).isTrue();
-    assertThat(introspector.isIgnored(NoAnnotation.class.getMethod("getValue"), null)).isFalse();
-    assertThat(introspector.isIgnored(null, null)).isFalse();
+  void ignored_detectsAnnotationOnGetterOrField() throws Exception {
+    assertThat(prop(IgnoredGetter.class, IgnoredGetter.class.getMethod("getValue"), null).ignored())
+        .isTrue();
+    assertThat(prop(IgnoredField.class, null, IgnoredField.class.getField("value")).ignored())
+        .isTrue();
+    assertThat(prop(NoAnnotation.class, NoAnnotation.class.getMethod("getValue"), null).ignored())
+        .isFalse();
+    assertThat(prop(NoAnnotation.class, null, null).ignored()).isFalse();
   }
 
-  // --- isNonNullInclude ---
+  // --- non-null inclusion ---
 
   static class NonNullGetter {
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -115,37 +128,29 @@ class JacksonAnnotationIntrospectorTest {
   }
 
   @Test
-  void isNonNullInclude_truthOnlyWhenNonNullPolicySet() throws Exception {
-    assertThat(introspector.isNonNullInclude(NonNullGetter.class.getMethod("getValue"), null))
-        .isTrue();
-    assertThat(introspector.isNonNullInclude(null, NonNullField.class.getField("value"))).isTrue();
+  void nonNullInclude_truthOnlyWhenNonNullPolicySet() throws Exception {
     assertThat(
-            introspector.isNonNullInclude(
-                AlwaysIncludedGetter.class.getMethod("getValue"), null))
+            prop(NonNullGetter.class, NonNullGetter.class.getMethod("getValue"), null)
+                .nonNullInclude())
+        .isTrue();
+    assertThat(prop(NonNullField.class, null, NonNullField.class.getField("value")).nonNullInclude())
+        .isTrue();
+    assertThat(
+            prop(AlwaysIncludedGetter.class, AlwaysIncludedGetter.class.getMethod("getValue"), null)
+                .nonNullInclude())
         .isFalse();
-    assertThat(introspector.isNonNullInclude(null, null)).isFalse();
+    assertThat(prop(NoAnnotation.class, null, null).nonNullInclude()).isFalse();
   }
 
-  // --- findCreatorParamName ---
-
-  static class WithCreator {
-    WithCreator(@JsonProperty("foo") String foo, String bar) {}
-  }
-
-  @Test
-  void findCreatorParamName_readsAnnotationOnParameter() throws NoSuchMethodException {
-    Constructor<?> ctor = WithCreator.class.getDeclaredConstructor(String.class, String.class);
-    Parameter[] params = ctor.getParameters();
-    assertThat(introspector.findCreatorParamName(params[0])).isEqualTo("foo");
-    // Unannotated parameter -> null.
-    assertThat(introspector.findCreatorParamName(params[1])).isNull();
-  }
-
-  // --- isJsonCreator (constructor) ---
+  // --- creators (constructors) ---
 
   static class CreatorPropsCtor {
     @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
-    CreatorPropsCtor(@JsonProperty("x") String x) {}
+    CreatorPropsCtor(@JsonProperty("x") String x, String unnamed) {
+      this.x = x + unnamed;
+    }
+
+    final String x;
   }
 
   static class CreatorDelegatingCtor {
@@ -158,20 +163,19 @@ class JacksonAnnotationIntrospectorTest {
   }
 
   @Test
-  void isJsonCreator_constructor_acceptsPropertiesNotDelegating() throws Exception {
-    assertThat(
-            introspector.isJsonCreator(
-                CreatorPropsCtor.class.getDeclaredConstructor(String.class)))
-        .isTrue();
-    assertThat(
-            introspector.isJsonCreator(
-                CreatorDelegatingCtor.class.getDeclaredConstructor(String.class)))
-        .isFalse();
-    assertThat(introspector.isJsonCreator(NoCreatorCtor.class.getDeclaredConstructor(String.class)))
-        .isFalse();
+  void creators_constructorAcceptsPropertiesNotDelegating() throws Exception {
+    List<Creator> found = creators(CreatorPropsCtor.class);
+    assertThat(found).hasSize(1);
+    assertThat(found.get(0).executable())
+        .isEqualTo(CreatorPropsCtor.class.getDeclaredConstructor(String.class, String.class));
+    // Annotated parameter yields its name; unannotated yields null.
+    assertThat(found.get(0).parameterNames()).isEqualTo(Arrays.asList("x", null));
+
+    assertThat(creators(CreatorDelegatingCtor.class)).isEmpty();
+    assertThat(creators(NoCreatorCtor.class)).isEmpty();
   }
 
-  // --- isJsonCreator (method) ---
+  // --- creators (static factories) ---
 
   static class CreatorFactory {
     @JsonCreator
@@ -190,18 +194,37 @@ class JacksonAnnotationIntrospectorTest {
   }
 
   @Test
-  void isJsonCreator_method_acceptsPropertiesNotDelegating() throws NoSuchMethodException {
-    assertThat(introspector.isJsonCreator(CreatorFactory.class.getMethod("of", String.class)))
-        .isTrue();
-    assertThat(
-            introspector.isJsonCreator(
-                CreatorFactory.class.getMethod("delegating", String.class)))
-        .isFalse();
-    assertThat(introspector.isJsonCreator(CreatorFactory.class.getMethod("plain", String.class)))
-        .isFalse();
+  void creators_factoryMethodAcceptsPropertiesNotDelegating() throws Exception {
+    List<Creator> found = creators(CreatorFactory.class);
+    assertThat(found).hasSize(1);
+    assertThat(found.get(0).executable())
+        .isEqualTo(CreatorFactory.class.getMethod("of", String.class));
+    assertThat(found.get(0).parameterNames()).containsExactly("v");
   }
 
-  // --- findFieldVisibility ---
+  static class CtorAndFactory {
+    @JsonCreator
+    static CtorAndFactory of(@JsonProperty("a") String a) {
+      return new CtorAndFactory(a);
+    }
+
+    @JsonCreator
+    CtorAndFactory(@JsonProperty("b") String b) {
+      this.b = b;
+    }
+
+    final String b;
+  }
+
+  @Test
+  void creators_constructorsListedBeforeFactories() {
+    List<Creator> found = creators(CtorAndFactory.class);
+    assertThat(found).hasSize(2);
+    assertThat(found.get(0).parameterNames()).containsExactly("b");
+    assertThat(found.get(1).parameterNames()).containsExactly("a");
+  }
+
+  // --- field visibility ---
 
   @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY)
   static class AnyVisibility {}
@@ -223,23 +246,25 @@ class JacksonAnnotationIntrospectorTest {
 
   static class Unannotated {}
 
-  @Test
-  void findFieldVisibility_mapsAllJacksonLevels() {
-    assertThat(introspector.findFieldVisibility(AnyVisibility.class)).isEqualTo(Visibility.ANY);
-    assertThat(introspector.findFieldVisibility(NonPrivateVisibility.class))
-        .isEqualTo(Visibility.NON_PRIVATE);
-    assertThat(introspector.findFieldVisibility(ProtectedAndPublicVisibility.class))
-        .isEqualTo(Visibility.PROTECTED_AND_PUBLIC);
-    assertThat(introspector.findFieldVisibility(NoneVisibility.class)).isEqualTo(Visibility.NONE);
-    assertThat(introspector.findFieldVisibility(PublicOnlyVisibility.class))
-        .isEqualTo(Visibility.PUBLIC_ONLY);
-    // DEFAULT should yield null so the caller falls back to JavaBean conventions.
-    assertThat(introspector.findFieldVisibility(DefaultVisibility.class)).isNull();
-    // Class without @JsonAutoDetect.
-    assertThat(introspector.findFieldVisibility(Unannotated.class)).isNull();
+  private Visibility visibility(Class<?> clazz) {
+    return introspector.introspect(clazz).fieldVisibility();
   }
 
-  // --- isJsonValue ---
+  @Test
+  void fieldVisibility_mapsAllJacksonLevels() {
+    assertThat(visibility(AnyVisibility.class)).isEqualTo(Visibility.ANY);
+    assertThat(visibility(NonPrivateVisibility.class)).isEqualTo(Visibility.NON_PRIVATE);
+    assertThat(visibility(ProtectedAndPublicVisibility.class))
+        .isEqualTo(Visibility.PROTECTED_AND_PUBLIC);
+    assertThat(visibility(NoneVisibility.class)).isEqualTo(Visibility.NONE);
+    assertThat(visibility(PublicOnlyVisibility.class)).isEqualTo(Visibility.PUBLIC_ONLY);
+    // DEFAULT should yield null so the caller falls back to JavaBean conventions.
+    assertThat(visibility(DefaultVisibility.class)).isNull();
+    // Class without @JsonAutoDetect.
+    assertThat(visibility(Unannotated.class)).isNull();
+  }
+
+  // --- @JsonValue ---
 
   static class WithJsonValue {
     @JsonValue
@@ -252,10 +277,19 @@ class JacksonAnnotationIntrospectorTest {
     }
   }
 
+  static class JsonValueWithParam {
+    @JsonValue
+    public String single(String suffix) {
+      return "x" + suffix;
+    }
+  }
+
   @Test
-  void isJsonValue_detectsAnnotation() throws NoSuchMethodException {
-    assertThat(introspector.isJsonValue(WithJsonValue.class.getMethod("single"))).isTrue();
-    assertThat(introspector.isJsonValue(WithJsonValue.class.getMethod("other"))).isFalse();
+  void jsonValueMethod_detectsAnnotatedNoArgMethod() throws NoSuchMethodException {
+    assertThat(introspector.introspect(WithJsonValue.class).jsonValueMethod())
+        .isEqualTo(WithJsonValue.class.getMethod("single"));
+    assertThat(introspector.introspect(JsonValueWithParam.class).jsonValueMethod()).isNull();
+    assertThat(introspector.introspect(Unannotated.class).jsonValueMethod()).isNull();
   }
 
   record AnnotatedRecord(
@@ -266,15 +300,14 @@ class JacksonAnnotationIntrospectorTest {
   @Test
   void recordComponentAnnotations_areVisibleOnAccessorAndField() throws Exception {
     final Class<?> type = AnnotatedRecord.class;
-    final Method renamed = type.getMethod("renamed");
-    final Field renamedField = type.getDeclaredField("renamed");
 
-    assertThat(introspector.findPropertyName(renamed, renamedField)).isEqualTo("alt");
-    assertThat(introspector.isIgnored(type.getMethod("skipped"), type.getDeclaredField("skipped")))
+    assertThat(prop(type, type.getMethod("renamed"), type.getDeclaredField("renamed")).name())
+        .isEqualTo("alt");
+    assertThat(prop(type, type.getMethod("skipped"), type.getDeclaredField("skipped")).ignored())
         .isTrue();
     assertThat(
-            introspector.isNonNullInclude(
-                type.getMethod("optional"), type.getDeclaredField("optional")))
+            prop(type, type.getMethod("optional"), type.getDeclaredField("optional"))
+                .nonNullInclude())
         .isTrue();
   }
 }

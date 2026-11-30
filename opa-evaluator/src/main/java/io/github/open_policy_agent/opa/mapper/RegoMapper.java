@@ -170,17 +170,15 @@ public class RegoMapper {
 
   private RegoValue enumToRegoValue(Enum<?> e) {
     // Check for an @JsonValue (or equivalent) method on the enum class via the introspector
-    AnnotationIntrospector introspector = AnnotationIntrospectors.get();
-    for (Method method : e.getClass().getDeclaredMethods()) {
-      if (introspector.isJsonValue(method) && method.getParameterCount() == 0) {
-        try {
-          method.setAccessible(true);
-          Object result = method.invoke(e);
-          return toRegoValue(result);
-        } catch (Exception ex) {
-          throw new RegoMappingException(
-              "Failed to invoke @JsonValue method on enum " + e.getClass().getName(), ex);
-        }
+    Method method = AnnotationIntrospectors.get().introspect(e.getClass()).jsonValueMethod();
+    if (method != null) {
+      try {
+        method.setAccessible(true);
+        Object result = method.invoke(e);
+        return toRegoValue(result);
+      } catch (Exception ex) {
+        throw new RegoMappingException(
+            "Failed to invoke @JsonValue method on enum " + e.getClass().getName(), ex);
       }
     }
     return new RegoString(e.name());
