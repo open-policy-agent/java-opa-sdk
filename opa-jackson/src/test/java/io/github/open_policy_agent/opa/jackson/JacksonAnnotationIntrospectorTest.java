@@ -146,7 +146,11 @@ class JacksonAnnotationIntrospectorTest {
 
   static class CreatorPropsCtor {
     @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
-    CreatorPropsCtor(@JsonProperty("x") String x, String unnamed) {}
+    CreatorPropsCtor(@JsonProperty("x") String x, String unnamed) {
+      this.x = x + unnamed;
+    }
+
+    final String x;
   }
 
   static class CreatorDelegatingCtor {
@@ -201,11 +205,15 @@ class JacksonAnnotationIntrospectorTest {
   static class CtorAndFactory {
     @JsonCreator
     static CtorAndFactory of(@JsonProperty("a") String a) {
-      return null;
+      return new CtorAndFactory(a);
     }
 
     @JsonCreator
-    CtorAndFactory(@JsonProperty("b") String b) {}
+    CtorAndFactory(@JsonProperty("b") String b) {
+      this.b = b;
+    }
+
+    final String b;
   }
 
   @Test
@@ -271,8 +279,8 @@ class JacksonAnnotationIntrospectorTest {
 
   static class JsonValueWithParam {
     @JsonValue
-    public String single(String ignored) {
-      return "x";
+    public String single(String suffix) {
+      return "x" + suffix;
     }
   }
 
