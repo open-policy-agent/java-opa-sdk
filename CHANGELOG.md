@@ -5,14 +5,22 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+## 0.9.0
+
+This release is mostly performance work on hot paths (`time.parse_*`, per-statement evaluator
+overhead, string handling) plus a fix for `div` and `%` with fractional divisors. The builtin
+surface is unchanged at 160.
+
 ### Runtime, SDK, Tooling
 
+- Fix `div` (`/`) and `rem` (`%`) truncating the divisor toward zero when checking for division by
+  zero, so `1 / 0.5` is `2` instead of a "divide by zero" error. `rem` now also rejects
+  non-integer operands before checking for a zero divisor, as OPA does ([#301](https://github.com/open-policy-agent/java-opa-sdk/pull/301)) authored by @philipaconrad
 - `time.parse_ns` and `time.parse_rfc3339_ns` keep the converted layout and its formatters for reuse
   instead of rebuilding them on every call, which makes `time.parse_ns` with a plain layout about 6
   times faster in a microbenchmark. The usual RFC3339 shape (`2024-03-05T10:20:30.123Z`) is read
   directly, with any other input left to the formatter, which makes `time.parse_rfc3339_ns` about 14
   times faster ([#304](https://github.com/open-policy-agent/java-opa-sdk/pull/304)) authored by @kroekle
-  times faster in a microbenchmark and `time.parse_rfc3339_ns` about 1.8 times faster ([#304](https://github.com/open-policy-agent/java-opa-sdk/pull/304)) authored by @kroekle
 - The evaluator no longer reads the clock and calls the tracer and profiler hooks for every
   statement when no tracer, profiler or statement profiler is attached, which makes evaluation
   noticeably faster on loop-heavy policies. What an attached hook receives is unchanged ([#302](https://github.com/open-policy-agent/java-opa-sdk/pull/302)) authored by @kroekle
@@ -24,6 +32,8 @@ project adheres to [Semantic Versioning](http://semver.org/).
 ### Miscellaneous
 
 - Downgrade Jackson from 3.3.0 to 3.1.8 ([#303](https://github.com/open-policy-agent/java-opa-sdk/pull/303)) authored by @kroekle
+- Return `ClassAnnotations` from `AnnotationIntrospector` in the mapper ([#311](https://github.com/open-policy-agent/java-opa-sdk/pull/311))
+- Other dependency updates by @dependabot
 
 ## 0.8.0
 
