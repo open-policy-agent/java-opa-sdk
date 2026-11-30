@@ -29,6 +29,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -327,6 +328,31 @@ public class StringBuiltins {
     return new String(mapped, 0, mapped.length);
   }
 
+  // ASCII maps the same either way; other text keeps the per-code-point mapping.
+  private static String mapCase(String value, boolean upper) {
+    if (isAscii(value)) {
+      return upper ? value.toUpperCase(Locale.ROOT) : value.toLowerCase(Locale.ROOT);
+    }
+    return mapCodePoints(value, upper ? Character::toUpperCase : Character::toLowerCase);
+  }
+
+  private static boolean isAscii(String value) {
+    final int length = value.length();
+    final char[] block = new char[Math.min(length, 512)];
+    for (int from = 0; from < length; from += block.length) {
+      final int count = Math.min(block.length, length - from);
+      value.getChars(from, from + count, block, 0);
+      int bits = 0;
+      for (int i = 0; i < count; i++) {
+        bits |= block[i];
+      }
+      if (bits >= 0x80) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   // The cutset is a set of code points, as in Go, so a surrogate pair is never split.
   private static String trimCodePoints(String value, String cutset, boolean left, boolean right) {
     final Set<Integer> cut = cutset.codePoints().boxed().collect(Collectors.toSet());
@@ -354,7 +380,7 @@ public class StringBuiltins {
       result = @OpaType(type = "string", name = "y", description = "upper-case of x"))
   public RegoValue upper(EvaluationContext ctx, RegoValue[] args) {
     String x = getArg(args, 0, RegoString.class).getValue();
-    return new RegoString(mapCodePoints(x, Character::toUpperCase));
+    return new RegoString(mapCase(x, true));
   }
 
   @OpaBuiltin(
@@ -413,7 +439,7 @@ public class StringBuiltins {
       result = @OpaType(type = "string", name = "y", description = "lower-case of x"))
   public RegoValue lower(EvaluationContext ctx, RegoValue[] args) {
     String x = getArg(args, 0, RegoString.class).getValue();
-    return new RegoString(mapCodePoints(x, Character::toLowerCase));
+    return new RegoString(mapCase(x, false));
   }
 
   @OpaBuiltin(
