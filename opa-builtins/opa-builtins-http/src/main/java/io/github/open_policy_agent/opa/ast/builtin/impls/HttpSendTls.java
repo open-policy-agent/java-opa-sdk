@@ -2,7 +2,6 @@ package io.github.open_policy_agent.opa.ast.builtin.impls;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
@@ -27,10 +26,8 @@ import java.util.regex.Pattern;
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLEngine;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
-import javax.net.ssl.X509ExtendedTrustManager;
 import javax.net.ssl.X509TrustManager;
 
 /**
@@ -46,7 +43,6 @@ final class HttpSendTls {
       Pattern.compile("-----BEGIN ([A-Z0-9 ]+)-----([^-]*)-----END \\1-----");
 
   boolean useSystemCerts;
-  boolean insecureSkipVerify;
 
   String caCert = "";
   String caCertFile = "";
@@ -60,8 +56,7 @@ final class HttpSendTls {
 
   /** Whether any parameter asks for something other than the JDK's default TLS behaviour. */
   boolean isCustom() {
-    return insecureSkipVerify
-        || !caCert.isEmpty()
+    return !caCert.isEmpty()
         || !caCertFile.isEmpty()
         || !caCertEnv.isEmpty()
         || hasInlineClientPair()
@@ -127,7 +122,7 @@ final class HttpSendTls {
           throw HttpSendFailure.internal("could not add CA certificates from envvar \"" + caCertEnv + "\": " + e.getMessage());
         }
       }
-      return new Material(useSystemCerts, insecureSkipVerify, roots, credentials);
+      return new Material(useSystemCerts, roots, credentials);
     } catch (GeneralSecurityException e) {
       throw HttpSendFailure.internal(String.valueOf(e.getMessage()));
     }
@@ -136,13 +131,11 @@ final class HttpSendTls {
   /** The parsed result of {@link #resolve()}. */
   static final class Material {
     private final boolean useSystemCerts;
-    private final boolean insecureSkipVerify;
     private final List<X509Certificate> roots;
     private final List<Credential> credentials;
 
-    Material(boolean useSystemCerts, boolean insecureSkipVerify, List<X509Certificate> roots, List<Credential> credentials) {
+    Material(boolean useSystemCerts, List<X509Certificate> roots, List<Credential> credentials) {
       this.useSystemCerts = useSystemCerts;
-      this.insecureSkipVerify = insecureSkipVerify;
       this.roots = roots;
       this.credentials = credentials;
     }
@@ -157,26 +150,20 @@ final class HttpSendTls {
       }
       Material that = (Material) o;
       return useSystemCerts == that.useSystemCerts
-          && insecureSkipVerify == that.insecureSkipVerify
           && roots.equals(that.roots)
           && credentials.equals(that.credentials);
     }
 
     @Override
     public int hashCode() {
-      return Objects.hash(useSystemCerts, insecureSkipVerify, roots, credentials);
+      return Objects.hash(useSystemCerts, roots, credentials);
     }
   }
 
   /** Builds the TLS context described by {@code material}. */
   static SSLContext sslContext(Material material) {
     try {
-      TrustManager[] trustManagers;
-      if (material.insecureSkipVerify) {
-        trustManagers = new TrustManager[] {new TrustAllManager()};
-      } else {
-        trustManagers = trustManagers(material.roots, material.useSystemCerts);
-      }
+      TrustManager[] trustManagers = trustManagers(material.roots, material.useSystemCerts);
 
       KeyManager[] keyManagers = null;
       if (!material.credentials.isEmpty()) {
@@ -375,52 +362,6 @@ final class HttpSendTls {
       }
     }
     throw HttpSendFailure.internal("tls: failed to parse private key: " + failure.getMessage());
-  }
-
-  // ---------------------------------------------------------------------------------------------
-  // Trust-all manager for tls_insecure_skip_verify
-  // ---------------------------------------------------------------------------------------------
-
-  /**
-   * Accepts any certificate chain and skips host name checks, which is what {@code
-   * tls_insecure_skip_verify: true} asks for. The JDK delegates both checks to the trust manager,
-   * so an extended manager that does nothing disables them.
-   */
-  private static final class TrustAllManager extends X509ExtendedTrustManager {
-    @Override
-    public void checkClientTrusted(X509Certificate[] chain, String authType) {
-      // trust everything
-    }
-
-    @Override
-    public void checkServerTrusted(X509Certificate[] chain, String authType) {
-      // trust everything
-    }
-
-    @Override
-    public void checkClientTrusted(X509Certificate[] chain, String authType, Socket socket) {
-      // trust everything
-    }
-
-    @Override
-    public void checkServerTrusted(X509Certificate[] chain, String authType, Socket socket) {
-      // trust everything
-    }
-
-    @Override
-    public void checkClientTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {
-      // trust everything
-    }
-
-    @Override
-    public void checkServerTrusted(X509Certificate[] chain, String authType, SSLEngine engine) {
-      // trust everything
-    }
-
-    @Override
-    public X509Certificate[] getAcceptedIssuers() {
-      return new X509Certificate[0];
-    }
   }
 
   // ---------------------------------------------------------------------------------------------

@@ -308,7 +308,11 @@ final class HttpSendRequest {
           req.readHeaders(val);
           break;
         case "tls_insecure_skip_verify":
-          req.tls.insecureSkipVerify = parseBool(val);
+          // Certificate and host name checks stay on: the JDK client can only skip them with a
+          // trust manager that accepts everything, which this module does not include.
+          if (parseBool(val)) {
+            throw HttpSendFailure.internal("tls_insecure_skip_verify is not supported");
+          }
           break;
         case "timeout":
           req.timeoutNanos = parseTimeout(val);

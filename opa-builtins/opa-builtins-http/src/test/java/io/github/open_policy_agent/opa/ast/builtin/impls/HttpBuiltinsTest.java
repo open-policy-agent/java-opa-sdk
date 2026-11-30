@@ -14,6 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.ConnectException;
+import java.net.UnknownHostException;
+import java.nio.channels.UnresolvedAddressException;
 import java.util.List;
 import io.github.open_policy_agent.opa.ast.builtin.BuiltinError;
 import io.github.open_policy_agent.opa.ast.builtin.CapabilitiesGenerator;
@@ -341,6 +344,24 @@ class HttpBuiltinsTest {
   void raisesNetworkErrors() {
     BuiltinError refused = assertThrows(BuiltinError.class, () -> send(newContext(), obj("method", "get", "url", "http://127.0.0.1:1/x")));
     assertTrue(refused.getMessage().contains("Get \"http://127.0.0.1:1/x\": dial tcp 127.0.0.1:1"), refused.getMessage());
+  }
+
+  @Test
+  @DisplayName("reports a host that does not resolve as no such host")
+  void reportsUnresolvedHost() {
+    HttpSendRequest request = HttpSendRequest.parse(obj("method", "get", "url", "http://no-such-host.invalid/"));
+    String expected = "Get \"http://no-such-host.invalid/\": dial tcp: lookup no-such-host.invalid: no such host";
+
+    // The JDK client wraps the failed lookup in a ConnectException that has no message of its own.
+    ConnectException wrapped = new ConnectException();
+    wrapped.initCause(new UnresolvedAddressException());
+    assertEquals(expected, HttpBuiltins.networkFailure(request, wrapped).getMessage());
+    assertEquals(expected, HttpBuiltins.networkFailure(request, new UnknownHostException("no-such-host.invalid")).getMessage());
+
+    // A refused connection is still reported as one.
+    assertEquals(
+        "Get \"http://no-such-host.invalid/\": dial tcp no-such-host.invalid:80: connect: connection refused",
+        HttpBuiltins.networkFailure(request, new ConnectException()).getMessage());
   }
 
   @Test

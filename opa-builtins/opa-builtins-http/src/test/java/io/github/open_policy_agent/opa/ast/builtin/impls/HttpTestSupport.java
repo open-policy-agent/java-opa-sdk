@@ -58,8 +58,11 @@ final class HttpTestSupport {
 
   /** Builds an object from alternating keys and values; plain Java values are converted to Rego. */
   static RegoObject obj(Object... keysAndValues) {
+    if (keysAndValues.length % 2 != 0) {
+      throw new IllegalArgumentException("obj() needs alternating keys and values");
+    }
     RegoObject out = new RegoObject();
-    for (int i = 0; i < keysAndValues.length; i += 2) {
+    for (int i = 0; i + 1 < keysAndValues.length; i += 2) {
       out.setProperty((String) keysAndValues[i], value(keysAndValues[i + 1]));
     }
     return out;

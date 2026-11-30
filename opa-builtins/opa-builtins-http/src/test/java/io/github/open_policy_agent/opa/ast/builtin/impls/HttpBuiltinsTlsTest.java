@@ -140,10 +140,16 @@ class HttpBuiltinsTlsTest {
   }
 
   @Test
-  @DisplayName("skips verification when asked to")
+  @DisplayName("keeps verifying the server, and refuses tls_insecure_skip_verify: true")
   void insecureSkipVerify() throws Exception {
     try (TlsServer server = new TlsServer(false)) {
-      assertSecure(server.url(), "tls_insecure_skip_verify", true);
+      assertMessage("tls_insecure_skip_verify is not supported", request(server.url(), "tls_insecure_skip_verify", true));
+      assertMessage("strconv.ParseBool: parsing", request(server.url(), "tls_insecure_skip_verify", "maybe"));
+
+      // false is the default, so the untrusted test certificate is still rejected.
+      BuiltinError e = assertThrows(BuiltinError.class, () -> send(newContext(), request(server.url(), "tls_insecure_skip_verify", false)));
+      assertTrue(e.getMessage().contains("tls:"), e.getMessage());
+      assertSecure(server.url(), "tls_insecure_skip_verify", false, "tls_ca_cert", resource("ca.pem"));
     }
   }
 

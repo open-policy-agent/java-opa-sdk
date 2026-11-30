@@ -6,7 +6,6 @@ import java.net.ProxySelector;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.net.http.HttpClient;
-import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
@@ -45,10 +44,10 @@ import io.github.open_policy_agent.opa.rego.TypeError;
  * nondeterministic, so results also go through the nd_builtin_cache when one is configured.
  *
  * <p>Differences from OPA, all of which fail with an explicit error rather than being ignored:
- * {@code tls_server_name}, a {@code Host} header (and the other headers the JDK HTTP client
- * reserves) and {@code unix://} URLs are not supported. The inter-query cache ({@code cache},
- * {@code force_cache}) is not available; those parameters are validated and responses are cached
- * for the duration of the query only.
+ * {@code tls_server_name}, {@code tls_insecure_skip_verify: true}, a {@code Host} header (and the
+ * other headers the JDK HTTP client reserves) and {@code unix://} URLs are not supported. The
+ * inter-query cache ({@code cache}, {@code force_cache}) is not available; those parameters are
+ * validated and responses are cached for the duration of the query only.
  */
 public class HttpBuiltins implements BuiltinProvider {
 
@@ -56,7 +55,11 @@ public class HttpBuiltins implements BuiltinProvider {
   private static final String METRIC_KEY = "rego_builtin_http_send";
   private static final String NETWORK_REQUESTS_METRIC = METRIC_KEY + "_network_requests";
 
-  /** Go's http.Client gives up after this many consecutive redirects. */
+  /**
+   * Redirects followed before giving up. Go's default is 10, but OPA replaces that check, so a
+   * redirect loop there only ends with the request timeout. Stopping here keeps a request without a
+   * timeout from looping forever.
+   */
   private static final int MAX_REDIRECTS = 10;
 
   private static final long MIN_RETRY_DELAY_NANOS = 100_000_000L;
@@ -340,13 +343,13 @@ public class HttpBuiltins implements BuiltinProvider {
     }
   }
 
-  private static HttpSendFailure networkFailure(HttpSendRequest request, Throwable cause) {
+  static HttpSendFailure networkFailure(HttpSendRequest request, Throwable cause) {
     String host = request.uri.getHost();
     int port = request.uri.getPort() >= 0 ? request.uri.getPort() : ("https".equalsIgnoreCase(request.uri.getScheme()) ? 443 : 80);
-    if (cause instanceof HttpTimeoutException || cause instanceof HttpConnectTimeoutException) {
+    if (cause instanceof HttpTimeoutException) {
       return HttpSendFailure.network(request.method, request.url, true, "context deadline exceeded (Client.Timeout exceeded while awaiting headers)");
     }
-    if (cause instanceof UnknownHostException || cause instanceof UnresolvedAddressException) {
+    if (isUnresolvedHost(cause)) {
       return HttpSendFailure.network(request.method, request.url, false, "dial tcp: lookup " + host + ": no such host");
     }
     if (cause instanceof ConnectException) {
@@ -361,6 +364,17 @@ public class HttpBuiltins implements BuiltinProvider {
       return HttpSendFailure.network(request.method, request.url, false, message);
     }
     return HttpSendFailure.internal(String.valueOf(cause));
+  }
+
+  /** The JDK client reports a host that does not resolve as a {@link ConnectException} caused by the lookup failure. */
+  private static boolean isUnresolvedHost(Throwable cause) {
+    Throwable t = cause;
+    for (int depth = 0; t != null && depth < 8; depth++, t = t.getCause()) {
+      if (t instanceof UnknownHostException || t instanceof UnresolvedAddressException) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
