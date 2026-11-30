@@ -7,6 +7,12 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Runtime, SDK, Tooling
 
+- `time.parse_ns` and `time.parse_rfc3339_ns` keep the converted layout and its formatters for reuse
+  instead of rebuilding them on every call, which makes `time.parse_ns` with a plain layout about 6
+  times faster in a microbenchmark. The usual RFC3339 shape (`2024-03-05T10:20:30.123Z`) is read
+  directly, with any other input left to the formatter, which makes `time.parse_rfc3339_ns` about 14
+  times faster ([#304](https://github.com/open-policy-agent/java-opa-sdk/pull/304)) authored by @kroekle
+  times faster in a microbenchmark and `time.parse_rfc3339_ns` about 1.8 times faster ([#304](https://github.com/open-policy-agent/java-opa-sdk/pull/304)) authored by @kroekle
 - The evaluator no longer reads the clock and calls the tracer and profiler hooks for every
   statement when no tracer, profiler or statement profiler is attached, which makes evaluation
   noticeably faster on loop-heavy policies. What an attached hook receives is unchanged ([#302](https://github.com/open-policy-agent/java-opa-sdk/pull/302)) authored by @kroekle
@@ -86,7 +92,6 @@ cache, and speeds up several hot paths.
 - Match OPA on empty and malformed inputs: `max([])` and `min([])` are undefined, `indexof` and `indexof_n` with an empty needle are errors, and `json.is_valid("")` and `base64.is_valid` of malformed input are `false` ([#272](https://github.com/open-policy-agent/java-opa-sdk/pull/272)) authored by @srenatus
 - `time.date`, `time.clock`, `time.weekday` and `time.diff` now accept small integer timestamps such as `0` ([#270](https://github.com/open-policy-agent/java-opa-sdk/pull/270)) authored by @srenatus
 - `member_2` (`x in xs`) uses hash lookups for sets and specialised loops for arrays and objects instead of streams, and `RegoSet` is now `Iterable` ([#268](https://github.com/open-policy-agent/java-opa-sdk/pull/268)) authored by @philipaconrad
-
 
 ### Miscellaneous
 
