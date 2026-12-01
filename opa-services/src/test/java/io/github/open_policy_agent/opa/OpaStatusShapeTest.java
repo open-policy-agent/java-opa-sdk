@@ -582,10 +582,13 @@ class OpaStatusShapeTest {
     bodyDelayMillis = 400;
     startWithBundleA("rev-1");
 
-    final JsonNode entry = awaitBundle("a", b -> activated(b) && b.has("metrics"));
+    // A report taken while the next poll is still reading its body has no load timer yet.
+    final JsonNode entry = awaitBundle("a", b -> activated(b) && b.path("metrics").has(LOAD_TIMER));
 
     final long load = entry.path("metrics").path(LOAD_TIMER).asLong();
-    assertTrue(load >= 400_000_000L, entry.toString());
+    // The server starts its delay when it flushes the headers, but the load timer only starts once
+    // the client has handled them, so the timer can come in slightly under the delay.
+    assertTrue(load >= 300_000_000L, entry.toString());
     assertTrue(entry.path("metrics").path(REQUEST_TIMER).asLong() < load, entry.toString());
   }
 
