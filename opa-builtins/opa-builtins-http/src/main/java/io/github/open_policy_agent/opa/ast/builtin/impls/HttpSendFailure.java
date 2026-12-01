@@ -50,9 +50,29 @@ final class HttpSendFailure extends RuntimeException {
    */
   static HttpSendFailure network(String method, String url, boolean timeout, String detail) {
     String op = method.isEmpty() ? "Get" : method.charAt(0) + method.substring(1).toLowerCase(Locale.ROOT);
-    String message = op + " \"" + url + "\": " + detail;
-    String raised = timeout ? op + " " + url + ": request timed out" : message;
+    String shown = stripPassword(url);
+    String message = op + " \"" + shown + "\": " + detail;
+    String raised = timeout ? op + " " + shown + ": request timed out" : message;
     return new HttpSendFailure(Kind.NETWORK, message, raised);
+  }
+
+  /** Masks the password in {@code user:password@} as Go's client does, so it never reaches error messages. */
+  static String stripPassword(String url) {
+    int start = url.indexOf("://");
+    if (start < 0) {
+      return url;
+    }
+    start += 3;
+    int end = start;
+    while (end < url.length() && "/?#".indexOf(url.charAt(end)) < 0) {
+      end++;
+    }
+    int at = url.lastIndexOf('@', end - 1);
+    int colon = url.indexOf(':', start);
+    if (at < start || colon < 0 || colon > at) {
+      return url;
+    }
+    return url.substring(0, colon + 1) + "***" + url.substring(at);
   }
 
   /** The {@code error.code} reported when {@code raise_error} is false. */

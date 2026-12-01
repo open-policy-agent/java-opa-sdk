@@ -7,19 +7,19 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Go duration parsing")
-class GoDurationTest {
+class HttpTimeoutDurationTest {
 
   @Test
   void parsesGoDurations() {
-    assertEquals(0, GoDuration.parseNanos("0"));
-    assertEquals(300_000_000L, GoDuration.parseNanos("300ms"));
-    assertEquals(5_000_000_000L, GoDuration.parseNanos("5s"));
-    assertEquals(5_400_000_000_000L, GoDuration.parseNanos("1h30m"));
-    assertEquals(1_500_000_000L, GoDuration.parseNanos("1.5s"));
-    assertEquals(-2_000_000L, GoDuration.parseNanos("-2ms"));
-    assertEquals(1_000L, GoDuration.parseNanos("1µs"));
-    assertEquals(1_000L, GoDuration.parseNanos("+1us"));
-    assertEquals(500_000_000L, GoDuration.parseNanos(".5s"));
+    assertEquals(0, HttpTimeoutDuration.parseNanos("0"));
+    assertEquals(300_000_000L, HttpTimeoutDuration.parseNanos("300ms"));
+    assertEquals(5_000_000_000L, HttpTimeoutDuration.parseNanos("5s"));
+    assertEquals(5_400_000_000_000L, HttpTimeoutDuration.parseNanos("1h30m"));
+    assertEquals(1_500_000_000L, HttpTimeoutDuration.parseNanos("1.5s"));
+    assertEquals(-2_000_000L, HttpTimeoutDuration.parseNanos("-2ms"));
+    assertEquals(1_000L, HttpTimeoutDuration.parseNanos("1µs"));
+    assertEquals(1_000L, HttpTimeoutDuration.parseNanos("+1us"));
+    assertEquals(500_000_000L, HttpTimeoutDuration.parseNanos(".5s"));
   }
 
   @Test
@@ -34,7 +34,7 @@ class GoDurationTest {
   }
 
   private static void assertMessage(String expected, String input) {
-    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> GoDuration.parseNanos(input));
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> HttpTimeoutDuration.parseNanos(input));
     assertEquals(expected, e.getMessage());
   }
 }

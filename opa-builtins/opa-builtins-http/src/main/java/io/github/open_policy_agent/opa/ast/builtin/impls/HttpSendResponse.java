@@ -104,6 +104,10 @@ final class HttpSendResponse {
   private static Map<String, List<String>> lowercaseNames(Map<String, List<String>> headers) {
     Map<String, List<String>> out = new LinkedHashMap<>();
     for (Map.Entry<String, List<String>> e : headers.entrySet()) {
+      // HTTP/2 pseudo-headers such as :status, which the JDK keeps in the headers and Go never exposes.
+      if (e.getKey().startsWith(":")) {
+        continue;
+      }
       out.computeIfAbsent(e.getKey().toLowerCase(Locale.ROOT), k -> new ArrayList<>()).addAll(e.getValue());
     }
     return out;

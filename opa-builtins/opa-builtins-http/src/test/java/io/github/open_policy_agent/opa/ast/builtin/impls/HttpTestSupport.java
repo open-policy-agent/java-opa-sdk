@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import io.github.open_policy_agent.opa.ast.builtin.BuiltinRegistry;
@@ -171,6 +172,7 @@ final class HttpTestSupport {
     @Override
     public void close() {
       server.stop(0);
+      ((ExecutorService) server.getExecutor()).shutdownNow();
     }
   }
 

@@ -10,6 +10,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.nio.channels.UnresolvedAddressException;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -289,7 +291,7 @@ public class HttpBuiltins implements BuiltinProvider {
 
       URI target;
       try {
-        target = uri.resolve(location);
+        target = resolveLocation(uri, location);
       } catch (IllegalArgumentException e) {
         throw HttpSendFailure.network(request.method, request.url, false, "failed to parse Location header \"" + location + "\"");
       }
@@ -315,6 +317,12 @@ public class HttpBuiltins implements BuiltinProvider {
       builder.method(method, body.length == 0 ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(body));
       for (Map.Entry<String, String> header : headers.entrySet()) {
         builder.header(header.getKey(), header.getValue());
+      }
+      // Like Go's client, send the URL's userinfo as Basic auth unless an Authorization header is set.
+      String userInfo = uri.getUserInfo();
+      if (userInfo != null && !headers.containsKey("Authorization")) {
+        String credentials = userInfo.indexOf(':') >= 0 ? userInfo : userInfo + ":";
+        builder.header("Authorization", "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8)));
       }
     } catch (IllegalArgumentException e) {
       throw HttpSendFailure.internal(e.getMessage());
@@ -376,6 +384,71 @@ public class HttpBuiltins implements BuiltinProvider {
       }
     }
     return false;
+  }
+
+  /**
+   * Resolves a {@code Location} header the way Go's {@code URL.ResolveReference} does (RFC 3986).
+   * {@link URI#resolve} follows RFC 2396: it resolves {@code ?q} against the parent directory and
+   * keeps the dot segments of an absolute reference, such as {@code /a/../b}.
+   */
+  static URI resolveLocation(URI base, String location) {
+    URI target =
+        location.startsWith("?")
+            ? URI.create(base.getScheme() + "://" + base.getRawAuthority() + base.getRawPath() + location)
+            : base.resolve(location);
+    String path = target.getRawPath();
+    if (target.isOpaque() || target.getRawAuthority() == null || path == null || path.isEmpty()) {
+      return target;
+    }
+    String clean = removeDotSegments(path);
+    if (clean.equals(path)) {
+      return target;
+    }
+    StringBuilder resolved = new StringBuilder().append(target.getScheme()).append("://").append(target.getRawAuthority()).append(clean);
+    if (target.getRawQuery() != null) {
+      resolved.append('?').append(target.getRawQuery());
+    }
+    if (target.getRawFragment() != null) {
+      resolved.append('#').append(target.getRawFragment());
+    }
+    return URI.create(resolved.toString());
+  }
+
+  /** Go's {@code resolvePath} for a merged path: drops {@code .} and {@code ..} segments, keeps empty ones. */
+  static String removeDotSegments(String path) {
+    StringBuilder dst = new StringBuilder("/");
+    boolean first = true;
+    String elem = "";
+    int start = 0;
+    boolean found = true;
+    while (found) {
+      int slash = path.indexOf('/', start);
+      found = slash >= 0;
+      elem = found ? path.substring(start, slash) : path.substring(start);
+      start = slash + 1;
+      if (".".equals(elem)) {
+        first = false;
+      } else if ("..".equals(elem)) {
+        String written = dst.substring(1);
+        int index = written.lastIndexOf('/');
+        dst.setLength(1);
+        if (index == -1) {
+          first = true;
+        } else {
+          dst.append(written, 0, index);
+        }
+      } else {
+        if (!first) {
+          dst.append('/');
+        }
+        dst.append(elem);
+        first = false;
+      }
+    }
+    if (".".equals(elem) || "..".equals(elem)) {
+      dst.append('/');
+    }
+    return dst.length() > 1 && dst.charAt(1) == '/' ? dst.substring(1) : dst.toString();
   }
 
   /**

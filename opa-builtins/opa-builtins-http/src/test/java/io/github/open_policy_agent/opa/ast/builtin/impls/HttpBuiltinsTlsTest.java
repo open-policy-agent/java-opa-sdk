@@ -9,6 +9,7 @@ import static io.github.open_policy_agent.opa.ast.builtin.impls.HttpTestSupport.
 import static io.github.open_policy_agent.opa.ast.builtin.impls.HttpTestSupport.text;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpsConfigurator;
@@ -22,6 +23,8 @@ import java.nio.file.Paths;
 import java.security.KeyStore;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.time.Duration;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
@@ -89,6 +92,7 @@ class HttpBuiltinsTlsTest {
     @Override
     public void close() {
       server.stop(0);
+      ((ExecutorService) server.getExecutor()).shutdownNow();
     }
   }
 
@@ -193,6 +197,15 @@ class HttpBuiltinsTlsTest {
     assertMessage(
         "tls: failed to find any PEM data in key input", request(url, "tls_client_cert", resource("client-rsa.pem"), "tls_client_key", "junk"));
     assertMessage("could not add CA certificates from envvar \"OPA_SDK_TEST_SURELY_UNSET\"", request(url, "tls_ca_cert_env_variable", "OPA_SDK_TEST_SURELY_UNSET"));
+
+    // A DER length that overflows an int used to make the EC key parser loop forever.
+    String badEcKey = "-----BEGIN EC PRIVATE KEY-----\nMAoChP////oAAAAA\n-----END EC PRIVATE KEY-----\n";
+    assertTimeoutPreemptively(
+        Duration.ofSeconds(10),
+        () -> assertMessage("malformed EC private key", request(url, "tls_client_cert", resource("client-ec.pem"), "tls_client_key", badEcKey)));
+    // A length that runs past the end of the key is rejected too, instead of being read as zeros.
+    String truncatedEcKey = "-----BEGIN EC PRIVATE KEY-----\nMAWgAwZ/Kg==\n-----END EC PRIVATE KEY-----\n";
+    assertMessage("malformed EC private key", request(url, "tls_client_cert", resource("client-ec.pem"), "tls_client_key", truncatedEcKey));
   }
 
   private static void assertMessage(String expected, RegoObject request) {

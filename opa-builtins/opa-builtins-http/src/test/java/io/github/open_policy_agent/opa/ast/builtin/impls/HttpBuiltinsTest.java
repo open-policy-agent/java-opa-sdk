@@ -15,9 +15,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.net.ConnectException;
+import java.net.URI;
 import java.net.UnknownHostException;
 import java.nio.channels.UnresolvedAddressException;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import io.github.open_policy_agent.opa.ast.builtin.BuiltinError;
 import io.github.open_policy_agent.opa.ast.builtin.CapabilitiesGenerator;
 import io.github.open_policy_agent.opa.ast.builtin.Descriptor;
@@ -283,6 +287,120 @@ class HttpBuiltinsTest {
       BuiltinError raised = assertThrows(BuiltinError.class, () -> fetch(server, "/redirect?ftp://x/", "enable_redirect", true));
       assertTrue(raised.getMessage().contains("unsupported protocol scheme \"ftp\""), raised.getMessage());
     }
+  }
+
+  @Test
+  @DisplayName("resolves a Location header like Go (RFC 3986)")
+  void resolvesLocationLikeGo() {
+    URI base = URI.create("http://h/a/b");
+    assertEquals("http://h/a/b?page=2", HttpBuiltins.resolveLocation(base, "?page=2").toString());
+    assertEquals("http://h/a/b?", HttpBuiltins.resolveLocation(base, "?").toString());
+    assertEquals("http://h/a/b?q#f", HttpBuiltins.resolveLocation(base, "?q#f").toString());
+    assertEquals("http://h/a/c", HttpBuiltins.resolveLocation(base, "c").toString());
+    assertEquals("http://h/c", HttpBuiltins.resolveLocation(base, "../../c").toString());
+    assertEquals("http://h/d/z", HttpBuiltins.resolveLocation(base, "http://h/d/./y/../z").toString());
+    assertEquals("http://x/q?k=1#f", HttpBuiltins.resolveLocation(base, "//x/d/../q?k=1#f").toString());
+    // Empty segments stay, as in Go.
+    assertEquals("http://h/a//b/c", HttpBuiltins.resolveLocation(base, "/a//b/./c").toString());
+    assertEquals("http://u:p@h/a/b?x", HttpBuiltins.resolveLocation(URI.create("http://u:p@h/a/b"), "?x").toString());
+  }
+
+  @Test
+  @DisplayName("removes dot segments like Go's resolvePath")
+  void removesDotSegmentsLikeGo() {
+    String[][] cases = {
+      {"/a/b/c/./../../g", "/a/g"}, {"/..", "/"}, {"/../..", "/"}, {"/a/..", "/"}, {"/a/.", "/a/"}, {"/a/./b", "/a/b"},
+      {"/a//b", "/a//b"}, {"/", "/"}, {"/a/b/", "/a/b/"}, {"/../e", "/e"}, {"/a/%2e%2e/b", "/a/%2e%2e/b"}
+    };
+    for (String[] c : cases) {
+      assertEquals(c[1], HttpBuiltins.removeDotSegments(c[0]), c[0]);
+    }
+  }
+
+  @Test
+  @DisplayName("follows a query-only redirect on the same path")
+  void followsQueryOnlyRedirect() throws Exception {
+    try (HttpTestSupport.Server server =
+        new HttpTestSupport.Server()
+            .on(
+                "/a/b",
+                exchange -> {
+                  if (exchange.getRequestURI().getQuery() == null) {
+                    exchange.getResponseHeaders().add("Location", "?page=2");
+                    respond(exchange, 302, null, "");
+                  } else {
+                    respond(exchange, 200, "text/plain", "page 2");
+                  }
+                })
+            .start()) {
+      RegoValue result = fetch(server, "/a/b", "enable_redirect", true);
+      assertEquals("page 2", text(get(result, "raw_body")));
+      assertEquals("/a/b?page=2", server.last().path);
+    }
+  }
+
+  @Test
+  @DisplayName("sends the URL's userinfo as Basic auth unless an Authorization header is set")
+  void sendsUserinfoAsBasicAuth() throws Exception {
+    try (HttpTestSupport.Server server = new HttpTestSupport.Server().reply("/echo", 200, "text/plain", "ok").start()) {
+      String hostPort = "127.0.0.1:" + server.port();
+      send(newContext(), obj("method", "get", "url", "http://user:pa%3Ass@" + hostPort + "/echo"));
+      assertEquals("Basic " + base64("user:pa:ss"), server.last().header("Authorization"));
+
+      send(newContext(), obj("method", "get", "url", "http://user@" + hostPort + "/echo"));
+      assertEquals("Basic " + base64("user:"), server.last().header("Authorization"));
+
+      send(newContext(), obj("method", "get", "url", "http://user:pass@" + hostPort + "/echo", "headers", obj("authorization", "Bearer t")));
+      assertEquals(List.of("Bearer t"), authorizationValues(server.last()));
+
+      send(newContext(), obj("method", "get", "url", "http://" + hostPort + "/echo"));
+      assertNull(server.last().header("Authorization"));
+    }
+  }
+
+  private static List<String> authorizationValues(HttpTestSupport.Seen seen) {
+    for (Map.Entry<String, List<String>> e : seen.headers.entrySet()) {
+      if ("Authorization".equalsIgnoreCase(e.getKey())) {
+        return e.getValue();
+      }
+    }
+    return List.of();
+  }
+
+  private static String base64(String s) {
+    return Base64.getEncoder().encodeToString(s.getBytes(StandardCharsets.UTF_8));
+  }
+
+  @Test
+  @DisplayName("masks the password of a URL in error messages, as Go does")
+  void masksPasswordInErrors() {
+    RegoValue result = send(newContext(), obj("method", "get", "url", "http://svc:s3cr3t@127.0.0.1:1/x", "raise_error", false));
+    String message = text(get(get(result, "error"), "message"));
+    assertTrue(message.startsWith("Get \"http://svc:***@127.0.0.1:1/x\": "), message);
+    assertTrue(!message.contains("s3cr3t"), message);
+
+    BuiltinError raised = assertThrows(BuiltinError.class, () -> send(newContext(), obj("method", "get", "url", "http://svc:s3cr3t@127.0.0.1:1/x")));
+    assertTrue(!raised.getMessage().contains("s3cr3t"), raised.getMessage());
+
+    String[][] cases = {
+      {"http://svc:s3cr3t@h/", "http://svc:***@h/"}, {"http://svc:@h/", "http://svc:***@h/"}, {"http://svc@h/", "http://svc@h/"},
+      {"http://svc:pa:ss@h:1/x?y=1#z", "http://svc:***@h:1/x?y=1#z"}, {"http://u:p@[::1]:1/", "http://u:***@[::1]:1/"},
+      {"http://h:80/a@b", "http://h:80/a@b"}, {"http://h/?q=a:b@c", "http://h/?q=a:b@c"}, {"x:y", "x:y"}
+    };
+    for (String[] c : cases) {
+      assertEquals(c[1], HttpSendFailure.stripPassword(c[0]), c[0]);
+    }
+  }
+
+  @Test
+  @DisplayName("leaves HTTP/2 pseudo-headers out of the response headers")
+  void dropsPseudoHeaders() {
+    RegoObject result =
+        HttpSendResponse.toRego(
+            newContext(), 200, Map.of(":status", List.of("200"), "Content-Type", List.of("text/plain")), new byte[0], false, false);
+    RegoObject headers = (RegoObject) get(result, "headers");
+    assertNull(headers.getProperty(":status"));
+    assertEquals(new RegoArray(List.of(new RegoString("text/plain"))), headers.getProperty("content-type"));
   }
 
   @Test

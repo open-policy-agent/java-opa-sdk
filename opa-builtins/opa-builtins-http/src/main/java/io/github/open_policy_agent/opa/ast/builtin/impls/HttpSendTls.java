@@ -406,16 +406,22 @@ final class HttpSendTls {
     }
 
     /** Returns {tag, offset of content, length of content} of the element starting at {@code pos}. */
-    private static int[] header(byte[] b, int pos) {
+    private static int[] header(byte[] b, int pos) throws InvalidKeySpecException {
       int tag = b[pos] & 0xff;
       int len = b[pos + 1] & 0xff;
       int offset = pos + 2;
       if (len >= 0x80) {
         int n = len & 0x7f;
+        if (n > 3) {
+          throw new InvalidKeySpecException("malformed EC private key");
+        }
         len = 0;
         for (int i = 0; i < n; i++) {
           len = (len << 8) | (b[offset++] & 0xff);
         }
+      }
+      if (len > b.length - offset) {
+        throw new InvalidKeySpecException("malformed EC private key");
       }
       return new int[] {tag, offset, len};
     }

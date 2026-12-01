@@ -459,7 +459,7 @@ final class HttpSendRequest {
         // Not a plain number of nanoseconds; try a duration.
       }
       try {
-        return GoDuration.parseNanos(text);
+        return HttpTimeoutDuration.parseNanos(text);
       } catch (IllegalArgumentException e) {
         throw HttpSendFailure.internal("invalid timeout value \"" + text + "\": " + e.getMessage());
       }

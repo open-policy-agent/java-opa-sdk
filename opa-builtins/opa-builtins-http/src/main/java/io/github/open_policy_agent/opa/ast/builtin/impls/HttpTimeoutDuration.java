@@ -5,8 +5,11 @@ import java.util.Map;
 /**
  * Port of Go's {@code time.ParseDuration}, used for the {@code timeout} parameter of {@code
  * http.send}. Error messages follow Go's wording.
+ *
+ * <p>The name must not clash with {@code GoDuration} in {@code opa-builtins-time}: both modules use
+ * this package, so a second class with that name would replace the other on the class path.
  */
-final class GoDuration {
+final class HttpTimeoutDuration {
 
   private static final Map<String, Long> UNITS =
       Map.of(
@@ -19,7 +22,7 @@ final class GoDuration {
           "m", 60L * 1_000_000_000L,
           "h", 3600L * 1_000_000_000L);
 
-  private GoDuration() {}
+  private HttpTimeoutDuration() {}
 
   /**
    * Parses a duration such as {@code "300ms"}, {@code "-1.5h"} or {@code "2h45m"}.
