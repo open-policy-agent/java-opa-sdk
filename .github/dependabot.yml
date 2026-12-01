@@ -7,11 +7,14 @@ updates:
     cooldown:
       default-days: 7
     # opa-proto stays on protobuf 4.35.x to help downstream adoption (#298); a newer minor
-    # here raises the protobuf-java floor for every consumer of opa-proto.
+    # here raises the protobuf-java floor for every consumer of opa-proto. Jackson stays on 3.1.x
+    # for the same reason (#303).
     ignore:
       - dependency-name: "com.google.protobuf:protobuf-java"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "com.google.protobuf:protoc"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "tools.jackson:jackson-bom"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       gradle-dependencies:
