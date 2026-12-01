@@ -15,12 +15,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      opa-evaluator: ${{ steps.changes.outputs.opa-evaluator }}
-      opa-jackson: ${{ steps.changes.outputs.opa-jackson }}
-      opa-services: ${{ steps.changes.outputs.opa-services }}
-      opa-builtins: ${{ steps.changes.outputs.opa-builtins }}
-      opa-slf4j: ${{ steps.changes.outputs.opa-slf4j }}
-      opa-proto: ${{ steps.changes.outputs.opa-proto }}
+      run-tests: ${{ steps.changes.outputs.run-tests }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,61 +26,43 @@ jobs:
         with:
           version: latest
 
+      # Only a documentation-only PR skips the tests; anything that goes wrong here runs them.
       - name: Check for file changes
         id: changes
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -e
 
-          echo "opa-evaluator=true" >> $GITHUB_OUTPUT
-          echo "opa-jackson=true" >> $GITHUB_OUTPUT
-          echo "opa-services=true" >> $GITHUB_OUTPUT
-          echo "opa-builtins=true" >> $GITHUB_OUTPUT
-          echo "opa-slf4j=true" >> $GITHUB_OUTPUT
-          echo "opa-proto=true" >> $GITHUB_OUTPUT
+          echo "run-tests=true" >> "$GITHUB_OUTPUT"
 
-          # The endpoint returns 30 files per page by default; without paginating, a larger PR's
-          # remaining files are dropped and the tests of the modules they touch are skipped.
+          # The files endpoint returns 30 files per page by default; every page is needed, since a
+          # documentation-only first page would otherwise skip the tests for a larger PR.
           if ! gh api --paginate "repos/${GH_REPO}/pulls/${PR_NUMBER}/files?per_page=100" \
             --jq '.[] | {filename}' > changed_files.ndjson \
             || ! jq -s . changed_files.ndjson > changed_files.json; then
-            echo "Failed to fetch changed files, defaulting to running all checks"
+            echo "Failed to fetch changed files, running the tests"
             exit 0
           fi
 
-          if [ ! -s changed_files.json ]; then
-            echo "No changed files found, defaulting to running all checks"
+          if [ "$(jq length changed_files.json)" -eq 0 ]; then
+            echo "No changed files found, running the tests"
             exit 0
           fi
 
           echo "Changed files:"
           jq -r '.[].filename' changed_files.json
 
-          opa eval \
+          run_tests=$(opa eval \
             --data tools/policy/pr-check/pr_check.rego \
             --input changed_files.json \
-            --format pretty \
-            'data.policy["pr-check"]' > opa_result.json
+            --format raw \
+            'data.policy["pr-check"].run_tests')
 
-          echo "OPA result:"
-          cat opa_result.json
-
-          opa_evaluator=$(jq -r '.changes["opa-evaluator"] // false' opa_result.json)
-          opa_jackson=$(jq -r '.changes["opa-jackson"] // false' opa_result.json)
-          opa_services=$(jq -r '.changes["opa-services"] // false' opa_result.json)
-          opa_builtins=$(jq -r '.changes["opa-builtins"] // false' opa_result.json)
-          opa_slf4j=$(jq -r '.changes["opa-slf4j"] // false' opa_result.json)
-          opa_proto=$(jq -r '.changes["opa-proto"] // false' opa_result.json)
-
-          echo "opa-evaluator=${opa_evaluator}" >> $GITHUB_OUTPUT
-          echo "opa-jackson=${opa_jackson}" >> $GITHUB_OUTPUT
-          echo "opa-services=${opa_services}" >> $GITHUB_OUTPUT
-          echo "opa-builtins=${opa_builtins}" >> $GITHUB_OUTPUT
-          echo "opa-slf4j=${opa_slf4j}" >> $GITHUB_OUTPUT
-          echo "opa-proto=${opa_proto}" >> $GITHUB_OUTPUT
+          echo "run-tests=${run_tests}"
+          echo "run-tests=${run_tests}" >> "$GITHUB_OUTPUT"
 
   gh-actions-lint:
     name: GitHub Actions Lint
@@ -222,18 +199,18 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      # Compiles every module's main and test sources unconditionally. The
-      # per-module test jobs are gated by a change filter, so a change in one
-      # module that breaks compilation of an untouched module would otherwise
-      # slip through. Test execution and lint are covered by their own jobs, so
-      # this deliberately compiles only (no test/check tasks).
+      # Builds every module's artifacts (jars, sources jars, the cli start scripts), which the test
+      # job does not, and compiles the test sources even on documentation-only PRs. Test execution
+      # and lint are covered by their own jobs, so this deliberately runs no test/check tasks.
       - run: ./gradlew assemble testClasses
 
-  test-opa-evaluator:
+  test:
+    name: Test (Java ${{ matrix.java }})
     needs: check-changes
-    if: needs.check-changes.outputs.opa-evaluator == 'true'
+    if: needs.check-changes.outputs.run-tests == 'true'
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         java: [17, 21] # 17 is the minimum supported / release JDK
     steps:
@@ -245,99 +222,9 @@ jobs:
           distribution: temurin
           java-version: ${{ matrix.java }}
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - run: ./gradlew :opa-evaluator:test
-
-  test-opa-jackson:
-    needs: check-changes
-    if: needs.check-changes.outputs.opa-jackson == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java: [17, 21] # 17 is the minimum supported / release JDK
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.java }}
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - run: ./gradlew :opa-jackson:test
-
-  test-opa-services:
-    needs: check-changes
-    if: needs.check-changes.outputs.opa-services == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java: [17, 21] # 17 is the minimum supported / release JDK
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.java }}
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - run: ./gradlew :opa-services:test
-
-  test-opa-builtins:
-    needs: check-changes
-    if: needs.check-changes.outputs.opa-builtins == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java: [17, 21] # 17 is the minimum supported / release JDK
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.java }}
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - run: ./gradlew :opa-builtins:test
-
-  test-opa-slf4j:
-    needs: check-changes
-    if: needs.check-changes.outputs.opa-slf4j == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java: [17, 21] # 17 is the minimum supported / release JDK
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.java }}
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - run: ./gradlew :opa-slf4j:test
-
-  test-opa-proto:
-    needs: check-changes
-    if: needs.check-changes.outputs.opa-proto == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java: [17, 21] # 17 is the minimum supported / release JDK
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.java }}
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      # ProtoComplianceTest reads the compliance fixtures from the sibling opa-evaluator module
-      # (../opa-evaluator/...); the full checkout above makes that relative path resolve.
-      - run: ./gradlew :opa-proto:test
+      # Every module's tests, as the release workflow runs them; a module's tests also exercise the
+      # modules it depends on. --continue reports every failing module instead of the first.
+      - run: ./gradlew test --continue
 
   verify-proto-vendor:
     name: Verify vendored proto schemas match go.mod
@@ -381,12 +268,7 @@ jobs:
       - validate-pom
       - build
       - verify-proto-vendor
-      - test-opa-evaluator
-      - test-opa-jackson
-      - test-opa-services
-      - test-opa-builtins
-      - test-opa-slf4j
-      - test-opa-proto
+      - test
     if: always()
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
