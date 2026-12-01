@@ -427,7 +427,7 @@ class DecisionLogPluginTest {
     verify(mockLogger).info(eq("Decision: %s"), captor.capture());
     JsonNode bundles = mapper.readTree(captor.getValue()).get("bundles");
 
-    assertEquals("rev-1", bundles.get("with-revision").get("revision").asText());
+    assertEquals("rev-1", bundles.get("with-revision").get("revision").asString());
     assertTrue(bundles.has("no-revision"));
     assertFalse(bundles.get("no-revision").has("revision"));
   }
