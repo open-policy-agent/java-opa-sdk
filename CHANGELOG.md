@@ -5,6 +5,13 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Runtime, SDK, Tooling
+
+- Loading a bundle now fails if a plan entrypoint lies outside the manifest roots, so a bundle can only serve
+  decisions under the roots it owns. OPA enforces the same ownership by checking the package of each Rego module.
+  Loading also fails if the manifest roots overlap each other, with OPA's `manifest has overlapped roots` error
+  ([#63](https://github.com/open-policy-agent/java-opa-sdk/issues/63)) authored by @sspaink
+
 ## 0.9.0
 
 This release is mostly performance work on hot paths (`time.parse_*`, per-statement evaluator
