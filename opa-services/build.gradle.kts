@@ -38,6 +38,10 @@ tasks.processResources {
 tasks.test {
     useJUnitPlatform()
     systemProperty("sdk.version", project.version.toString())
+    // Print assertion messages in CI logs; the status tests put the report they read in them.
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }
 
 java {
