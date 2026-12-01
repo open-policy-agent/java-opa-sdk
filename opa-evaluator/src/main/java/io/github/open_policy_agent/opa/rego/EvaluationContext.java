@@ -5,6 +5,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import io.github.open_policy_agent.opa.ast.builtin.BuiltinContext;
 import io.github.open_policy_agent.opa.ast.builtin.BuiltinRegistry;
 import io.github.open_policy_agent.opa.logging.Logger;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
@@ -43,6 +45,7 @@ public class EvaluationContext {
   private final NdBuiltinCache ndBuiltinCache;
   private final PrintHook printHook;
   private final RegoValue runtime;
+  private final BuiltinContext builtinContext;
 
   /**
    * Tracks non-deterministic builtin cache values used during this evaluation. Format:
@@ -60,6 +63,7 @@ public class EvaluationContext {
     this.builtinRegistry = other.builtinRegistry;
     this.tracer = other.tracer;
     this.metrics = other.metrics;
+    this.builtinContext = other.builtinContext;
     this.statementProfiler = other.statementProfiler;
     this.profilers = other.profilers;
     this.strictBuiltinErrors = other.strictBuiltinErrors;
@@ -78,6 +82,7 @@ public class EvaluationContext {
     this.builtinRegistry = builder.builtinRegistry;
     this.tracer = builder.tracer;
     this.metrics = builder.metrics;
+    this.builtinContext = new BuiltinContext(builder.metrics);
     this.statementProfiler = builder.statementProfiler;
     this.profilers = List.copyOf(builder.profilers);
     this.strictBuiltinErrors = builder.strictBuiltinErrors;
@@ -91,6 +96,7 @@ public class EvaluationContext {
             || statementProfiler.getClass() != NoOpStatementProfiler.class;
     this.ruleResultCache = builder.ruleResultCache && !statementHooks;
   }
+
 
   /**
    * Whether the evaluator may reuse the result of a rule within this evaluation. False when it was
@@ -203,7 +209,11 @@ public class EvaluationContext {
     return Collections.unmodifiableMap(ndCacheValues);
   }
 
-  /** Represents a single non-deterministic builtin cache call with arguments and result. */
+  public BuiltinContext getBuiltinContext() {
+      return builtinContext;
+  }
+
+    /** Represents a single non-deterministic builtin cache call with arguments and result. */
   public static class CacheCall {
     private final RegoValue[] args;
     private final RegoValue result;

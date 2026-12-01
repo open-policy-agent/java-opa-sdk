@@ -16,6 +16,8 @@ import io.github.open_policy_agent.opa.ast.types.RegoArray;
 import io.github.open_policy_agent.opa.ast.types.RegoBoolean;
 import io.github.open_policy_agent.opa.ast.types.RegoString;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
+import io.github.open_policy_agent.opa.metrics.Metrics;
+import io.github.open_policy_agent.opa.metrics.NoOpMetrics;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
 
 import static io.github.open_policy_agent.opa.ast.builtin.impls.utils.ArgHelper.getArg;
@@ -61,13 +63,23 @@ public class RegexBuiltins implements BuiltinProvider {
       },
       result = @OpaType(name = "result", description = "true if `value` matches `pattern`"))
   public RegoBoolean match(EvaluationContext ctx, RegoValue[] args) {
+    Metrics metrics = ctx == null
+            ? NoOpMetrics.Instance()
+            : ctx.getBuiltinContext().getMetrics();
 
-    String pattern = getArg(args, 0, RegoString.class).getValue();
-    String value = getArg(args, 1, RegoString.class).getValue();
+    Metrics.Timer timer = metrics.timer("regex_match");
+    timer.start();
 
-    // Go's regexp.MatchString searches for a match anywhere in the input, so an unanchored
-    // pattern matches a substring. Matcher.matches() would instead require the whole input.
-    return RegoBoolean.of(compile(pattern).matcher(value).find());
+    try {
+      String pattern = getArg(args, 0, RegoString.class).getValue();
+      String value = getArg(args, 1, RegoString.class).getValue();
+
+      // Go's regexp.MatchString searches for a match anywhere in the input, so an unanchored
+      // pattern matches a substring. Matcher.matches() would instead require the whole input.
+      return RegoBoolean.of(compile(pattern).matcher(value).find());
+    } finally {
+      timer.stop();
+    }
   }
 
   @OpaBuiltin(

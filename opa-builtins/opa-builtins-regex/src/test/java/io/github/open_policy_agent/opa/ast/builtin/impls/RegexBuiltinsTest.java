@@ -3,7 +3,11 @@ package io.github.open_policy_agent.opa.ast.builtin.impls;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
+import io.github.open_policy_agent.opa.metrics.Metrics;
+import io.github.open_policy_agent.opa.metrics.SimpleMetrics;
+import io.github.open_policy_agent.opa.rego.EvaluationContext;
 import io.github.open_policy_agent.opa.ast.builtin.BuiltinError;
 import io.github.open_policy_agent.opa.ast.types.RegoArray;
 import io.github.open_policy_agent.opa.ast.types.RegoBigInt;
@@ -136,5 +140,28 @@ class RegexBuiltinsTest {
   private RegoBoolean match(String pattern, String value) {
     RegoValue[] args = {new RegoString(pattern), new RegoString(value)};
     return builtins.match(null, args);
+  }
+  @Test
+  void matchRecordsTimer() {
+    Metrics metrics = new SimpleMetrics();
+
+    EvaluationContext ctx = new EvaluationContext.Builder()
+            .withMetrics(metrics)
+            .build();
+
+    RegoValue[] args = {
+            new RegoString("a.*"),
+            new RegoString("apple")
+    };
+
+    RegoBoolean result = builtins.match(ctx, args);
+
+    assertEquals(RegoBoolean.TRUE, result);
+
+    assertSame(metrics, ctx.getBuiltinContext().getMetrics());
+
+    assertTrue(metrics.all().containsKey("timer_regex_match_ns"));
+
+    assertTrue(!metrics.timer("regex_match").value().isNegative());
   }
 }
