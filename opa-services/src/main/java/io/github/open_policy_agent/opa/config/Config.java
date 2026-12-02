@@ -1191,6 +1191,7 @@ public class Config {
     private String service;
     private String resource;
     private PollingConfig polling;
+    private SigningConfig signing;
 
     public String getName() {
       return name;
@@ -1248,6 +1249,22 @@ public class Config {
       return this;
     }
 
+    public SigningConfig getSigning() {
+      return signing;
+    }
+
+    /**
+     * Signature verification settings for the discovery bundle. Verifying discovery matters more
+     * than verifying any single bundle: the discovery payload <em>is</em> the configuration, so an
+     * unverified one could rewrite {@code bundles[_].signing} or {@code keys} and undermine bundle
+     * signing altogether. When set, the discovery bundle must carry a valid {@code
+     * .signatures.json}, and a discovered config may not change any key from the boot config.
+     */
+    public DiscoveryConfig setSigning(SigningConfig signing) {
+      this.signing = signing;
+      return this;
+    }
+
     @Override
     public String toString() {
       return "DiscoveryConfig{"
@@ -1265,6 +1282,8 @@ public class Config {
           + '\''
           + ", polling="
           + polling
+          + ", signing="
+          + signing
           + '}';
     }
   }
