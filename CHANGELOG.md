@@ -5,6 +5,26 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Breaking Changes
+
+- `TarballBundleLoader` rejects a tarball that carries a `.signatures.json` when no verification key is configured, as
+  OPA's bundle reader does, rather than loading it unchecked. Call `skipSignatureVerification()` to load such a bundle
+  without checking its signature, as `opa eval` and the CLI's `eval` command do ([#39](https://github.com/open-policy-agent/java-opa-sdk/issues/39)) authored by @sspaink
+
+### Runtime, SDK, Tooling
+
+- Verify signed bundles. A `bundles[_].signing` block, with keys in the top-level `keys` block, makes a signature
+  mandatory: the JWS in `.signatures.json` is verified, every file is checked against its signed digest, and activation
+  fails if anything does not match. Supports `RS*`/`PS*`/`ES*`/`HS*`, `signing.scope` and `signing.exclude_files`, and
+  follows OPA v1.22's rules for finding the signatures file and hashing `data.yaml` and `data.yml`. A bundle that
+  carries a `.signatures.json` when no key is configured is rejected rather than loaded unchecked ([#39](https://github.com/open-policy-agent/java-opa-sdk/issues/39)) authored by @sspaink
+- Verify signed discovery bundles with `discovery.signing`. The discovery bundle is checked against the boot
+  configuration's keys, and, as in OPA, a discovered configuration may not redefine a key the boot configuration set
+  ([#39](https://github.com/open-policy-agent/java-opa-sdk/issues/39)) authored by @sspaink
+- As in OPA, top-level `keys` without a `signing` block verify a signature when one is present but do not require one,
+  and the bundle and discovery plugins log OPA's startup warning for such bundles. `data.yaml` and `data.yml` are hashed
+  as OPA reads them, which `yaml-digest-cases.txt`, generated from OPA, checks case by case ([#39](https://github.com/open-policy-agent/java-opa-sdk/issues/39)) authored by @sspaink
+
 ## 0.9.0
 
 This release is mostly performance work on hot paths (`time.parse_*`, per-statement evaluator
