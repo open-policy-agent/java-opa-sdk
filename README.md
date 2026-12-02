@@ -13,6 +13,7 @@ A Java SDK for evaluating [Open Policy Agent](https://www.openpolicyagent.org/) 
 - **High Performance**: `PreparedQuery` optimization for hot-path evaluations
 - **Metrics & Tracing**: Built-in support for performance monitoring and debugging
 - **Flexible APIs**: Choose between the lightweight Engine API or the full Opa runtime with plugin support
+- **Signed Bundles**: Verifies OPA's signed bundle format (JWS over per-file digests) before activation
 
 ## Project Structure
 
@@ -235,6 +236,19 @@ bundles:
     polling:
       min_delay_seconds: 60
       max_delay_seconds: 120
+    # Require the bundle to carry a valid .signatures.json (optional)
+    signing:
+      keyid: global_key
+      scope: write
+
+# Verification keys for signed bundles
+keys:
+  global_key:
+    algorithm: RS256
+    key: |
+      -----BEGIN PUBLIC KEY-----
+      MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...
+      -----END PUBLIC KEY-----
 
 # Decision logs configure audit logging
 decision_logs:
@@ -304,6 +318,30 @@ See [opa-services/README.md](opa-services/README.md#tls-and-mtls) for a full mTL
 | `trigger` | string | `periodic` | `periodic` polls on a schedule; `manual` downloads only when `BundlePlugin.getBundle(name).refresh()` is called (`polling` is rejected) |
 | `polling.min_delay_seconds` | int | 60 | Minimum delay between polls |
 | `polling.max_delay_seconds` | int | 120 | Maximum delay between polls |
+| `signing.keyid` | string | - | Name of the key in `keys` to verify the bundle signature with |
+| `signing.scope` | string | - | Required `scope` claim; takes precedence over `keys[_].scope` |
+| `signing.exclude_files` | list | - | Bundle paths to skip during verification (glob, `*` does not cross `/`) |
+
+Adding a `signing` block makes a signature **mandatory** for that bundle: an unsigned bundle, a bad
+signature, or any file whose digest does not match is rejected and not activated. Top-level `keys`
+without a `signing` block verify a signature when the bundle carries one, but accept an unsigned
+bundle, as in OPA. Note also that a bundle carrying a `.signatures.json` is rejected when nothing is
+configured, rather than loaded unchecked — see [Bundle signing](#bundle-signing) below.
+
+#### Keys
+
+Verification keys for signed bundles, keyed by name.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `key` | string | - | PEM public key or certificate; for `HS*`, the shared secret |
+| `private_key` | string | - | Accepted for Go-OPA config compatibility; unused (signing is not supported) |
+| `algorithm` | string | `RS256` | `RS256/384/512`, `PS256/384/512`, `ES256/384/512`, `HS256/384/512` |
+| `scope` | string | - | Required `scope` claim, unless the bundle sets `signing.scope` |
+
+A public key is not a secret, so it can sit in the config file as a block scalar (`key: |`). `${VAR}`
+substitution happens on the config text before the YAML is parsed, as in Go-OPA, so it suits single-line
+values such as an HMAC secret: a multi-line PEM taken from an environment variable breaks the YAML.
 
 #### Decision Logs
 
@@ -354,6 +392,92 @@ new Opa.Builder().withConfig(new StringReader(yamlConfig))
 
 // From a Config object
 new Opa.Builder().withConfig(config)
+```
+
+## Bundle Signing
+
+The SDK verifies OPA's [signed bundle format](https://www.openpolicyagent.org/docs/management-bundles#signing).
+Sign a bundle with the OPA CLI:
+
+```bash
+opa build -b -t plan -e main/allow \
+  --signing-key private_key.pem --signing-alg RS256 \
+  -o bundle.tar.gz src/
+```
+
+Then configure the matching public key and point the bundle at it:
+
+```yaml
+bundles:
+  authz:
+    service: acmecorp
+    resource: /bundles/authz.tar.gz
+    signing:
+      keyid: global_key
+
+keys:
+  global_key:
+    algorithm: RS256
+    key: |
+      -----BEGIN PUBLIC KEY-----
+      MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...
+      -----END PUBLIC KEY-----
+```
+
+Verification follows [OPA's matrix](https://www.openpolicyagent.org/docs/management-bundles#signature-verification):
+
+| `.signatures.json` present | configuration | result |
+|---|---|---|
+| no  | neither `signing` nor `keys` | loads (nothing to check) |
+| no  | `signing` block | **fail** — the bundle was required to be signed |
+| no  | top-level `keys` only | loads, with a startup warning |
+| yes | neither `signing` nor `keys` | **fail** — a bundle that ships signatures is never loaded unchecked |
+| yes | `signing` block or `keys` | depends on the checks below |
+
+Only a `bundles[_].signing` block makes a signature mandatory, with or without a `keyid`. As in OPA since v1.21.3
+([GHSA-g2pf-6v5v-qcc8](https://github.com/open-policy-agent/opa/security/advisories/GHSA-g2pf-6v5v-qcc8)),
+top-level `keys` on their own verify a signed bundle, picking the key from the JWS `kid` header (or the
+deprecated `keyid` payload claim), but accept an unsigned one, and log a warning at startup. Since an
+attacker who can tamper with bundle bytes can also delete `.signatures.json`, add a `signing` block to
+every bundle that must be signed.
+
+What verification enforces, per activation:
+
+- The bundle contains a `.signatures.json` holding exactly one JWS, and that JWS verifies against
+  the configured key. As in OPA v1.22.0+, the file is found by its name under any directory, and a
+  bundle with more than one is rejected.
+- Every file in the tarball matches the digest the signature attests to — including files the
+  loader itself ignores, so nothing can be swapped in unnoticed.
+- No file listed in the signature is missing, and no unlisted file is present.
+- The signature's `scope` claim matches `signing.scope`, or the key's `scope` when that is unset.
+
+Anything else fails the activation: the bundle is not written to the store, and the previously
+activated bundle stays in effect.
+
+Notes:
+
+- **The key's `algorithm` decides how the signature is checked** — the JWS `alg` header is never
+  trusted, so a bundle cannot downgrade its own verification.
+- **`keyid` is optional.** Without it, the key is chosen by the JWS `kid` header (and then the
+  deprecated `keyid` payload claim). With it, the configured value wins.
+- **`exclude_files` skips verification entirely** for matching paths — their contents are not
+  checked at all, so excluding a `.rego` or `data.json` file means trusting it unverified. Patterns
+  follow Go's `filepath.Match`: `*` and `?` do not cross `/`, and there is no `**`.
+- **Signing is not supported**, only verification. A `keys[_].private_key` is parsed for config
+  compatibility with Go-OPA but unused.
+- Verification buffers the whole decompressed bundle in memory, since every file must be checked
+  before any of it is loaded. `bundles[_].max_size_bytes` bounds this.
+
+Programmatic use, without the plugin runtime:
+
+```java
+Map<String, KeyConfig> keys =
+    Map.of("global_key", new KeyConfig().setAlgorithm("RS256").setKey(pemPublicKey));
+
+Bundle bundle =
+    new TarballBundleLoader("authz", tarballBytes)
+        .withSignatureVerification(new SigningConfig().setKeyid("global_key"), keys)
+        .load(store);   // throws BundleVerificationException if the bundle is not trustworthy
 ```
 
 ## API Comparison

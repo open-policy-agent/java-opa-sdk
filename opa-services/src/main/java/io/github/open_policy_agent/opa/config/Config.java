@@ -3,6 +3,8 @@ package io.github.open_policy_agent.opa.config;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import tools.jackson.databind.annotation.JsonDeserialize;
+import io.github.open_policy_agent.opa.bundle.KeyConfig;
+import io.github.open_policy_agent.opa.bundle.SigningConfig;
 import java.security.KeyStore;
 import java.util.HashMap;
 import java.util.Map;
@@ -24,6 +26,8 @@ public class Config {
   private StatusConfig status = new StatusConfig();
 
   private Map<String, String> labels;
+
+  private Map<String, KeyConfig> keys;
 
   @JsonDeserialize(using = ServicesDeserializer.class)
   private Map<String, ServiceConfig> services;
@@ -109,6 +113,27 @@ public class Config {
     return this;
   }
 
+  /**
+   * Verification keys for signed bundles, keyed by key name. A bundle's {@code signing.keyid} — or
+   * the {@code kid} header of its signature — selects one of these.
+   */
+  public Map<String, KeyConfig> getKeys() {
+    return keys;
+  }
+
+  public Config setKeys(Map<String, KeyConfig> keys) {
+    this.keys = keys;
+    return this;
+  }
+
+  public Config addKey(String name, KeyConfig key) {
+    if (this.keys == null) {
+      this.keys = new HashMap<>();
+    }
+    this.keys.put(name, key);
+    return this;
+  }
+
   public ServiceConfig getService(String name) {
     if (services == null) {
       return null;
@@ -153,6 +178,8 @@ public class Config {
         + services
         + ", discovery="
         + discovery
+        + ", keys="
+        + keys
         + '}';
   }
 
@@ -389,6 +416,7 @@ public class Config {
     private String service;
     private String resource;
     private String trigger = TRIGGER_PERIODIC;
+    private SigningConfig signing;
 
     /**
      * Maximum bundle size in bytes, applied both to the compressed HTTP download and to the
@@ -450,6 +478,20 @@ public class Config {
       return this;
     }
 
+    public SigningConfig getSigning() {
+      return signing;
+    }
+
+    /**
+     * Signature verification settings. When set, the downloaded bundle must carry a valid {@code
+     * .signatures.json}; activation fails otherwise. Requires matching entries in the top-level
+     * {@link Config#getKeys() keys} block.
+     */
+    public BundleConfig setSigning(SigningConfig signing) {
+      this.signing = signing;
+      return this;
+    }
+
     public long getMaxSizeBytes() {
       return maxSizeBytes;
     }
@@ -478,6 +520,8 @@ public class Config {
           + ", trigger='"
           + trigger
           + '\''
+          + ", signing="
+          + signing
           + ", maxSizeBytes="
           + maxSizeBytes
           + '}';
