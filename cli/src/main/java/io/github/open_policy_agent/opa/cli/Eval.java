@@ -379,7 +379,8 @@ public class Eval implements Callable<Integer> {
       } else {
         final String name = path.getFileName().toString().toLowerCase();
         if (name.endsWith(".tar.gz") || name.endsWith(".tgz")) {
-          new TarballBundleLoader(path.toString(), path).load(store);
+          // opa eval loads bundles without verifying their signatures.
+          new TarballBundleLoader(path.toString(), path).skipSignatureVerification().load(store);
         } else {
           throw new IllegalArgumentException(
               "Bundle path must be a directory or a .tar.gz/.tgz file: " + path);

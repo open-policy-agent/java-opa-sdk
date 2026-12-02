@@ -7,6 +7,8 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import io.github.open_policy_agent.opa.bundle.KeyConfig;
+import io.github.open_policy_agent.opa.bundle.SigningConfig;
 import io.github.open_policy_agent.opa.bundle.TarballBundleLoader;
 import io.github.open_policy_agent.opa.config.Config;
 
@@ -20,6 +22,10 @@ public final class BundlePlugin implements Plugin {
 
   public Set<String> validate(PluginManager manager) {
     Set<String> errors = new HashSet<>();
+
+    // Keys are validated whether or not any bundle references them, matching Go, which validates the
+    // whole keys block while parsing the config.
+    errors.addAll(validateKeys(manager.getConfig().getKeys()));
 
     if (manager.getConfig().getBundles() == null || manager.getConfig().getBundles().isEmpty()) {
       return errors; // No bundles configured is valid
@@ -51,9 +57,92 @@ public final class BundlePlugin implements Plugin {
         } else if (Config.TRIGGER_MANUAL.equals(trigger) && bundle.getPolling() != null) {
           errors.add("Bundle '" + name + "' must not set polling with trigger 'manual'");
         }
+        errors.addAll(validateSigning(bundle.getSigning(), manager.getConfig().getKeys(), "Bundle '" + name + "'"));
       }
     }
     return errors;
+  }
+
+  /**
+   * Algorithms a verification key may declare, mirroring Go's {@code keys.IsSupportedAlgorithm}.
+   * {@code EdDSA} is deliberately absent: OPA does not support it for bundle signing, even though the
+   * {@code io.jwt} builtins verify it.
+   */
+  private static final Set<String> SUPPORTED_KEY_ALGORITHMS =
+      Set.of(
+          "ES256", "ES384", "ES512",
+          "HS256", "HS384", "HS512",
+          "PS256", "PS384", "PS512",
+          "RS256", "RS384", "RS512");
+
+  /**
+   * Check one key the way Go's {@code keys.Config.validateAndInjectDefaults} does: key material must
+   * be present, and the algorithm must be supported. Go rejects these while parsing the config, so
+   * catching them here keeps a bad key from surviving until the first download. An entry with no
+   * body ({@code keys: {k1: }}) is Go's zero value, which has no key material.
+   */
+  static Set<String> validateKey(KeyConfig key, String id) {
+    Set<String> errors = new HashSet<>();
+    if (key == null) {
+      errors.add("Invalid keys configuration: no keys provided for key ID '" + id + "'");
+      return errors;
+    }
+    boolean noKey = key.getKey() == null || key.getKey().isEmpty();
+    boolean noPrivateKey = key.getPrivateKey() == null || key.getPrivateKey().isEmpty();
+    if (noKey && noPrivateKey) {
+      errors.add("Invalid keys configuration: no keys provided for key ID '" + id + "'");
+    }
+    if (!SUPPORTED_KEY_ALGORITHMS.contains(key.getAlgorithm())) {
+      errors.add(
+          "Key '" + id + "' has unsupported algorithm '" + key.getAlgorithm()
+              + "' (expected one of RS/PS/ES/HS 256, 384, or 512)");
+    }
+    return errors;
+  }
+
+  /**
+   * Check a bundle's {@code signing} block against the top-level {@code keys}, matching Go-OPA's
+   * {@code VerificationConfig.ValidateAndInjectDefaults}. Catching this here means a typo'd key name
+   * fails startup rather than the first download.
+   */
+  static Set<String> validateSigning(
+      SigningConfig signing, Map<String, KeyConfig> keys, String subject) {
+    Set<String> errors = new HashSet<>();
+    if (signing == null) {
+      return errors;
+    }
+    String keyid = signing.getKeyid();
+    if (keyid != null && !keyid.isEmpty() && (keys == null || !keys.containsKey(keyid))) {
+      errors.add(subject + " signing.keyid '" + keyid + "' not found in the keys config");
+    } else if ((keyid == null || keyid.isEmpty()) && (keys == null || keys.isEmpty())) {
+      // With no keyid and no keys there is nothing the JWS 'kid' header could resolve to either.
+      errors.add(
+          subject + " has a signing config but no verification keys are configured (top-level 'keys')");
+    }
+    return errors;
+  }
+
+  /** Every key in a {@code keys} block, checked with {@link #validateKey}. */
+  static Set<String> validateKeys(Map<String, KeyConfig> keys) {
+    Set<String> errors = new HashSet<>();
+    if (keys != null) {
+      keys.forEach((id, key) -> errors.addAll(validateKey(key, id)));
+    }
+    return errors;
+  }
+
+  /**
+   * OPA's startup warning for top-level keys without a {@code signing} block, which verify a
+   * signature when the bundle carries one but do not require one.
+   */
+  static String keysWithoutSigningWarning(String which) {
+    return "Keys are configured but no \"signing\" block is set for " + which + ": a signature is verified"
+        + " when present, but a bundle without a .signatures.json file is accepted. Add a \"signing\" block"
+        + " to require signatures.";
+  }
+
+  static boolean hasKeys(Map<String, KeyConfig> keys) {
+    return keys != null && !keys.isEmpty();
   }
 
   public Plugin initialize(PluginManager manager) {
@@ -86,6 +175,11 @@ public final class BundlePlugin implements Plugin {
                 .setPolling(bundleConfig.getPolling());
         bundle.setManualTrigger(Config.TRIGGER_MANUAL.equals(bundleConfig.getTrigger()));
         bundle.setMaxSizeBytes(bundleConfig.getMaxSizeBytes());
+        bundle.setSigning(bundleConfig.getSigning(), manager.getConfig().getKeys());
+        if (bundleConfig.getSigning() == null && hasKeys(manager.getConfig().getKeys())) {
+          // OPA's warning for keys that verify a signature when present but do not require one.
+          manager.getLogger().warn("Bundle '%s': " + keysWithoutSigningWarning("this bundle"), name);
+        }
         plugin.bundles.put(name, bundle);
       }
     }
@@ -149,9 +243,21 @@ public final class BundlePlugin implements Plugin {
   /** Bundle downloader that activates policy and data bundles. */
   public static class Bundle extends BundleDownloader {
 
+    private SigningConfig signing;
+    private Map<String, KeyConfig> keys;
+
     private Bundle(String name, PluginManager manager, ServicePlugin.Service authService) {
       super(name, manager, authService);
       manager.registerBundleStatus(status);
+    }
+
+    /**
+     * Require this bundle's signature to verify on every activation. A {@code null} {@code signing}
+     * disables verification, matching a config with no {@code signing} block.
+     */
+    void setSigning(SigningConfig signing, Map<String, KeyConfig> keys) {
+      this.signing = signing;
+      this.keys = keys;
     }
 
     public String getName() {
@@ -192,7 +298,9 @@ public final class BundlePlugin implements Plugin {
     protected void activateBundle(byte[] bundleData) {
       try {
         // Load bundle using TarballBundleLoader
-        TarballBundleLoader loader = new TarballBundleLoader(name, bundleData, maxSizeBytes);
+        TarballBundleLoader loader =
+            new TarballBundleLoader(name, bundleData, maxSizeBytes)
+                .withSignatureVerification(signing, keys);
         loader.load(manager.getStore());
         status.loadFinished();
         status.downloaded(bundleData.length);
