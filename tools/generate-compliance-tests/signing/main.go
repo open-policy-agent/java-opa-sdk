@@ -6,15 +6,21 @@
 //     the SDK's YAML hashing can be checked against OPA's case by case.
 //   - go-double-cases.txt: float64 bit patterns with encoding/json's rendering
 //     of each, which is how numbers read from YAML are hashed.
+//   - signed-hs256-data-yml.tar.gz: signed-hs256.tar.gz plus a roles/data.yml
+//     and an extra/foosignatures.json, signed the way `opa sign` does (HS256,
+//     the test secret "mysecret", key ID "default").
 //
 // Usage: go run ./signing <bundle/signing test resources dir>
 package main
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/gzip"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -34,6 +40,7 @@ func main() {
 	dir := os.Args[1]
 	check(writeYAMLCases(filepath.Join(dir, "yaml-digest-cases.txt")))
 	check(writeDoubleCases(filepath.Join(dir, "go-double-cases.txt")))
+	check(writeDataYmlBundle(filepath.Join(dir, "signed-hs256.tar.gz"), filepath.Join(dir, "signed-hs256-data-yml.tar.gz")))
 }
 
 // digest hashes content as a data.yaml file, as `opa sign` does (cmd/sign.go hashFileContent).
@@ -291,6 +298,86 @@ func aliasBomb(depth, width int) string {
 		b.WriteString("]\n")
 	}
 	return b.String()
+}
+
+type file struct {
+	name string
+	data []byte
+}
+
+// writeDataYmlBundle re-signs base, with two more files, the way `opa sign` does.
+func writeDataYmlBundle(base, out string) error {
+	raw, err := os.ReadFile(base)
+	if err != nil {
+		return err
+	}
+	gz, err := gzip.NewReader(bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	var files []file
+	tr := tar.NewReader(gz)
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if bundle.IsSignaturesFile(hdr.Name) {
+			continue
+		}
+		data, err := io.ReadAll(tr)
+		if err != nil {
+			return err
+		}
+		files = append(files, file{hdr.Name, data})
+	}
+	files = append(files,
+		file{"/roles/data.yml", []byte("admins:\n  - alice\n  - bob\nlimit: 1.50\nenabled: true\n")},
+		file{"/extra/foosignatures.json", []byte(`{"note": "signed like any other file"}`)})
+
+	h, err := bundle.NewSignatureHasher(bundle.SHA256)
+	if err != nil {
+		return err
+	}
+	var infos []bundle.FileInfo
+	for _, f := range files {
+		sum, err := digest(h, f.data, f.name)
+		if err != nil {
+			return err
+		}
+		infos = append(infos, bundle.NewFile(strings.TrimPrefix(f.name, "/"), sum, "SHA-256"))
+	}
+	token, err := bundle.GenerateSignedToken(infos, bundle.NewSigningConfig("mysecret", "HS256", ""), "default")
+	if err != nil {
+		return err
+	}
+	sigs, err := json.Marshal(bundle.SignaturesConfig{Signatures: []string{token}})
+	if err != nil {
+		return err
+	}
+	files = append(files, file{"/.signatures.json", sigs})
+
+	var buf bytes.Buffer
+	gw := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gw)
+	for _, f := range files {
+		if err := tw.WriteHeader(&tar.Header{Name: f.name, Mode: 0o600, Size: int64(len(f.data)), Typeflag: tar.TypeReg}); err != nil {
+			return err
+		}
+		if _, err := tw.Write(f.data); err != nil {
+			return err
+		}
+	}
+	if err := tw.Close(); err != nil {
+		return err
+	}
+	if err := gw.Close(); err != nil {
+		return err
+	}
+	return os.WriteFile(out, buf.Bytes(), 0o644)
 }
 
 func check(err error) {
