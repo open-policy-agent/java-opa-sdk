@@ -612,6 +612,19 @@ class SignedBundleTest {
     assertTrue(withBlock.getMessage().contains("must be signed"), withBlock.getMessage());
   }
 
+  /** The same strip, through the discovery entry point; with keys alone it is just unsigned. */
+  @Test
+  void strippingTheSignaturesFileIsRejectedBySignedTarball() throws IOException {
+    byte[] stripped = removeEntry(resource("signed-nokid-noscope.tar.gz"), "/.signatures.json");
+    Map<String, KeyConfig> keys =
+        Map.of("default", new KeyConfig().setAlgorithm("RS256").setKey(resourceAsString("rsa.pub")));
+
+    assertThrows(
+        BundleVerificationException.class,
+        () -> SignedTarball.verify(stripped, new SigningConfig(), keys, 10_000_000L));
+    SignedTarball.verify(stripped, null, keys, 10_000_000L);
+  }
+
   @Test
   void rejectsUnsupportedSignaturePlugin() throws IOException {
     byte[] rewritten =
@@ -703,6 +716,7 @@ class SignedBundleTest {
             name -> name.equals("/.signatures.json") ? "/sub/.signatures.json" : name);
 
     assertNotNull(loadHs256(moved).irPolicy);
+    SignedTarball.verify(moved, new SigningConfig().setKeyid("default"), hmacKeys(), 10_000_000L);
   }
 
   /**
@@ -867,6 +881,7 @@ class SignedBundleTest {
     byte[] unsignedWithLinkedData = appendSymlink(resource("unsigned.tar.gz"), "/roles/data.json", "../data.json");
 
     assertNotNull(loadHs256(signedWithLink).irPolicy);
+    SignedTarball.verify(signedWithLink, new SigningConfig().setKeyid("default"), hmacKeys(), 10_000_000L);
     assertNotNull(new TarballBundleLoader("test", unsignedWithLinkedData).load(new InMem()).irPolicy);
   }
 
@@ -882,6 +897,10 @@ class SignedBundleTest {
 
     assertMultipleSignaturesFiles(() -> loadHs256(twice));
     assertMultipleSignaturesFiles(() -> new TarballBundleLoader("test", twice).load(new InMem()));
+    assertMultipleSignaturesFiles(
+        () -> SignedTarball.verify(twice, new SigningConfig().setKeyid("default"), hmacKeys(), 10_000_000L));
+    // With nothing configured SignedTarball only scans for the signatures file, and still reports both.
+    assertMultipleSignaturesFiles(() -> SignedTarball.verify(twice, null, null, 10_000_000L));
   }
 
   private static void assertMultipleSignaturesFiles(org.junit.jupiter.api.function.Executable load) {
