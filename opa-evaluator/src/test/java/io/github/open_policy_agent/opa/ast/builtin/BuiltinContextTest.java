@@ -13,7 +13,7 @@ public class BuiltinContextTest {
     void defaultsToNoOpMetrics() {
         BuiltinContext context = new BuiltinContext();
 
-        assertSame(NoOpMetrics.Instance(), context.getMetrics());
+        assertSame(NoOpMetrics.instance(), context.getMetrics());
     }
 
     @Test

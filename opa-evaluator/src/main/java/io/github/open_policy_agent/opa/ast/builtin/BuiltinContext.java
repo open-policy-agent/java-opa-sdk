@@ -14,7 +14,7 @@ public class BuiltinContext {
 
 
     public BuiltinContext() {
-        this(NoOpMetrics.Instance());
+        this(NoOpMetrics.instance());
     }
 
     public Metrics getMetrics() {

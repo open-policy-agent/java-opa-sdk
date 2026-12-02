@@ -64,7 +64,7 @@ public class RegexBuiltins implements BuiltinProvider {
       result = @OpaType(name = "result", description = "true if `value` matches `pattern`"))
   public RegoBoolean match(EvaluationContext ctx, RegoValue[] args) {
     Metrics metrics = ctx == null
-            ? NoOpMetrics.Instance()
+            ? NoOpMetrics.instance()
             : ctx.getBuiltinContext().getMetrics();
 
     Metrics.Timer timer = metrics.timer("regex_match");
