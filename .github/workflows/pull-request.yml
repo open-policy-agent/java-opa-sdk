@@ -47,8 +47,11 @@ jobs:
           echo "opa-slf4j=true" >> $GITHUB_OUTPUT
           echo "opa-proto=true" >> $GITHUB_OUTPUT
 
-          if ! curl -s -o changed_files.json -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            "https://api.github.com/repos/${GH_REPO}/pulls/${PR_NUMBER}/files"; then
+          # The endpoint returns 30 files per page by default; without paginating, a larger PR's
+          # remaining files are dropped and the tests of the modules they touch are skipped.
+          if ! gh api --paginate "repos/${GH_REPO}/pulls/${PR_NUMBER}/files?per_page=100" \
+            --jq '.[] | {filename}' > changed_files.ndjson \
+            || ! jq -s . changed_files.ndjson > changed_files.json; then
             echo "Failed to fetch changed files, defaulting to running all checks"
             exit 0
           fi
