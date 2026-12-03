@@ -5,6 +5,10 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Miscellaneous
+
+- Downgrade BouncyCastle from 1.87 to 1.86 ([#321](https://github.com/open-policy-agent/java-opa-sdk/pull/321)) authored by @sspaink
+
 ## 0.9.0
 
 This release is mostly performance work on hot paths (`time.parse_*`, per-statement evaluator
