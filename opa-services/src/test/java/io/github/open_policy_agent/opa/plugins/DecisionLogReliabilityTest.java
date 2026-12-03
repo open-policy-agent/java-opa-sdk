@@ -185,6 +185,13 @@ class DecisionLogReliabilityTest {
     }
   }
 
+  private void awaitPending(int events) throws InterruptedException {
+    final long deadline = System.currentTimeMillis() + 5000;
+    while (System.currentTimeMillis() < deadline && plugin.getDecisionLogs().pending() != events) {
+      Thread.sleep(50);
+    }
+  }
+
   // ---- stop() ----
 
   @Test
@@ -437,11 +444,14 @@ class DecisionLogReliabilityTest {
   }
 
   @Test
-  void aFullBufferThatCannotBeUploadedWarnsOnceNotPerDecision() {
+  void aFullBufferThatCannotBeUploadedWarnsOnceNotPerDecision() throws InterruptedException {
     status.set(500);
     startPlugin(3, 5, true);
 
     log("d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "d10");
+    // The limit flushes in the background, and the batch being uploaded is out of the buffer until
+    // the 500 puts it back.
+    awaitPending(3);
 
     final long warnings = logger.lines().stream().filter(l -> l.startsWith("WARN") && l.contains("Dropped")).count();
     assertTrue(warnings <= 1, logger.lines()::toString);
