@@ -8,7 +8,7 @@ updates:
       default-days: 7
     # opa-proto stays on protobuf 4.35.x to help downstream adoption (#298); a newer minor
     # here raises the protobuf-java floor for every consumer of opa-proto. Jackson stays on 3.1.x
-    # for the same reason (#303).
+    # for the same reason (#303), and BouncyCastle skips 1.87 (#321).
     ignore:
       - dependency-name: "com.google.protobuf:protobuf-java"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
@@ -16,6 +16,8 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "tools.jackson:jackson-bom"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "org.bouncycastle:bcpkix-jdk18on"
+        versions: ["1.87"]
     groups:
       gradle-dependencies:
         patterns:

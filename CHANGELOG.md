@@ -12,6 +12,10 @@ project adheres to [Semantic Versioning](http://semver.org/).
   Loading also fails if the manifest roots overlap each other, with OPA's `manifest has overlapped roots` error
   ([#63](https://github.com/open-policy-agent/java-opa-sdk/issues/63)) authored by @sspaink
 
+### Miscellaneous
+
+- Downgrade BouncyCastle from 1.87 to 1.86 ([#321](https://github.com/open-policy-agent/java-opa-sdk/pull/321)) authored by @sspaink
+
 ## 0.9.0
 
 This release is mostly performance work on hot paths (`time.parse_*`, per-statement evaluator
