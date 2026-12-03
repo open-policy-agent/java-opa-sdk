@@ -333,6 +333,26 @@ logged unmasked. If the mask policy fails to evaluate, or returns a rule the SDK
 error is logged and the event is dropped rather than logged unmasked (matching OPA's Go
 implementation).
 
+### Decision Log Dropping
+
+The `decision_logs.drop_decision` path (default `system/log/drop`) is evaluated with the decision
+event as its input, before any masking. An event it returns `true` for is discarded: it is not
+buffered, uploaded, or written to the console.
+
+```rego
+package system.log
+
+import rego.v1
+
+drop if input.path == "health/live"
+```
+
+As in OPA, only the boolean `true` drops an event; an undefined rule, `false`, or any other value
+keeps it. The drop policy has to be built as an entrypoint too (`-e system/log/drop`), and the same
+rules as for masking apply when it is missing: a path other than the default is logged as a warning.
+If the drop policy fails to evaluate, the error is logged and the event is dropped, matching OPA's Go
+implementation.
+
 ### Decision log upload delays
 
 Decision logs are uploaded after a random delay between `decision_logs.reporting.min_delay_seconds`

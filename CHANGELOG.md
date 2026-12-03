@@ -5,6 +5,12 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Runtime, SDK, Tooling
+
+- Apply the `decision_logs.drop_decision` policy (default `system/log/drop`), which was read from the config but never
+  evaluated: an event it returns `true` for is not buffered, uploaded or printed. As in OPA, the policy sees the event
+  before masking, and an event is dropped when the policy fails to evaluate ([#74](https://github.com/open-policy-agent/java-opa-sdk/issues/74)) authored by @sspaink
+
 ## 0.9.0
 
 This release is mostly performance work on hot paths (`time.parse_*`, per-statement evaluator

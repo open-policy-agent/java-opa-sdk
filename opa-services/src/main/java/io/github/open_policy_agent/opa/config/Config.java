@@ -166,6 +166,9 @@ public class Config {
     /** Default {@code mask_decision} path, applied when the configuration does not set one. */
     public static final String DEFAULT_MASK_DECISION = "system/log/mask";
 
+    /** Default {@code drop_decision} path, applied when the configuration does not set one. */
+    public static final String DEFAULT_DROP_DECISION = "system/log/drop";
+
     private Boolean console = false;
 
     private ReportingConfig reporting;
@@ -174,7 +177,7 @@ public class Config {
     private String maskDecision = DEFAULT_MASK_DECISION;
 
     @JsonProperty("drop_decision")
-    private String dropDecision = "system/log/drop";
+    private String dropDecision = DEFAULT_DROP_DECISION;
 
     /** Deprecated Java-only fallback; {@code reporting.min_delay_seconds} wins when both are set. */
     @JsonProperty("min_delay_seconds")

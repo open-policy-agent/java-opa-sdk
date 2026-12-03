@@ -52,7 +52,7 @@ public final class DecisionLogPlugin implements Plugin {
   private int resolvedMaxDelaySeconds = Config.DecisionLogsConfig.DEFAULT_MAX_DELAY_SECONDS;
   private PluginManager manager;
   private ScheduledExecutorService scheduler;
-  private PluginManager.BundleActivationListener maskListener;
+  private PluginManager.BundleActivationListener policyListener;
 
   public DecisionLogPlugin() {}
 
@@ -152,10 +152,10 @@ public final class DecisionLogPlugin implements Plugin {
       plugin.resolvedMinDelaySeconds = delays[0];
       plugin.resolvedMaxDelaySeconds = delays[1];
 
-      // A new bundle means a new policy, so the cached mask query has to be rebuilt.
+      // A new bundle means a new policy, so the cached mask and drop queries have to be rebuilt.
       DecisionLogs logs = plugin.decisionLogs;
-      plugin.maskListener = bundleName -> logs.dropMaskQuery();
-      manager.registerBundleActivationListener(plugin.maskListener);
+      plugin.policyListener = bundleName -> logs.invalidatePolicyQueries();
+      manager.registerBundleActivationListener(plugin.policyListener);
     }
 
     return plugin;
@@ -223,9 +223,9 @@ public final class DecisionLogPlugin implements Plugin {
 
   @Override
   public void stop() {
-    if (maskListener != null) {
-      manager.deregisterBundleActivationListener(maskListener);
-      maskListener = null;
+    if (policyListener != null) {
+      manager.deregisterBundleActivationListener(policyListener);
+      policyListener = null;
     }
 
     if (scheduler != null) {
@@ -312,18 +312,16 @@ public final class DecisionLogPlugin implements Plugin {
     // otherwise wait for the upload.
     private final AtomicBoolean flushQueued = new AtomicBoolean();
     private Executor flushExecutor = Runnable::run;
-    private final Object maskLock = new Object();
     private Boolean console;
     private String service;
-    private String maskEntrypoint;
-    private String dropDecision;
     private Integer minDelaySeconds;
     private Integer maxDelaySeconds;
     private String resource;
     private Config.ReportingConfig reporting;
-    private Engine.PreparedQuery maskQuery;
-    private String maskQueryFailure;
-    private boolean maskQueryPrepared;
+    private final PolicyQuery maskPolicy =
+        new PolicyQuery("mask", "masking", "mask_decision", Config.DecisionLogsConfig.DEFAULT_MASK_DECISION);
+    private final PolicyQuery dropPolicy =
+        new PolicyQuery("drop", "dropping", "drop_decision", Config.DecisionLogsConfig.DEFAULT_DROP_DECISION);
 
     private DecisionLogs(Logger logger, PluginManager manager) {
       this.logger = logger;
@@ -345,15 +343,12 @@ public final class DecisionLogPlugin implements Plugin {
     }
 
     public DecisionLogs setMaskDecision(String maskDecision) {
-      // Configured as a data path ("/system/log/mask"); plan entrypoints have no leading slash.
-      String entrypoint = maskDecision == null ? "" : maskDecision.trim().replaceAll("^/+|/+$", "");
-      this.maskEntrypoint = entrypoint.isEmpty() ? null : entrypoint;
-      dropMaskQuery();
+      maskPolicy.setPath(maskDecision);
       return this;
     }
 
     public DecisionLogs setDropDecision(String dropDecision) {
-      this.dropDecision = dropDecision;
+      dropPolicy.setPath(dropDecision);
       return this;
     }
 
@@ -430,7 +425,10 @@ public final class DecisionLogPlugin implements Plugin {
             buildDecisionEvent(
                 decisionId, input, result, path, requestedBy, timestamp, metrics, ndCacheValues);
 
-        // TODO: Apply drop decision policy if configured
+        // As in OPA, the drop policy sees the event before the mask policy changes it.
+        if (shouldDrop(event)) {
+          return;
+        }
 
         if (!applyMask(event)) {
           return; // masking failed: drop the event rather than log it unmasked, as OPA Go does
@@ -456,6 +454,35 @@ public final class DecisionLogPlugin implements Plugin {
     }
 
     /**
+     * Evaluate the configured {@code drop_decision} policy against the event, which is its input as
+     * it is for masking. As in OPA, only a {@code true} result drops the event, and so does a policy
+     * that fails to evaluate, since the event may be one it would have dropped.
+     *
+     * @param event the decision event, before masking
+     * @return true when the event must not be logged
+     */
+    private boolean shouldDrop(ObjectNode event) {
+      try {
+        Engine.PreparedQuery query = dropPolicy.query();
+        if (query == null) {
+          return false; // no drop_decision configured, or no drop policy in the bundle
+        }
+
+        // The typed overload strips the {"result": <value>} envelope IR plans add.
+        List<Object> results = query.eval(MAPPER.convertValue(event, Object.class), Object.class);
+        // Go-OPA's ResultSet.Allowed: a single result that is the boolean true.
+        if (results.size() == 1 && Boolean.TRUE.equals(results.get(0))) {
+          logger.debug("Decision log event to path %s dropped", event.path("path").asString());
+          return true;
+        }
+        return false;
+      } catch (Exception e) {
+        logger.error("Log drop decision failed: %s", describe(e));
+        return true;
+      }
+    }
+
+    /**
      * Evaluate the configured {@code mask_decision} policy against the event and apply the
      * redactions it returns. The event is the policy's input, so rules address the decision's data
      * as {@code /input/...}, {@code /result/...} or {@code /nd_builtin_cache/...}.
@@ -464,15 +491,10 @@ public final class DecisionLogPlugin implements Plugin {
      * @return true when the event may be logged, false when masking failed and it must be dropped
      */
     private boolean applyMask(ObjectNode event) {
-      String entrypoint = maskEntrypoint;
-      if (entrypoint == null) {
-        return true;
-      }
-
       try {
-        Engine.PreparedQuery query = maskQuery(entrypoint);
+        Engine.PreparedQuery query = maskPolicy.query();
         if (query == null) {
-          return true; // no mask policy in the bundle
+          return true; // no mask_decision configured, or no mask policy in the bundle
         }
 
         // The typed overload strips the {"result": <value>} envelope IR plans add.
@@ -489,69 +511,113 @@ public final class DecisionLogPlugin implements Plugin {
       }
     }
 
-    // Prepared on first use and cached until a new bundle is activated (Go-OPA's prepareOnce).
-    // Returns null when no plan holds the mask entrypoint. A preparation failure is cached too and
-    // re-raised per event, so a broken mask policy drops events instead of logging them unmasked.
-    private Engine.PreparedQuery maskQuery(String entrypoint) {
-      synchronized (maskLock) {
-        if (!maskQueryPrepared) {
-          try {
-            maskQuery = prepareMaskQuery(entrypoint);
-          } catch (RuntimeException e) {
-            maskQueryFailure = describe(e);
+    /** Discard the cached mask and drop queries so the next event re-prepares them. */
+    void invalidatePolicyQueries() {
+      maskPolicy.invalidate();
+      dropPolicy.invalidate();
+    }
+
+    /**
+     * A {@code mask_decision} or {@code drop_decision} query, prepared on first use and cached
+     * until a new bundle is activated (Go-OPA's preparedQueryCache). A preparation failure is cached
+     * too and re-raised per event, so a broken policy drops events instead of letting them through
+     * unmasked or unfiltered.
+     */
+    private final class PolicyQuery {
+      private final String kind;
+      private final String activity;
+      private final String configKey;
+      private final String defaultEntrypoint;
+      private final Object lock = new Object();
+      private volatile String entrypoint;
+      private Engine.PreparedQuery query;
+      private String failure;
+      private boolean prepared;
+
+      PolicyQuery(String kind, String activity, String configKey, String defaultEntrypoint) {
+        this.kind = kind;
+        this.activity = activity;
+        this.configKey = configKey;
+        this.defaultEntrypoint = defaultEntrypoint;
+      }
+
+      void setPath(String path) {
+        // Configured as a data path ("/system/log/mask"); plan entrypoints have no leading slash.
+        String trimmed = path == null ? "" : path.trim().replaceAll("^/+|/+$", "");
+        entrypoint = trimmed.isEmpty() ? null : trimmed;
+        invalidate();
+      }
+
+      /**
+       * The prepared query, or null when no path is configured or no plan holds it.
+       *
+       * @throws IllegalStateException when the query could not be prepared
+       */
+      Engine.PreparedQuery query() {
+        String target = entrypoint;
+        if (target == null) {
+          return null;
+        }
+        synchronized (lock) {
+          if (!prepared) {
+            try {
+              query = prepare(target);
+            } catch (RuntimeException e) {
+              failure = describe(e);
+            }
+            // Set only after the attempt yields a query or a cached failure: an Error leaves the
+            // flag unset and propagates, rather than quietly disabling the policy.
+            prepared = true;
           }
-          // Set only after the attempt yields a query or a cached failure: an Error leaves the
-          // flag unset and propagates, rather than quietly disabling masking.
-          maskQueryPrepared = true;
+          if (failure != null) {
+            throw new IllegalStateException(failure);
+          }
+          return query;
         }
-        if (maskQueryFailure != null) {
-          throw new IllegalStateException(maskQueryFailure);
+      }
+
+      /** Discard the cached query so the next event re-prepares it. */
+      void invalidate() {
+        synchronized (lock) {
+          prepared = false;
+          query = null;
+          failure = null;
         }
-        return maskQuery;
-      }
-    }
-
-    private Engine.PreparedQuery prepareMaskQuery(String entrypoint) {
-      Store store = manager.getStore();
-      Policy policy = store.getIrPolicyForEntrypoint(entrypoint);
-      // getIrPolicyForEntrypoint falls back to the first policy it finds, so the plan itself has
-      // to be looked up to tell "no mask policy" apart from "some other policy".
-      if (policy == null
-          || policy.getPlans() == null
-          || policy.getPlans().getPlans() == null
-          || policy.getPlans().getPlanByName(entrypoint) == null) {
-        reportMissingMaskPolicy(entrypoint);
-        return null;
       }
 
-      return new Engine.Builder()
-          .withStore(store)
-          .withEntrypoint(entrypoint)
-          .build()
-          .prepareForEvaluation()
-          .build();
-    }
+      private Engine.PreparedQuery prepare(String target) {
+        Store store = manager.getStore();
+        Policy policy = store.getIrPolicyForEntrypoint(target);
+        // getIrPolicyForEntrypoint falls back to the first policy it finds, so the plan itself has
+        // to be looked up to tell "no such policy" apart from "some other policy".
+        if (policy == null
+            || policy.getPlans() == null
+            || policy.getPlans().getPlans() == null
+            || policy.getPlans().getPlanByName(target) == null) {
+          reportMissing(target);
+          return null;
+        }
 
-    // A mask policy not built as a plan entrypoint leaves masking silently inactive. The default
-    // path is absent in most deployments, so only an explicitly configured one is worth a warning.
-    private void reportMissingMaskPolicy(String entrypoint) {
-      if (Config.DecisionLogsConfig.DEFAULT_MASK_DECISION.equals(entrypoint)) {
-        logger.debug("No decision log mask policy found for entrypoint '%s'", entrypoint);
-        return;
+        return new Engine.Builder()
+            .withStore(store)
+            .withEntrypoint(target)
+            .build()
+            .prepareForEvaluation()
+            .build();
       }
 
-      logger.warn(
-          "Decision log masking is inactive: no plan for mask_decision entrypoint '%s'."
-              + " Was the bundle built with 'opa build -t plan -e %s ...'?",
-          entrypoint, entrypoint);
-    }
+      // A policy not built as a plan entrypoint is silently inactive. The default path is absent
+      // in most deployments, so only an explicitly configured one is worth a warning.
+      private void reportMissing(String target) {
+        if (defaultEntrypoint.equals(target)) {
+          logger.debug("No decision log " + kind + " policy found for entrypoint '%s'", target);
+          return;
+        }
 
-    /** Discard the cached mask query so the next masked event re-prepares it. */
-    void dropMaskQuery() {
-      synchronized (maskLock) {
-        maskQueryPrepared = false;
-        maskQuery = null;
-        maskQueryFailure = null;
+        logger.warn(
+            "Decision log " + activity + " is inactive: no plan for " + configKey + " entrypoint '%s'."
+                + " Was the bundle built with 'opa build -t plan -e %s ...'?",
+            target, target);
       }
     }
 
