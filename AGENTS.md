@@ -47,6 +47,9 @@ Use the Gradle wrapper. Java **17** toolchain.
 - **No wildcard imports** — `AvoidStarImport` is enforced; list imports
   explicitly. `UnusedImports`/`RedundantImport` are also enforced.
 - Max line length is 200; use tabs-as-spaces per `FileTabCharacter`.
+- Indentation follows [Google Java Style](https://google.github.io/styleguide/javaguide.html#s4.2-block-indentation):
+  2 spaces per block level, at least +4 for continuation lines. Checkstyle's
+  `Indentation`/`CommentsIndentation` checks enforce it.
 - Match the style, naming, and comment density of the surrounding code.
 - Builtins carry `@OpaBuiltin`/`@OpaType` annotations and are registered in the
   module's `builtins()` map — keep the annotation metadata and registration in

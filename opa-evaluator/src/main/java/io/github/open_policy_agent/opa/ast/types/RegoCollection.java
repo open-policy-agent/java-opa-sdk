@@ -4,5 +4,5 @@ import java.util.stream.Stream;
 
 public interface RegoCollection extends RegoValue{
 
-    Stream<RegoValue> valueStream();
+  Stream<RegoValue> valueStream();
 }

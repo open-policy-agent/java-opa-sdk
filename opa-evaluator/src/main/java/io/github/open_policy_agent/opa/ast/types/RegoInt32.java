@@ -4,8 +4,8 @@ import java.math.BigInteger;
 import java.util.Objects;
 
 public class RegoInt32 implements RegoValue, RegoNumber {
-    private Integer value;
-    private boolean floatText;
+  private Integer value;
+  private boolean floatText;
 
   private static final RegoInt32[] INSTANCES =
       new RegoInt32[] {
@@ -34,42 +34,42 @@ public class RegoInt32 implements RegoValue, RegoNumber {
 
   private RegoInt32(Integer value) {
     this.value = value;
-    }
+  }
 
-    public RegoInt32(String number) {
-        this.value = Integer.parseInt(number);
-    }
+  public RegoInt32(String number) {
+    this.value = Integer.parseInt(number);
+  }
 
-    public Object nativeValue() {
-        return value;
-    }
+  public Object nativeValue() {
+    return value;
+  }
 
-    public void setValue(Integer i) {
-        this.value = i;
-    }
+  public void setValue(Integer i) {
+    this.value = i;
+  }
 
-    public Integer getValue() {
-        return value;
-    }
+  public Integer getValue() {
+    return value;
+  }
 
   public Double getDecimalValue() {
     return value.doubleValue();
-    }
+  }
 
-    public BigInteger getBigIntValue() {
-        return BigInteger.valueOf(value);
-    }
+  public BigInteger getBigIntValue() {
+    return BigInteger.valueOf(value);
+  }
 
-    public String getTypeName() { return "number";}
+  public String getTypeName() { return "number";}
 
-    @Override
-    public boolean isFloatText() {
-        return floatText;
-    }
+  @Override
+  public boolean isFloatText() {
+    return floatText;
+  }
 
-    void setFloatText(boolean floatText) {
-        this.floatText = floatText;
-    }
+  void setFloatText(boolean floatText) {
+    this.floatText = floatText;
+  }
 
   public static RegoInt32 of(Integer i) {
     if (i >= 0 && i <= 20) {
@@ -79,36 +79,36 @@ public class RegoInt32 implements RegoValue, RegoNumber {
     }
   }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null) {
-            return false;
-        }
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null) {
+      return false;
+    }
 
-        if (o instanceof RegoInt32) {
+    if (o instanceof RegoInt32) {
       RegoInt32 other = (RegoInt32) o;
       return Objects.equals(value, other.value);
-        } else if (o instanceof RegoBigInt) {
+    } else if (o instanceof RegoBigInt) {
       RegoBigInt other = (RegoBigInt) o;
       return other.getBigIntValue().equals(BigInteger.valueOf(value));
-        } else if (o instanceof RegoDecimal) {
+    } else if (o instanceof RegoDecimal) {
       RegoDecimal other = (RegoDecimal) o;
       return value.doubleValue() == other.getValue();
     }
 
     return false;
-    }
+  }
 
-    @Override
-    public int hashCode() {
-        return Objects.hashCode(value);
-    }
+  @Override
+  public int hashCode() {
+    return Objects.hashCode(value);
+  }
 
-    @Override
-    public String toString() {
-        return value==null?"null":value.toString();
-    }
+  @Override
+  public String toString() {
+    return value==null?"null":value.toString();
+  }
 }

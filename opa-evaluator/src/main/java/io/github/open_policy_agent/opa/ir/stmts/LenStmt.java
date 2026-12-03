@@ -9,38 +9,38 @@ import io.github.open_policy_agent.opa.ir.Operand;
  */
 public class LenStmt extends BaseStmt {
 
-    private Operand source;
+  private Operand source;
 
-    private int target;
+  private int target;
 
-    public LenStmt() {
-    }
+  public LenStmt() {
+  }
 
-    public LenStmt(Operand source, int target) {
-        this.source = source;
-        this.target = target;
-    }
+  public LenStmt(Operand source, int target) {
+    this.source = source;
+    this.target = target;
+  }
 
-    public Operand getSource() {
-        return source;
-    }
+  public Operand getSource() {
+    return source;
+  }
 
-    public void setSource(Operand source) {
-        this.source = source;
-    }
+  public void setSource(Operand source) {
+    this.source = source;
+  }
 
-    public int getTarget() {
-        return target;
-    }
+  public int getTarget() {
+    return target;
+  }
 
-    public void setTarget(int target) {
-        this.target = target;
-    }
+  public void setTarget(int target) {
+    this.target = target;
+  }
 
   @Override
   public StmtType getType() {
     return StmtType.LEN;
-    }
+  }
 
   @Override
   public int maxLocal() {
@@ -52,55 +52,55 @@ public class LenStmt extends BaseStmt {
     return max;
   }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
-
-        LenStmt lenStmt = (LenStmt) o;
-
-        if (target != lenStmt.target) {
-            return false;
-        }
-        if (getFile() != lenStmt.getFile()) {
-            return false;
-        }
-        if (getCol() != lenStmt.getCol()) {
-            return false;
-        }
-        if (getRow() != lenStmt.getRow()) {
-            return false;
-        }
-        return Objects.equals(source, lenStmt.source);
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
     }
 
-    @Override
-    public int hashCode() {
-        int result = source != null ? source.hashCode() : 0;
-        result = 31 * result + target;
-        result = 31 * result + getFile();
-        result = 31 * result + getCol();
-        result = 31 * result + getRow();
-        return result;
-    }
+    LenStmt lenStmt = (LenStmt) o;
 
-    @Override
-    public String toString() {
-        return "LenStmt{"
-                + "source="
-                + source
-                + ", target="
-                + target
-                + ", file="
-                + getFile()
-                + ", col="
-                + getCol()
-                + ", row="
-                + getRow()
-                + '}';
+    if (target != lenStmt.target) {
+      return false;
     }
+    if (getFile() != lenStmt.getFile()) {
+      return false;
+    }
+    if (getCol() != lenStmt.getCol()) {
+      return false;
+    }
+    if (getRow() != lenStmt.getRow()) {
+      return false;
+    }
+    return Objects.equals(source, lenStmt.source);
+  }
+
+  @Override
+  public int hashCode() {
+    int result = source != null ? source.hashCode() : 0;
+    result = 31 * result + target;
+    result = 31 * result + getFile();
+    result = 31 * result + getCol();
+    result = 31 * result + getRow();
+    return result;
+  }
+
+  @Override
+  public String toString() {
+    return "LenStmt{"
+            + "source="
+            + source
+            + ", target="
+            + target
+            + ", file="
+            + getFile()
+            + ", col="
+            + getCol()
+            + ", row="
+            + getRow()
+            + '}';
+  }
 }

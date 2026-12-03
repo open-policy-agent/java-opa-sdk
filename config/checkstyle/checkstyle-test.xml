@@ -51,5 +51,28 @@
         <!-- Modifiers -->
         <module name="ModifierOrder"/>
         <module name="RedundantModifier"/>
+
+        <!-- Indentation (Google Java Style: 2-space blocks, +4 continuation). Settings mirror
+             Checkstyle's google_checks.xml. Severity is error so violations fail the build;
+             the other checks are warnings, which Gradle does not fail on. -->
+        <module name="Indentation">
+            <property name="severity" value="error"/>
+            <property name="basicOffset" value="2"/>
+            <property name="braceAdjustment" value="2"/>
+            <property name="caseIndent" value="2"/>
+            <property name="throwsIndent" value="4"/>
+            <property name="lineWrappingIndentation" value="4"/>
+            <property name="arrayInitIndent" value="2"/>
+        </module>
+        <module name="CommentsIndentation">
+            <property name="severity" value="error"/>
+            <property name="tokens" value="SINGLE_LINE_COMMENT, BLOCK_COMMENT_BEGIN"/>
+        </module>
+        <!-- From google_checks.xml: skip bare nested blocks, which Indentation misreports
+             (https://github.com/checkstyle/checkstyle/issues/15769). -->
+        <module name="SuppressionXpathSingleFilter">
+            <property name="checks" value="Indentation"/>
+            <property name="query" value="//SLIST[not(parent::CASE_GROUP)]/SLIST | //SLIST[not(parent::CASE_GROUP)]/SLIST/RCURLY"/>
+        </module>
     </module>
 </module>

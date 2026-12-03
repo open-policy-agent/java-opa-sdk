@@ -13,19 +13,19 @@ public class Frame {
   // AssignVarStmt does NOT propagate this flag, matching OPA semantics where integer keys
   // coerce to string only during direct data-reference traversal.
   private final Set<Integer> dataLocals = new HashSet<>();
-    // caller holds a reference to the frame that created the current frame; the initial frame that
-    // starts the
-    // evaluation will not have a caller
-    private Frame caller;
-    // contains the result of a function call which will be set by either a `CallStmt` or a
-    // `DynamicCallStmt`
-    // via the ReturnLocalStmt
-    private RegoValue result;
-    // accumulates results from ResultSetAddStmt (plan-level result set)
-    private List<RegoValue> resultSet = null;
-    // true if this frame is executing a user-defined function (params > 2)
-    private boolean userFunction = false;
-    private String funcName;
+  // caller holds a reference to the frame that created the current frame; the initial frame that
+  // starts the
+  // evaluation will not have a caller
+  private Frame caller;
+  // contains the result of a function call which will be set by either a `CallStmt` or a
+  // `DynamicCallStmt`
+  // via the ReturnLocalStmt
+  private RegoValue result;
+  // accumulates results from ResultSetAddStmt (plan-level result set)
+  private List<RegoValue> resultSet = null;
+  // true if this frame is executing a user-defined function (params > 2)
+  private boolean userFunction = false;
+  private String funcName;
 
   private Frame(RegoValue[] locals) {
     this.locals = locals;
@@ -33,7 +33,7 @@ public class Frame {
 
   private Frame(Builder builder) {
     this.locals = builder.locals;
-    }
+  }
 
   public RegoValue getLocal(int i) {
     if (i < 0 || i >= locals.length) {
@@ -55,32 +55,32 @@ public class Frame {
     return old;
   }
 
-    public RegoValue getResult() {
-        return result;
-    }
+  public RegoValue getResult() {
+    return result;
+  }
 
-    public void setResult(RegoValue result) {
-        this.result = result;
-    }
+  public void setResult(RegoValue result) {
+    this.result = result;
+  }
 
-    public void addToResultSet(RegoValue value) {
-        if (resultSet == null) {
-            resultSet = new ArrayList<>();
-        }
-        resultSet.add(value);
+  public void addToResultSet(RegoValue value) {
+    if (resultSet == null) {
+      resultSet = new ArrayList<>();
     }
+    resultSet.add(value);
+  }
 
-    public List<RegoValue> getResultSet() {
-        return resultSet;
-    }
+  public List<RegoValue> getResultSet() {
+    return resultSet;
+  }
 
-    public Frame getCaller() {
-        return caller;
-    }
+  public Frame getCaller() {
+    return caller;
+  }
 
-    public void setBreakTarget(int breakTarget) {
-        this.breakTarget = breakTarget;
-    }
+  public void setBreakTarget(int breakTarget) {
+    this.breakTarget = breakTarget;
+  }
 
   public boolean shouldBreak() {
     return breakTarget > -1;
@@ -93,9 +93,9 @@ public class Frame {
     this.breakTarget--;
   }
 
-    public int getBreakTarget() {
-        return this.breakTarget;
-    }
+  public int getBreakTarget() {
+    return this.breakTarget;
+  }
 
   public void markDataDerived(int local) {
     dataLocals.add(local);

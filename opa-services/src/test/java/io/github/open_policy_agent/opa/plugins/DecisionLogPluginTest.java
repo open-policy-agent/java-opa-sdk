@@ -753,7 +753,7 @@ class DecisionLogPluginTest {
         startTime, // startTime in milliseconds
         null, // metrics
         null // ndCacheValues
-        );
+    );
 
     // Verify no errors occurred
     verify(mockLogger, never()).error(anyString(), any());

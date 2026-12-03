@@ -18,7 +18,7 @@ public class ComparisonBuiltins {
         "lte", instance::lte,
         "neq", instance::neq,
         "equal", instance::equal);
-    }
+  }
 
   @OpaBuiltin(
       name = "gt",
@@ -32,11 +32,11 @@ public class ComparisonBuiltins {
       infix = ">")
   public RegoValue gt(EvaluationContext ctx, RegoValue[] args) {
 
-        RegoValue x = args[0];
-        RegoValue y = args[1];
+    RegoValue x = args[0];
+    RegoValue y = args[1];
 
-        return x.compareTo(y) > 0 ?RegoBoolean.TRUE:RegoBoolean.FALSE;
-    }
+    return x.compareTo(y) > 0 ?RegoBoolean.TRUE:RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "gte",
@@ -50,11 +50,11 @@ public class ComparisonBuiltins {
       infix = ">=")
   public RegoValue gte(EvaluationContext ctx, RegoValue[] args) {
 
-        RegoValue x = args[0];
-        RegoValue y = args[1];
+    RegoValue x = args[0];
+    RegoValue y = args[1];
 
-        return x.compareTo(y) >= 0?RegoBoolean.TRUE:RegoBoolean.FALSE;
-    }
+    return x.compareTo(y) >= 0?RegoBoolean.TRUE:RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "lt",
@@ -68,11 +68,11 @@ public class ComparisonBuiltins {
       infix = "<")
   public RegoValue lt(EvaluationContext ctx, RegoValue[] args) {
 
-        RegoValue x = args[0];
-        RegoValue y = args[1];
+    RegoValue x = args[0];
+    RegoValue y = args[1];
 
-        return x.compareTo(y) < 0?RegoBoolean.TRUE:RegoBoolean.FALSE;
-    }
+    return x.compareTo(y) < 0?RegoBoolean.TRUE:RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "lte",
@@ -86,11 +86,11 @@ public class ComparisonBuiltins {
       infix = "<=")
   public RegoValue lte(EvaluationContext ctx, RegoValue[] args) {
 
-        RegoValue x = args[0];
-        RegoValue y = args[1];
+    RegoValue x = args[0];
+    RegoValue y = args[1];
 
-        return x.compareTo(y) <= 0?RegoBoolean.TRUE:RegoBoolean.FALSE;
-    }
+    return x.compareTo(y) <= 0?RegoBoolean.TRUE:RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "equal",
@@ -104,11 +104,11 @@ public class ComparisonBuiltins {
       infix = "==")
   public RegoValue equal(EvaluationContext ctx, RegoValue[] args) {
 
-        RegoValue x = args[0];
-        RegoValue y = args[1];
+    RegoValue x = args[0];
+    RegoValue y = args[1];
 
-        return x.compareTo(y) == 0?RegoBoolean.TRUE:RegoBoolean.FALSE;
-    }
+    return x.compareTo(y) == 0?RegoBoolean.TRUE:RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "neq",
@@ -119,9 +119,9 @@ public class ComparisonBuiltins {
       infix = "!=")
   public RegoValue neq(EvaluationContext ctx, RegoValue[] args) {
 
-        RegoValue x = args[0];
-        RegoValue y = args[1];
+    RegoValue x = args[0];
+    RegoValue y = args[1];
 
-        return x.compareTo(y) != 0?RegoBoolean.TRUE:RegoBoolean.FALSE;
-    }
+    return x.compareTo(y) != 0?RegoBoolean.TRUE:RegoBoolean.FALSE;
+  }
 }

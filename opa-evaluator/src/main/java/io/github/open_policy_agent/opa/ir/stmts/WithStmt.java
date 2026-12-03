@@ -13,60 +13,60 @@ import io.github.open_policy_agent.opa.ir.policy.Block;
  */
 public class WithStmt extends BaseStmt {
 
-    private int local;
+  private int local;
 
-    private List<Integer> path;
+  private List<Integer> path;
 
-    private Operand value;
+  private Operand value;
 
-    private Block block;
+  private Block block;
 
-    public WithStmt() {
-    }
+  public WithStmt() {
+  }
 
-    public WithStmt(int local, List<Integer> path, Operand value, Block block) {
-        this.local = local;
-        this.path = path;
-        this.value = value;
-        this.block = block;
-    }
+  public WithStmt(int local, List<Integer> path, Operand value, Block block) {
+    this.local = local;
+    this.path = path;
+    this.value = value;
+    this.block = block;
+  }
 
-    public int getLocal() {
-        return local;
-    }
+  public int getLocal() {
+    return local;
+  }
 
-    public void setLocal(int local) {
-        this.local = local;
-    }
+  public void setLocal(int local) {
+    this.local = local;
+  }
 
-    public List<Integer> getPath() {
-        return path;
-    }
+  public List<Integer> getPath() {
+    return path;
+  }
 
-    public void setPath(List<Integer> path) {
-        this.path = path;
-    }
+  public void setPath(List<Integer> path) {
+    this.path = path;
+  }
 
-    public Operand getValue() {
-        return value;
-    }
+  public Operand getValue() {
+    return value;
+  }
 
-    public void setValue(Operand value) {
-        this.value = value;
-    }
+  public void setValue(Operand value) {
+    this.value = value;
+  }
 
-    public Block getBlock() {
-        return block;
-    }
+  public Block getBlock() {
+    return block;
+  }
 
-    public void setBlock(Block block) {
-        this.block = block;
-    }
+  public void setBlock(Block block) {
+    this.block = block;
+  }
 
   @Override
   public StmtType getType() {
     return StmtType.WITH;
-    }
+  }
 
   @Override
   public int maxLocal() {
@@ -84,67 +84,67 @@ public class WithStmt extends BaseStmt {
     return max;
   }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
-
-        WithStmt withStmt = (WithStmt) o;
-
-        if (local != withStmt.local) {
-            return false;
-        }
-        if (getFile() != withStmt.getFile()) {
-            return false;
-        }
-        if (getCol() != withStmt.getCol()) {
-            return false;
-        }
-        if (getRow() != withStmt.getRow()) {
-            return false;
-        }
-        if (!Objects.equals(path, withStmt.path)) {
-            return false;
-        }
-        if (!Objects.equals(value, withStmt.value)) {
-            return false;
-        }
-        return Objects.equals(block, withStmt.block);
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
     }
 
-    @Override
-    public int hashCode() {
-        int result = local;
-        result = 31 * result + (path != null ? path.hashCode() : 0);
-        result = 31 * result + (value != null ? value.hashCode() : 0);
-        result = 31 * result + (block != null ? block.hashCode() : 0);
-        result = 31 * result + getFile();
-        result = 31 * result + getCol();
-        result = 31 * result + getRow();
-        return result;
-    }
+    WithStmt withStmt = (WithStmt) o;
 
-    @Override
-    public String toString() {
-        return "WithStmt{"
-                + "local="
-                + local
-                + ", path="
-                + path
-                + ", value="
-                + value
-                + ", block="
-                + block
-                + ", file="
-                + getFile()
-                + ", col="
-                + getCol()
-                + ", row="
-                + getRow()
-                + '}';
+    if (local != withStmt.local) {
+      return false;
     }
+    if (getFile() != withStmt.getFile()) {
+      return false;
+    }
+    if (getCol() != withStmt.getCol()) {
+      return false;
+    }
+    if (getRow() != withStmt.getRow()) {
+      return false;
+    }
+    if (!Objects.equals(path, withStmt.path)) {
+      return false;
+    }
+    if (!Objects.equals(value, withStmt.value)) {
+      return false;
+    }
+    return Objects.equals(block, withStmt.block);
+  }
+
+  @Override
+  public int hashCode() {
+    int result = local;
+    result = 31 * result + (path != null ? path.hashCode() : 0);
+    result = 31 * result + (value != null ? value.hashCode() : 0);
+    result = 31 * result + (block != null ? block.hashCode() : 0);
+    result = 31 * result + getFile();
+    result = 31 * result + getCol();
+    result = 31 * result + getRow();
+    return result;
+  }
+
+  @Override
+  public String toString() {
+    return "WithStmt{"
+            + "local="
+            + local
+            + ", path="
+            + path
+            + ", value="
+            + value
+            + ", block="
+            + block
+            + ", file="
+            + getFile()
+            + ", col="
+            + getCol()
+            + ", row="
+            + getRow()
+            + '}';
+  }
 }
