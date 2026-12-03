@@ -4,11 +4,15 @@ import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.ast.types.RegoString;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.ir.PolicyReader;
+import io.github.open_policy_agent.opa.ir.policy.Plan;
+import io.github.open_policy_agent.opa.ir.policy.Policy;
 import io.github.open_policy_agent.opa.spi.Services;
 import io.github.open_policy_agent.opa.storage.Store;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -216,21 +220,74 @@ public class BundleAssembler {
    * @param id the bundle identifier used as the store key
    * @param store the store to write the bundle and data into
    * @return the assembled bundle
-   * @throws IllegalArgumentException if neither plan.json nor data.json was loaded
+   * @throws IllegalArgumentException if neither plan.json nor data.json was loaded, the manifest
+   *     roots overlap, or a plan entrypoint or data lies outside the roots
    */
   public Bundle finish(String id, Store store) {
     if (!hasContent) {
       throw new IllegalArgumentException("bundle must contain plan.json and/or data.json");
     }
     Bundle bundle = builder.build();
+    final List<String> roots = bundle.roots();
+    validateRootsDoNotOverlap(roots);
+    validatePlansWithinRoots(roots, bundle.irPolicy);
     final RegoObject bundleData = data != null ? data : new RegoObject();
-    validateDataWithinRoots(bundle.roots(), bundleData, List.of());
+    validateDataWithinRoots(roots, bundleData, List.of());
     store.write(id, bundle, bundleData);
     return bundle;
   }
 
+  /** No root of a manifest may contain another, as OPA requires. */
+  private static void validateRootsDoNotOverlap(List<String> roots) {
+    for (int i = 0; i < roots.size() - 1; i++) {
+      for (int j = i + 1; j < roots.size(); j++) {
+        final List<String> a = segmentsOf(roots.get(i));
+        final List<String> b = segmentsOf(roots.get(j));
+        if (startsWith(a, b) || startsWith(b, a)) {
+          throw new IllegalArgumentException(
+              "manifest has overlapped roots: '" + roots.get(i) + "' and '" + roots.get(j) + "'");
+        }
+      }
+    }
+  }
+
+  /**
+   * Every plan entrypoint must lie within the roots, so a bundle cannot plan rules under another
+   * bundle's roots. OPA enforces this by checking the package of each Rego module; the entrypoints
+   * of a plan come from those packages. OPA escapes the segments of entrypoints taken from
+   * annotations but not those given on the command line, so a name passes if either its raw or its
+   * unescaped segments do.
+   */
+  private static void validatePlansWithinRoots(List<String> roots, Policy policy) {
+    if (policy == null || policy.getPlans() == null || policy.getPlans().getPlans() == null) {
+      return;
+    }
+    for (Plan plan : policy.getPlans().getPlans()) {
+      final String name = plan.getName() == null ? "" : plan.getName();
+      final List<String> path = segmentsOf(name.startsWith("/") ? name.substring(1) : name);
+      if (!rootsContain(roots, path) && !rootsContain(roots, unescaped(path))) {
+        throw new IllegalArgumentException(
+            "manifest roots [" + String.join(" ", roots) + "] do not permit '" + name + "' entrypoint in the plan");
+      }
+    }
+  }
+
+  /** The path with each segment percent-decoded as Go's {@code url.PathUnescape} does, or itself if one is malformed. */
+  private static List<String> unescaped(List<String> path) {
+    try {
+      // URLDecoder turns '+' into a space; path unescaping keeps it.
+      return path.stream().map(segment -> URLDecoder.decode(segment.replace("+", "%2B"), StandardCharsets.UTF_8)).toList();
+    } catch (IllegalArgumentException e) {
+      return path;
+    }
+  }
+
+  private static boolean rootsContain(List<String> roots, List<String> path) {
+    return roots.stream().anyMatch(root -> startsWith(path, segmentsOf(root)));
+  }
+
   private static void validateDataWithinRoots(List<String> roots, RegoValue node, List<String> path) {
-    if (roots.stream().anyMatch(root -> startsWith(path, segmentsOf(root)))) {
+    if (rootsContain(roots, path)) {
       return;
     }
     if (node instanceof RegoObject && roots.stream().anyMatch(root -> startsWith(segmentsOf(root), path))) {
