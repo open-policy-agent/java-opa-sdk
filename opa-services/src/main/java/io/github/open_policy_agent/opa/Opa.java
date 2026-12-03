@@ -243,7 +243,7 @@ public class Opa {
 
   private EvaluationContext buildContext(DecisionOptions options) {
     boolean useMetrics = showMetrics || (options != null && options.showMetrics);
-    Metrics metrics = useMetrics ? new SimpleMetrics() : NoOpMetrics.Instance();
+    Metrics metrics = useMetrics ? new SimpleMetrics() : NoOpMetrics.instance();
 
     String entrypoint = resolveEntrypoint(options);
 

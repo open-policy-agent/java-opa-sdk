@@ -160,7 +160,7 @@ class EngineTest {
     Engine.PreparedQuery pq =
         engine
             .prepareForEvaluation()
-            .withMetrics(NoOpMetrics.Instance())
+            .withMetrics(NoOpMetrics.instance())
             .build();
 
     assertNotNull(pq);

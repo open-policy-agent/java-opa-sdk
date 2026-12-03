@@ -17,6 +17,16 @@ project adheres to [Semantic Versioning](http://semver.org/).
   untyped data ([#69](https://github.com/open-policy-agent/java-opa-sdk/issues/69)) authored by @CD57
 - Status reports and decision logs omit `revision` when it is empty, matching OPA's `omitempty`, and decision provenance lists
   every bundle in the store with an empty revision when none is recorded ([#69](https://github.com/open-policy-agent/java-opa-sdk/issues/69)) authored by @CD57
+### Runtime, SDK, Tooling
+
+- Loading a bundle now fails if a plan entrypoint lies outside the manifest roots, so a bundle can only serve
+  decisions under the roots it owns. OPA enforces the same ownership by checking the package of each Rego module.
+  Loading also fails if the manifest roots overlap each other, with OPA's `manifest has overlapped roots` error
+  ([#63](https://github.com/open-policy-agent/java-opa-sdk/issues/63)) authored by @sspaink
+
+### Miscellaneous
+
+- Downgrade BouncyCastle from 1.87 to 1.86 ([#321](https://github.com/open-policy-agent/java-opa-sdk/pull/321)) authored by @sspaink
 
 ## 0.9.0
 
