@@ -282,9 +282,9 @@ public class ObjectBuiltins {
     } else if (keys instanceof RegoObject) {
       filterSet = ((RegoObject) keys).getProperties().keySet();
     } else {
-        throw new TypeError(
-                "operand 2 must be one of {object, set, array} but got"
-                        + keys.getTypeName());
+      throw new TypeError(
+              "operand 2 must be one of {object, set, array} but got"
+                      + keys.getTypeName());
     }
 
     Map<RegoValue, RegoValue> filteredMap =
@@ -339,9 +339,9 @@ public class ObjectBuiltins {
     } else if (keys instanceof RegoObject) {
       filterSet = ((RegoObject) keys).getProperties().keySet();
     } else {
-        throw new TypeError(
-                "operand 2 must be one of {object, set, array} but got"
-                        + keys.getTypeName());
+      throw new TypeError(
+              "operand 2 must be one of {object, set, array} but got"
+                      + keys.getTypeName());
     }
 
     Map<RegoValue, RegoValue> filteredMap =

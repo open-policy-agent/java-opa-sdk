@@ -25,9 +25,9 @@ public class ArrayBuiltins {
         "array.slice", new ArraySlice()::eval,
         "array.reverse", new ArrayReverse()::eval,
         "array.flatten", new ArrayFlatten()::eval);
-    }
+  }
 
-    private static final class ArrayConcat {
+  private static final class ArrayConcat {
     @OpaBuiltin(
         name = "array.concat",
         description = "Concatenates two arrays.",
@@ -50,23 +50,23 @@ public class ArrayBuiltins {
                 description = "the concatenation of `x` and `y`",
                 dynamic = @OpaDynamic(type = "any")))
     public RegoValue eval(EvaluationContext ctx, RegoValue[] args) {
-            if (!(args[0] instanceof RegoArray)) {
-              throw new TypeError("array.concat: operand 1 must be array but got " + args[0].getTypeName());
-            }
-            if (!(args[1] instanceof RegoArray)) {
-              throw new TypeError("array.concat: operand 2 must be array but got " + args[1].getTypeName());
-            }
-            RegoArray x = (RegoArray) args[0];
-            RegoArray y = (RegoArray) args[1];
+      if (!(args[0] instanceof RegoArray)) {
+        throw new TypeError("array.concat: operand 1 must be array but got " + args[0].getTypeName());
+      }
+      if (!(args[1] instanceof RegoArray)) {
+        throw new TypeError("array.concat: operand 2 must be array but got " + args[1].getTypeName());
+      }
+      RegoArray x = (RegoArray) args[0];
+      RegoArray y = (RegoArray) args[1];
 
-            RegoArray z = new RegoArray();
-            z.getValue().addAll(x.getValue());
-            z.getValue().addAll(y.getValue());
-            return z;
-        }
+      RegoArray z = new RegoArray();
+      z.getValue().addAll(x.getValue());
+      z.getValue().addAll(y.getValue());
+      return z;
     }
+  }
 
-    private static final class ArraySlice {
+  private static final class ArraySlice {
     @OpaBuiltin(
         name = "array.slice",
         description =
@@ -96,22 +96,22 @@ public class ArrayBuiltins {
                     "the subslice of `array`, from `start` to `end`, including `arr[start]`, but excluding `arr[end]`",
                 dynamic = @OpaDynamic(type = "any")))
     public RegoValue eval(EvaluationContext ctx, RegoValue[] args) {
-            List<RegoValue> x = getArg(args, 0, RegoArray.class).getValue();
+      List<RegoValue> x = getArg(args, 0, RegoArray.class).getValue();
 
-            int start = max(getIntArg(args, 1), 0);
-            int stop = min(getIntArg(args, 2), x.size());
+      int start = max(getIntArg(args, 1), 0);
+      int stop = min(getIntArg(args, 2), x.size());
 
-            if (start > x.size() || stop < start) {
-                return new RegoArray();
-            } else {
-                RegoArray z = new RegoArray();
-                z.getValue().addAll(x.subList(start, stop));
-                return z;
-            }
-        }
+      if (start > x.size() || stop < start) {
+        return new RegoArray();
+      } else {
+        RegoArray z = new RegoArray();
+        z.getValue().addAll(x.subList(start, stop));
+        return z;
+      }
     }
+  }
 
-    private static final class ArrayReverse {
+  private static final class ArrayReverse {
     @OpaBuiltin(
         name = "array.reverse",
         description = "Returns the reverse of a given array.",
@@ -129,18 +129,18 @@ public class ArrayBuiltins {
                 description = "an array containing the elements of `arr` in reverse order",
                 dynamic = @OpaDynamic(type = "any")))
     public RegoValue eval(EvaluationContext ctx, RegoValue[] args) {
-            if (!(args[0] instanceof RegoArray)) {
-              throw new TypeError("array.reverse: operand 1 must be array but got " + args[0].getTypeName());
-            }
-            List<RegoValue> arr = ((RegoArray) args[0]).getValue();
+      if (!(args[0] instanceof RegoArray)) {
+        throw new TypeError("array.reverse: operand 1 must be array but got " + args[0].getTypeName());
+      }
+      List<RegoValue> arr = ((RegoArray) args[0]).getValue();
 
-            RegoArray rev = new RegoArray(arr);
-            Collections.reverse(rev.getValue());
-            return rev;
-        }
+      RegoArray rev = new RegoArray(arr);
+      Collections.reverse(rev.getValue());
+      return rev;
     }
+  }
 
-    private static final class ArrayFlatten {
+  private static final class ArrayFlatten {
     @OpaBuiltin(
         name = "array.flatten",
         description = "Flattens one level of a given array.",
@@ -158,20 +158,20 @@ public class ArrayBuiltins {
                 description = "array flattened one level",
                 dynamic = @OpaDynamic(type = "any")))
     public RegoValue eval(EvaluationContext ctx, RegoValue[] args) {
-            if (!(args[0] instanceof RegoArray)) {
-              throw new TypeError("array.flatten: operand 1 must be array but got " + args[0].getTypeName());
-            }
-            List<RegoValue> arr = ((RegoArray) args[0]).getValue();
+      if (!(args[0] instanceof RegoArray)) {
+        throw new TypeError("array.flatten: operand 1 must be array but got " + args[0].getTypeName());
+      }
+      List<RegoValue> arr = ((RegoArray) args[0]).getValue();
 
-            RegoArray flattened = new RegoArray();
-            for (RegoValue element : arr) {
-              if (element instanceof RegoArray) {
-                flattened.getValue().addAll(((RegoArray) element).getValue());
-              } else {
-                flattened.getValue().add(element);
-              }
-            }
-            return flattened;
+      RegoArray flattened = new RegoArray();
+      for (RegoValue element : arr) {
+        if (element instanceof RegoArray) {
+          flattened.getValue().addAll(((RegoArray) element).getValue());
+        } else {
+          flattened.getValue().add(element);
         }
+      }
+      return flattened;
     }
+  }
 }

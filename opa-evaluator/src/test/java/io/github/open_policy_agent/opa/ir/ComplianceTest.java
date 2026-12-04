@@ -179,15 +179,15 @@ public class ComplianceTest {
             .filter(path -> path.toString().endsWith(".json"))
                 .map(Path::toFile)
                 .flatMap(f -> {
-                    ObjectMapper mapper = JsonMapper.builder().addModule(new io.github.open_policy_agent.opa.jackson.RegoValueModule()).build();
-                    JsonNode root = mapper.readTree(f);
-                    List<JsonNode> cases = new ArrayList<>();
-                    root.get("cases").forEach(cases::add);
-                    casesDiscovered.addAndGet(cases.size());
-                    return cases.stream()
-                            .map(c -> new Object[]{
+                  ObjectMapper mapper = JsonMapper.builder().addModule(new io.github.open_policy_agent.opa.jackson.RegoValueModule()).build();
+                  JsonNode root = mapper.readTree(f);
+                  List<JsonNode> cases = new ArrayList<>();
+                  root.get("cases").forEach(cases::add);
+                  casesDiscovered.addAndGet(cases.size());
+                  return cases.stream()
+                          .map(c -> new Object[]{
                                     c.get("note").asString("unknown"), c
-                            });
+                          });
                 });
   }
 

@@ -19,12 +19,12 @@ public class RegoSet implements RegoValue, RegoCollection, Iterable<RegoValue> {
     // Sorting will happen on getValue() if needed
     this.value = new LinkedHashSet<>();
     this.sorted = sorted;
-    }
+  }
 
   public RegoSet(boolean sorted, Set<RegoValue> values) {
     this(sorted);
-        this.value.addAll(values);
-    }
+    this.value.addAll(values);
+  }
 
   public boolean contains(RegoValue value) {
     // Use utility methods for composite reference lookups
@@ -39,8 +39,8 @@ public class RegoSet implements RegoValue, RegoCollection, Iterable<RegoValue> {
     }
   }
 
-    @SuppressWarnings("PMD.CompareObjectsWithEquals")
-    public Set<RegoValue> getValue() {
+  @SuppressWarnings("PMD.CompareObjectsWithEquals")
+  public Set<RegoValue> getValue() {
     if (!sorted) {
       return value;
     }
@@ -60,13 +60,13 @@ public class RegoSet implements RegoValue, RegoCollection, Iterable<RegoValue> {
     sortedList.sort(
         (a, b) -> {
             if (a == b) {
-                return 0;
+          return 0;
             }
             if (a == null) {
-                return b == null ? 0 : -1;
+          return b == null ? 0 : -1;
             }
             if (b == null) {
-                return 1;
+          return 1;
             }
 
           // Get type precedence
@@ -116,54 +116,54 @@ public class RegoSet implements RegoValue, RegoCollection, Iterable<RegoValue> {
     }
   }
 
-    @Override
-    public Object nativeValue() {
-        return value.stream().map(RegoValue::nativeValue).collect(Collectors.toList());
-    }
+  @Override
+  public Object nativeValue() {
+    return value.stream().map(RegoValue::nativeValue).collect(Collectors.toList());
+  }
 
-    public void addValue(RegoValue value) {
-        this.value.add(value);
-    }
+  public void addValue(RegoValue value) {
+    this.value.add(value);
+  }
 
-    @Override
-    public int length() {
-        return value.size();
-    }
+  @Override
+  public int length() {
+    return value.size();
+  }
 
-    public Stream<RegoValue> valueStream() {
-        return value.stream();
-    }
+  public Stream<RegoValue> valueStream() {
+    return value.stream();
+  }
 
-    /** Iterates in insertion order, without the sorted copy that {@link #getValue()} makes. */
-    @Override
-    public Iterator<RegoValue> iterator() {
-        return value.iterator();
-    }
+  /** Iterates in insertion order, without the sorted copy that {@link #getValue()} makes. */
+  @Override
+  public Iterator<RegoValue> iterator() {
+    return value.iterator();
+  }
 
-    public String getTypeName() { return "set";}
+  public String getTypeName() { return "set";}
 
   public boolean getSorted() {
     return sorted;
   }
 
-    @Override
-    public final boolean equals(Object o) {
-        if (!(o instanceof RegoSet)) {
-            return false;
-        }
-        RegoSet regoSet = (RegoSet) o;
-
-        return value.equals(regoSet.value);
+  @Override
+  public final boolean equals(Object o) {
+    if (!(o instanceof RegoSet)) {
+      return false;
     }
+    RegoSet regoSet = (RegoSet) o;
 
-    @Override
-    public int hashCode() {
-        return value.hashCode();
-    }
+    return value.equals(regoSet.value);
+  }
 
-    @Override
-    public String toString() {
-        return value.toString();
-    }
+  @Override
+  public int hashCode() {
+    return value.hashCode();
+  }
+
+  @Override
+  public String toString() {
+    return value.toString();
+  }
 }
 

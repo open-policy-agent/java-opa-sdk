@@ -666,7 +666,7 @@ public class StringBuiltins {
     int lastIdx = 0;
 
     if (substring == null || substring.isEmpty()) {
-        return RegoInt32.of(search.codePointCount(0, search.length()) + 1);
+      return RegoInt32.of(search.codePointCount(0, search.length()) + 1);
 
     }
 

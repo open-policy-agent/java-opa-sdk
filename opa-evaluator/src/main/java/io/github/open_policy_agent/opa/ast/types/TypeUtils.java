@@ -137,11 +137,11 @@ public final class TypeUtils {
   // The common forms are told apart by their characters, so no exception is thrown and swallowed.
   // Anything else, such as non-ASCII digits or padding, takes the general path.
   public static RegoValue parseStringToNumber(String number) {
-      return switch (classify(number)) {
-          case INTEGER -> number.length() <= MAX_LONG_CHARS ? parseInteger(number) : parseLongInteger(number);
-          case DECIMAL -> parseDecimal(number);
-          default -> parseGeneral(number);
-      };
+    return switch (classify(number)) {
+      case INTEGER -> number.length() <= MAX_LONG_CHARS ? parseInteger(number) : parseLongInteger(number);
+      case DECIMAL -> parseDecimal(number);
+      default -> parseGeneral(number);
+    };
   }
 
   private static Form classify(String number) {

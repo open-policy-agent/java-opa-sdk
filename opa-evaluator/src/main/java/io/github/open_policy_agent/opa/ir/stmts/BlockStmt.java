@@ -10,32 +10,32 @@ import io.github.open_policy_agent.opa.ir.policy.Block;
  */
 public class BlockStmt extends BaseStmt {
 
-    private List<Block> blocks;
+  private List<Block> blocks;
 
-    public BlockStmt() {
-    }
+  public BlockStmt() {
+  }
 
-    public BlockStmt(List<Block> blocks) {
-        this.blocks = blocks;
-    }
+  public BlockStmt(List<Block> blocks) {
+    this.blocks = blocks;
+  }
 
-    public BlockStmt(int file, int col, int row) {
-        super(file, col, row);
-    }
+  public BlockStmt(int file, int col, int row) {
+    super(file, col, row);
+  }
 
 
-    public List<Block> getBlocks() {
-        return blocks;
-    }
+  public List<Block> getBlocks() {
+    return blocks;
+  }
 
-    public void setBlocks(List<Block> blocks) {
-        this.blocks = blocks;
-    }
+  public void setBlocks(List<Block> blocks) {
+    this.blocks = blocks;
+  }
 
   @Override
   public StmtType getType() {
     return StmtType.BLOCK;
-    }
+  }
 
   @Override
   public int maxLocal() {
@@ -49,49 +49,49 @@ public class BlockStmt extends BaseStmt {
         .orElse(-1);
   }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
-
-        BlockStmt blockStmt = (BlockStmt) o;
-
-        if (getFile() != blockStmt.getFile()) {
-            return false;
-        }
-        if (getCol() != blockStmt.getCol()) {
-            return false;
-        }
-        if (getRow() != blockStmt.getRow()) {
-            return false;
-        }
-        return Objects.equals(blocks, blockStmt.blocks);
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
     }
 
-    @Override
-    public int hashCode() {
-        int result = blocks != null ? blocks.hashCode() : 0;
-        result = 31 * result + getFile();
-        result = 31 * result + getCol();
-        result = 31 * result + getRow();
-        return result;
-    }
+    BlockStmt blockStmt = (BlockStmt) o;
 
-    @Override
-    public String toString() {
-        return "BlockStmt{"
-                + "blocks="
-                + blocks
-                + ", file="
-                + getFile()
-                + ", col="
-                + getCol()
-                + ", row="
-                + getRow()
-                + '}';
+    if (getFile() != blockStmt.getFile()) {
+      return false;
     }
+    if (getCol() != blockStmt.getCol()) {
+      return false;
+    }
+    if (getRow() != blockStmt.getRow()) {
+      return false;
+    }
+    return Objects.equals(blocks, blockStmt.blocks);
+  }
+
+  @Override
+  public int hashCode() {
+    int result = blocks != null ? blocks.hashCode() : 0;
+    result = 31 * result + getFile();
+    result = 31 * result + getCol();
+    result = 31 * result + getRow();
+    return result;
+  }
+
+  @Override
+  public String toString() {
+    return "BlockStmt{"
+            + "blocks="
+            + blocks
+            + ", file="
+            + getFile()
+            + ", col="
+            + getCol()
+            + ", row="
+            + getRow()
+            + '}';
+  }
 }
