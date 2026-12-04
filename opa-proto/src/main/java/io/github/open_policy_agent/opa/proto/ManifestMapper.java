@@ -55,6 +55,10 @@ final class ManifestMapper {
       out.put("file_rego_versions", new LinkedHashMap<>(m.getFileRegoVersionsMap()));
     }
 
+    if (m.getGenerated()) {
+      out.put("generated", true);
+    }
+
     if (m.hasMetadata()) {
       out.put("metadata", StructConverter.toMap(m.getMetadata()));
     }
