@@ -731,8 +731,8 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
    * values in the input or data during policy evaluation. The {@code with} statement is primarily
    * used in unit tests to mock input data, but can also be used in production policies.
    *
-   * <p><b>PERFORMANCE WARNING:</b> This implementation creates full deep copies of RegoObject,
-   * RegoArray, and RegoSet structures. This can significantly increase memory usage, especially
+   * <p><b>PERFORMANCE WARNING:</b> This implementation copies every RegoObject along the patched
+   * path. This can significantly increase memory usage, especially
    * with large datasets. For example, modifying a single field in a 10MB object will create an
    * additional 10MB copy in memory.
    *
@@ -755,11 +755,6 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
    * @return a new RegoValue with the patch applied
    */
   private RegoValue patchRegoValue(RegoValue value, RegoValue patch, String[] path) {
-    // Supported RegoValues are RegoObject, RegoArray and RegoSet
-    // RegoObjects the key path should be a string
-    // RegoArrays the key path should be an int
-    // RegoSets the key path should be a value in the set
-
     if (path == null || path.length == 0) {
       return patch;
     }
@@ -790,77 +785,9 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
 
       return result;
 
-    } else if (value instanceof RegoArray) {
-      RegoArray original = (RegoArray) value;
-      RegoArray result = new RegoArray();
-
-      try {
-        int index = Integer.parseInt(path[0]);
-
-        // Copy all existing values
-        for (int i = 0; i < original.getValue().size(); i++) {
-          if (i == index) {
-            // Recursively patch the matching index
-            String[] remainingPath = Arrays.copyOfRange(path, 1, path.length);
-            RegoValue patchedValue =
-                patchRegoValue(original.getValue().get(i), patch, remainingPath);
-            result.addValue(patchedValue);
-          } else {
-            result.addValue(original.getValue().get(i));
-          }
-        }
-
-        // If index is beyond array size, extend array with nulls and add the patch
-        while (result.getValue().size() <= index) {
-          if (result.getValue().size() == index) {
-            String[] remainingPath = Arrays.copyOfRange(path, 1, path.length);
-            RegoValue patchedValue = patchRegoValue(new RegoObject(), patch, remainingPath);
-            result.addValue(patchedValue);
-          } else {
-            result.addValue(RegoNull.INSTANCE);
-          }
-        }
-
-        return result;
-
-      } catch (NumberFormatException e) {
-        throw new EvaluationException("Array path element must be numeric: " + path[0])
-            .withContext("path", path[0])
-            .withContext("value", value)
-            .withContext("patch", patch);
-      }
-
-    } else if (value instanceof RegoSet) {
-      RegoSet original = (RegoSet) value;
-      RegoSet result = new RegoSet(original.getSorted());
-
-      // For sets, the path element should match a value in the set
-      RegoValue pathValue = new RegoString(path[0]);
-      boolean found = false;
-
-      for (RegoValue setValue : original.getValue()) {
-        if (setValue.equals(pathValue)) {
-          // Recursively patch the matching set value
-          String[] remainingPath = Arrays.copyOfRange(path, 1, path.length);
-          RegoValue patchedValue = patchRegoValue(setValue, patch, remainingPath);
-          result.addValue(patchedValue);
-          found = true;
-        } else {
-          result.addValue(setValue);
-        }
-      }
-
-      // If the value doesn't exist in the set, add it
-      if (!found) {
-        String[] remainingPath = Arrays.copyOfRange(path, 1, path.length);
-        RegoValue patchedValue = patchRegoValue(pathValue, patch, remainingPath);
-        result.addValue(patchedValue);
-      }
-
-      return result;
-
     } else {
-      // For other types, replace with the patch if path is empty, otherwise create an object
+      // As in Go's mergeTermWithValues, only objects are patched into: any other value on the
+      // path, including an array or set, is replaced by an object holding the rest of the path.
       if (path.length == 1) {
         RegoObject result = new RegoObject();
         result.setProp(new RegoString(path[0]), patch);

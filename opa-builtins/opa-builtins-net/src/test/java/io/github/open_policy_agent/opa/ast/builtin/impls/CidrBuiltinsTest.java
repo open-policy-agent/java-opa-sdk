@@ -93,6 +93,14 @@ class CidrBuiltinsTest {
   }
 
   @Test
+  void mergeTreatsIpv4MappedIpv6AsIpv4() {
+    // A bare mapped address takes the classful default mask, like a bare IPv4 address.
+    assertEquals(List.of("192.0.2.0/24"), merge("::ffff:192.0.2.112", "192.0.2.0/24"));
+    // A prefix shorter than /96 masks away the ::ffff marker, so the block stays IPv6.
+    assertEquals(List.of("::ff00:0:0/88"), merge("::ffff:0:0/88"));
+  }
+
+  @Test
   void mergeRejectsBareIpv6() {
     BuiltinError e =
         assertThrows(
