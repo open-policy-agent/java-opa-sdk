@@ -271,6 +271,10 @@ var structuralCases = []string{
 	"users:\n- name: alice\n  id: 007\n  tags: [admin, \"on-call\"]\n- name: bob\n  id: 1_000\n  tags: []\n  manager: ~\n",
 	// Surrogate escapes: JSON reads a lone one as U+FFFD, YAML rejects them.
 	"{\"a\": \"\\ud800\"}", "{\"\\ud800\": 1}", "v: \"\\ud800\"\n", "v: \"\\ud83d\\ude00\"\n", "\"\\ud800\": v\n",
+	// Characters outside the BMP where the SDK's YAML reader ends its first 1024- and 1025-char reads,
+	// and a surrogate escape that has to be located past hundreds of them.
+	"# " + strings.Repeat("x", 1020) + " 😀\na: 1\n", "# " + strings.Repeat("x", 1021) + " 😀\na: 1\n",
+	"v: \"" + strings.Repeat("x", 1020) + "😀\"\n", strings.Repeat("- \"😀\"\n", 400) + "- \"\\ud800\"\n",
 	// Values encoding/json would escape.
 	"a: \"<b>&</b>\"\n", "a: \"\\u2028\\u2029\"\n", "a: \"\\0\"\n", "a: \"\\x7f\"\n",
 }

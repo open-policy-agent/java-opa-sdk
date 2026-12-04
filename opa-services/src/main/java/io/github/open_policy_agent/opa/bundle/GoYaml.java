@@ -1,6 +1,8 @@
 package io.github.open_policy_agent.opa.bundle;
 
+import java.io.FilterReader;
 import java.io.IOException;
+import java.io.StringReader;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
@@ -136,6 +138,9 @@ final class GoYaml {
       return jsonable(decoder.value(root));
     } catch (YamlEngineException | YamlError e) {
       throw new IOException("yaml: " + e.getMessage(), e);
+    } catch (RuntimeException e) {
+      // A parser bug fails verification as a malformed document does, rather than escaping hash().
+      throw new IOException("yaml: cannot read the document: " + e, e);
     }
   }
 
@@ -174,10 +179,11 @@ final class GoYaml {
   private static Node firstDocument(String text) {
     Map<String, Node> anchors = new HashMap<>();
     Deque<Node> open = new ArrayDeque<>();
+    Offsets offsets = new Offsets(text);
     Node first = null;
     Node root = null;
     boolean sawDocument = false;
-    for (Event event : new Parse(SETTINGS).parseString(text)) {
+    for (Event event : new Parse(SETTINGS).parseReader(new OneShortReader(text))) {
       Node node;
       switch (event.getEventId()) {
         case DocumentStart:
@@ -198,7 +204,7 @@ final class GoYaml {
         case Scalar:
           ScalarEvent scalar = (ScalarEvent) event;
           if (scalar.isDQuoted()) {
-            rejectSurrogateEscapes(scalar, text);
+            rejectSurrogateEscapes(scalar, text, offsets);
           }
           boolean plain = scalar.isPlain();
           String defaultTag = plain ? ("<<".equals(scalar.getValue()) ? MERGE : "") : STR;
@@ -252,6 +258,47 @@ final class GoYaml {
   }
 
   /**
+   * snakeyaml-engine 3.0.1 sizes its buffer one char over the size it reads, so it can append the
+   * low surrogate when a read ends on a high one, yet reads into the whole buffer: a high surrogate
+   * in the last slot makes it read past the end with an IndexOutOfBoundsException. Each read here
+   * stops a char short, keeping that slot free.
+   */
+  private static final class OneShortReader extends FilterReader {
+    OneShortReader(String text) {
+      super(new StringReader(text));
+    }
+
+    @Override
+    public int read(char[] buffer, int offset, int length) throws IOException {
+      return super.read(buffer, offset, length > 1 ? length - 1 : length);
+    }
+  }
+
+  /**
+   * Turns the code-point indexes of event marks into offsets into the text. Marks only move forward,
+   * so each lookup resumes from the last rather than counting from the start of the document.
+   */
+  private static final class Offsets {
+    private final String text;
+    private int codePoints;
+    private int chars;
+
+    Offsets(String text) {
+      this.text = text;
+    }
+
+    int of(int codePointIndex) {
+      if (codePointIndex < codePoints) {
+        codePoints = 0;
+        chars = 0;
+      }
+      chars = text.offsetByCodePoints(chars, codePointIndex - codePoints);
+      codePoints = codePointIndex;
+      return chars;
+    }
+  }
+
+  /**
    * The document as libyaml reads it: UTF-16 after its byte-order mark, otherwise strict UTF-8 (a
    * UTF-8 mark has already been stripped). Parsing this text rather than the bytes keeps event
    * marks as offsets into it.
@@ -280,7 +327,7 @@ final class GoYaml {
    * holds a surrogate if one was escaped or written as a supplementary character, so only then is
    * the scalar's source checked.
    */
-  private static void rejectSurrogateEscapes(ScalarEvent scalar, String text) {
+  private static void rejectSurrogateEscapes(ScalarEvent scalar, String text, Offsets offsets) {
     String value = scalar.getValue();
     boolean surrogates = false;
     for (int i = 0; i < value.length() && !surrogates; i++) {
@@ -289,8 +336,8 @@ final class GoYaml {
     if (!surrogates) {
       return;
     }
-    int start = text.offsetByCodePoints(0, scalar.getStartMark().orElseThrow().getIndex());
-    int end = text.offsetByCodePoints(0, scalar.getEndMark().orElseThrow().getIndex());
+    int start = offsets.of(scalar.getStartMark().orElseThrow().getIndex());
+    int end = offsets.of(scalar.getEndMark().orElseThrow().getIndex());
     String source = text.substring(start, end);
     int i = 0;
     while (i + 1 < source.length()) {

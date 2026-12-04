@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -263,6 +264,19 @@ class SignatureHasherTest {
     assertThrows(
         BundleVerificationException.class,
         () -> SignatureHasher.hash("data.json", deep.getBytes(StandardCharsets.UTF_8), "SHA-256"));
+  }
+
+  /**
+   * A double-quoted YAML scalar holding a surrogate is checked against its source text, which must
+   * not be found by counting code points from the start of the document each time.
+   */
+  @Test
+  @Timeout(10)
+  void hashesManySurrogateScalarsInLinearTime() {
+    // The euro sign keeps the text out of Latin-1, where counting code points is not free.
+    String yaml = "# €\n" + "- \"\\U0001F600\"\n".repeat(200_000);
+
+    assertEquals(64, hex("data.yaml", yaml).length());
   }
 
   @Test
