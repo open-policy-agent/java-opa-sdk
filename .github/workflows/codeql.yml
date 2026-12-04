@@ -41,7 +41,7 @@ jobs:
           queries: security-and-quality
 
       # Manual build so CodeQL traces every module's compilation. `-x test` keeps
-      # the scan fast; correctness is already covered by the per-module test jobs.
+      # the scan fast; correctness is already covered by the PR and main-branch test jobs.
       - name: Build
         run: ./gradlew compileJava compileTestJava -x test
 
