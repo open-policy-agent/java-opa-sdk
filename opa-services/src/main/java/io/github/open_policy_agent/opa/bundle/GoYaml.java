@@ -2,6 +2,7 @@ package io.github.open_policy_agent.opa.bundle;
 
 import java.io.FilterReader;
 import java.io.IOException;
+import java.io.Reader;
 import java.io.StringReader;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -176,14 +177,20 @@ final class GoYaml {
    * Parse every document, keeping the root of the first. Anchors are not reset between documents,
    * as in go-yaml.
    */
-  private static Node firstDocument(String text) {
+  private static Node firstDocument(String text) throws IOException {
+    try (Reader reader = new OneShortReader(text)) {
+      return firstDocument(text, new Parse(SETTINGS).parseReader(reader));
+    }
+  }
+
+  private static Node firstDocument(String text, Iterable<Event> events) {
     Map<String, Node> anchors = new HashMap<>();
     Deque<Node> open = new ArrayDeque<>();
     Offsets offsets = new Offsets(text);
     Node first = null;
     Node root = null;
     boolean sawDocument = false;
-    for (Event event : new Parse(SETTINGS).parseReader(new OneShortReader(text))) {
+    for (Event event : events) {
       Node node;
       switch (event.getEventId()) {
         case DocumentStart:
