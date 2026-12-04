@@ -1,0 +1,1054 @@
+{
+	"cases": [
+		{
+			"note": "netcidrmerge/ipv4-mapped ipv6, same twice",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := x if {\n\tnet.cidr_merge([\"::ffff:10.0.0.0/104\", \"::ffff:10.0.0.0/104\"], x)\n}\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						"10.0.0.0/8"
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "::ffff:10.0.0.0/104"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "net.cidr_merge",
+							"decl": {
+								"args": [
+									{
+										"description": "CIDRs or IP addresses",
+										"name": "addrs",
+										"of": [
+											{
+												"dynamic": {
+													"of": [
+														{
+															"type": "string"
+														}
+													],
+													"type": "any"
+												},
+												"type": "array"
+											},
+											{
+												"of": {
+													"type": "string"
+												},
+												"type": "set"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "smallest possible set of CIDRs obtained after merging the provided list of IP addresses and subnets in `addrs`",
+									"name": "output",
+									"of": {
+										"type": "string"
+									},
+									"type": "set"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeArrayStmt",
+											"stmt": {
+												"capacity": 2,
+												"target": 4,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 67,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "string_index",
+													"value": 1
+												},
+												"array": 4,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 67,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "string_index",
+													"value": 1
+												},
+												"array": 4,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 67,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "net.cidr_merge",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													}
+												],
+												"result": 5,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 67,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 5
+												},
+												"target": 6,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 67,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						"10.0.0.0/8"
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CkoKAwoBeAoVChM6OmZmZmY6MTAuMC4wLjAvMTA0EhAKDm5ldC5jaWRyX21lcmdlGg8KDW1vZHVsZS0wLnJlZ28aCQoHPHF1ZXJ5PhKXAQqUAQoEZXZhbBKLAQosCAEQARgBsAIQuAIBWh4KDmcwLmRhdGEudGVzdC5wEgQKAhAAEgQKAhABGAIKFggBEAEYAbACELgCAToICgQKAhACEAMKEQgBEAEYAbACELgCAcIBAggECh0IARABGAGwAhC4AgHyAQ4KBAoCGAASBAoCEAMYBAoRCAEQARgBsAIQuAIBigICCAQamgIKlwIKDmcwLmRhdGEudGVzdC5wEgIAARgCIrABChEIABABGAOwAge4AgOCAgIIAwoTCAAQAhgEsAJDuAIEogEECAIQBAoWCAAQAhgEsAJDuAIEIggKBAoCGAEQBAoWCAAQAhgEsAJDuAIEIggKBAoCGAEQBAomCAAQAhgEsAJDuAIEWhgKDm5ldC5jaWRyX21lcmdlEgQKAhAEGAUKFggAEAIYBLACQ7gCBDoICgQKAhAFEAYKFggAEAEYA7ACB7gCAzIICgQKAhAGEAMiKgoQCAAQARgDsAIHuAIDegIIAwoWCAAQARgDsAIHuAIDMggKBAoCEAMQAiITChEIABABGAOwAge4AgOSAgIIAioCZzAqBHRlc3QqAXA="
+		},
+		{
+			"note": "netcidrmerge/ipv4-mapped ipv6, adjacent",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := x if {\n\tnet.cidr_merge([\"::ffff:10.0.0.0/104\", \"::ffff:11.0.0.0/104\"], x)\n}\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						"10.0.0.0/7"
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "::ffff:10.0.0.0/104"
+						},
+						{
+							"value": "::ffff:11.0.0.0/104"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "net.cidr_merge",
+							"decl": {
+								"args": [
+									{
+										"description": "CIDRs or IP addresses",
+										"name": "addrs",
+										"of": [
+											{
+												"dynamic": {
+													"of": [
+														{
+															"type": "string"
+														}
+													],
+													"type": "any"
+												},
+												"type": "array"
+											},
+											{
+												"of": {
+													"type": "string"
+												},
+												"type": "set"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "smallest possible set of CIDRs obtained after merging the provided list of IP addresses and subnets in `addrs`",
+									"name": "output",
+									"of": {
+										"type": "string"
+									},
+									"type": "set"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeArrayStmt",
+											"stmt": {
+												"capacity": 2,
+												"target": 4,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 67,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "string_index",
+													"value": 1
+												},
+												"array": 4,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 67,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "string_index",
+													"value": 2
+												},
+												"array": 4,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 67,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "net.cidr_merge",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													}
+												],
+												"result": 5,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 67,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 5
+												},
+												"target": 6,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 67,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						"10.0.0.0/7"
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CmEKAwoBeAoVChM6OmZmZmY6MTAuMC4wLjAvMTA0ChUKEzo6ZmZmZjoxMS4wLjAuMC8xMDQSEAoObmV0LmNpZHJfbWVyZ2UaDwoNbW9kdWxlLTAucmVnbxoJCgc8cXVlcnk+EpcBCpQBCgRldmFsEosBCiwIARABGAGwAhC4AgFaHgoOZzAuZGF0YS50ZXN0LnASBAoCEAASBAoCEAEYAgoWCAEQARgBsAIQuAIBOggKBAoCEAIQAwoRCAEQARgBsAIQuAIBwgECCAQKHQgBEAEYAbACELgCAfIBDgoECgIYABIECgIQAxgEChEIARABGAGwAhC4AgGKAgIIBBqaAgqXAgoOZzAuZGF0YS50ZXN0LnASAgABGAIisAEKEQgAEAEYA7ACB7gCA4ICAggDChMIABACGASwAkO4AgSiAQQIAhAEChYIABACGASwAkO4AgQiCAoECgIYARAEChYIABACGASwAkO4AgQiCAoECgIYAhAECiYIABACGASwAkO4AgRaGAoObmV0LmNpZHJfbWVyZ2USBAoCEAQYBQoWCAAQAhgEsAJDuAIEOggKBAoCEAUQBgoWCAAQARgDsAIHuAIDMggKBAoCEAYQAyIqChAIABABGAOwAge4AgN6AggDChYIABABGAOwAge4AgMyCAoECgIQAxACIhMKEQgAEAEYA7ACB7gCA5ICAggCKgJnMCoEdGVzdCoBcA=="
+		},
+		{
+			"note": "netcidrmerge/ipv4-mapped ipv6 and ipv4, adjacent",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := x if {\n\tnet.cidr_merge([\"::ffff:10.0.0.0/104\", \"11.0.0.0/8\"], x)\n}\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						"10.0.0.0/7"
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "::ffff:10.0.0.0/104"
+						},
+						{
+							"value": "11.0.0.0/8"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "net.cidr_merge",
+							"decl": {
+								"args": [
+									{
+										"description": "CIDRs or IP addresses",
+										"name": "addrs",
+										"of": [
+											{
+												"dynamic": {
+													"of": [
+														{
+															"type": "string"
+														}
+													],
+													"type": "any"
+												},
+												"type": "array"
+											},
+											{
+												"of": {
+													"type": "string"
+												},
+												"type": "set"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "smallest possible set of CIDRs obtained after merging the provided list of IP addresses and subnets in `addrs`",
+									"name": "output",
+									"of": {
+										"type": "string"
+									},
+									"type": "set"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeArrayStmt",
+											"stmt": {
+												"capacity": 2,
+												"target": 4,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 58,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "string_index",
+													"value": 1
+												},
+												"array": 4,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 58,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "string_index",
+													"value": 2
+												},
+												"array": 4,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 58,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "net.cidr_merge",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													}
+												],
+												"result": 5,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 58,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 5
+												},
+												"target": 6,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 58,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						"10.0.0.0/7"
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "ClgKAwoBeAoVChM6OmZmZmY6MTAuMC4wLjAvMTA0CgwKCjExLjAuMC4wLzgSEAoObmV0LmNpZHJfbWVyZ2UaDwoNbW9kdWxlLTAucmVnbxoJCgc8cXVlcnk+EpcBCpQBCgRldmFsEosBCiwIARABGAGwAhC4AgFaHgoOZzAuZGF0YS50ZXN0LnASBAoCEAASBAoCEAEYAgoWCAEQARgBsAIQuAIBOggKBAoCEAIQAwoRCAEQARgBsAIQuAIBwgECCAQKHQgBEAEYAbACELgCAfIBDgoECgIYABIECgIQAxgEChEIARABGAGwAhC4AgGKAgIIBBqaAgqXAgoOZzAuZGF0YS50ZXN0LnASAgABGAIisAEKEQgAEAEYA7ACB7gCA4ICAggDChMIABACGASwAjq4AgSiAQQIAhAEChYIABACGASwAjq4AgQiCAoECgIYARAEChYIABACGASwAjq4AgQiCAoECgIYAhAECiYIABACGASwAjq4AgRaGAoObmV0LmNpZHJfbWVyZ2USBAoCEAQYBQoWCAAQAhgEsAI6uAIEOggKBAoCEAUQBgoWCAAQARgDsAIHuAIDMggKBAoCEAYQAyIqChAIABABGAOwAge4AgN6AggDChYIABABGAOwAge4AgMyCAoECgIQAxACIhMKEQgAEAEYA7ACB7gCA5ICAggCKgJnMCoEdGVzdCoBcA=="
+		}
+	]
+}

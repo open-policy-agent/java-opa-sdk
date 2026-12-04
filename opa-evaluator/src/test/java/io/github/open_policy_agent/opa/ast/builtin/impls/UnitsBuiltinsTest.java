@@ -69,6 +69,9 @@ class UnitsBuiltinsTest {
     assertError("units.parse: exponent too large", () -> parse("10e10000000Ei"));
     assertError("units.parse: exponent too large", () -> parse("1e0000001"));
     assertError("units.parse: exponent too large", () -> parse("1e0000001X"));
+    // Out of OPA's magnitude bound, which is checked before the unit is looked up.
+    assertError("units.parse: exponent too large", () -> parse("1e999999X"));
+    assertError("units.parse_bytes: exponent too large", () -> parseBytes("1" + "0".repeat(40_000) + "KB"));
     assertError("units.parse: could not parse amount to a number", () -> parse("-K"));
     assertError("units.parse: could not parse amount to a number", () -> parse("1-2K"));
     assertError("units.parse: could not parse amount to a number", () -> parse("1e5e3"));

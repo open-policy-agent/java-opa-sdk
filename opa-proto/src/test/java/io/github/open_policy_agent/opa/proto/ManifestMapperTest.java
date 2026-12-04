@@ -92,4 +92,10 @@ class ManifestMapperTest {
         .containsEntry("description", "d")
         .containsEntry("entrypoint", true);
   }
+
+  @Test
+  void generatedIsEmittedOnlyWhenTrue() {
+    assertThat(ManifestMapper.toMap(Manifest.newBuilder().build())).doesNotContainKey("generated");
+    assertThat(ManifestMapper.toMap(Manifest.newBuilder().setGenerated(true).build())).containsEntry("generated", true);
+  }
 }
