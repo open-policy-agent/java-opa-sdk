@@ -11,6 +11,7 @@ import io.github.open_policy_agent.opa.ast.types.RegoString;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.util.Locale;
 import java.util.Map;
@@ -18,6 +19,11 @@ import java.util.function.BiFunction;
 
 public class UnitsBuiltins {
   private static final int MAX_EXPONENT_DIGITS = 6;
+  // maxNumberExp in Go's v1/ast/term.go, the bound ast.NumberInRange enforces.
+  private static final int MAX_BINARY_EXPONENT = 100_000;
+  private static final int DOUBLE_MANTISSA_BITS = 53;
+  private static final double LN_2 = Math.log(2);
+  private static final double LOG2_10 = Math.log(10) / LN_2;
 
   private static final Map<String, BigDecimal> DECIMAL_UNITS =
       Map.ofEntries(
@@ -170,14 +176,40 @@ public class UnitsBuiltins {
       }
     }
 
-    if (firstNonNumberIndex < 0) {
-      return new ParsedQuantity(quantity, "");
-    }
     if (firstNonNumberIndex == 0) {
       return new ParsedQuantity("", quantity);
     }
-    return new ParsedQuantity(
-        quantity.substring(0, firstNonNumberIndex), quantity.substring(firstNonNumberIndex));
+    String amount = firstNonNumberIndex < 0 ? quantity : quantity.substring(0, firstNonNumberIndex);
+    String unit = firstNonNumberIndex < 0 ? "" : quantity.substring(firstNonNumberIndex);
+    // Checked before the arithmetic expands e.g. "1e999999" to a million-digit integer.
+    if (!numberInRange(amount)) {
+      throw new BuiltinError(name + ": exponent too large");
+    }
+    return new ParsedQuantity(amount, unit);
+  }
+
+  /**
+   * Mirrors Go's ast.NumberInRange: a number is in range when its binary exponent, as reported by
+   * big.Float.MantExp, is within +/-100000. Unparseable text counts as in range, so that the later
+   * number conversion reports it.
+   */
+  private static boolean numberInRange(String text) {
+    BigDecimal value;
+    try {
+      value = new BigDecimal(text);
+    } catch (NumberFormatException e) {
+      return true;
+    }
+    if (value.signum() == 0) {
+      return true;
+    }
+    // log2|value| = log2(unscaled) - scale * log2(10), taking log2(unscaled) from its top 53 bits.
+    BigInteger unscaled = value.unscaledValue().abs();
+    int shift = Math.max(0, unscaled.bitLength() - DOUBLE_MANTISSA_BITS);
+    double log2 = Math.log(unscaled.shiftRight(shift).doubleValue()) / LN_2 + shift - value.scale() * LOG2_10;
+    // MantExp's exponent e satisfies 2^(e-1) <= |value| < 2^e.
+    double exponent = Math.floor(log2) + 1;
+    return Math.abs(exponent) <= MAX_BINARY_EXPONENT;
   }
 
   private static BigDecimal parseAmount(String name, String amountText, boolean byteMode) {

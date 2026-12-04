@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.bundle.Bundle;
+import io.github.open_policy_agent.opa.bundle.Manifest;
 import io.github.open_policy_agent.opa.ir.policy.Policy;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,7 +59,7 @@ class AbstractStoreSubclassTest {
   private static Bundle bundle(String... roots) {
     final Map<String, Object> manifest = new HashMap<>();
     manifest.put("roots", List.of(roots));
-    return new Bundle.Builder().withManifest(manifest).build();
+    return new Bundle.Builder().withManifest(Manifest.fromMap(manifest)).build();
   }
 
   @Test

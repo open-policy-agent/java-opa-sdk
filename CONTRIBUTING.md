@@ -68,8 +68,10 @@ included wrapper:
 
 Checkstyle (`config/checkstyle/checkstyle.xml`) and PMD (`config/pmd/ruleset.xml`)
 run as part of the build and **fail it** on any violation. Notable rules: no
-wildcard imports (`AvoidStarImport`), no unused imports, and a 200-character line
-limit. Match the style, naming, and comment density of the surrounding code.
+wildcard imports (`AvoidStarImport`), no unused imports, a 200-character line
+limit, and [Google Java Style](https://google.github.io/styleguide/javaguide.html#s4.2-block-indentation)
+indentation (2 spaces per block, at least +4 for continuation lines). Match the
+style, naming, and comment density of the surrounding code.
 
 ## Commit Messages
 

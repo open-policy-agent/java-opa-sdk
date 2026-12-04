@@ -363,10 +363,10 @@ public class UriBuiltins {
     if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) {
       return false;
     }
-      return switch (c) {
-          case '-', '_', '.', '~', '$', '&', '+', ',', '/', ':', ';', '=', '@' -> false;
-          default -> true;
-      };
+    return switch (c) {
+      case '-', '_', '.', '~', '$', '&', '+', ',', '/', ':', ';', '=', '@' -> false;
+      default -> true;
+    };
   }
 
   private static boolean isHex(char c) {

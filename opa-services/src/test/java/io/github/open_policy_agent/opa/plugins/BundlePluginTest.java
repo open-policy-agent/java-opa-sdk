@@ -652,7 +652,8 @@ class BundlePluginTest {
       String planJson =
           "{\"static\":{\"strings\":[],\"files\":[]},"
               + "\"plans\":{\"plans\":[{\"name\":\"main/main\",\"blocks\":[]}]},"
-              + "\"funcs\":{\"funcs\":[]}}";      byte[] planBytes = planJson.getBytes();
+              + "\"funcs\":{\"funcs\":[]}}";
+      byte[] planBytes = planJson.getBytes();
       TarArchiveEntry planEntry = new TarArchiveEntry("/plan.json");
       planEntry.setSize(planBytes.length);
       tarOut.putArchiveEntry(planEntry);

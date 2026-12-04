@@ -7,16 +7,16 @@ public class RegoNull implements RegoValue {
 
   private RegoNull() {}
 
-    private Object getProperty() {
-        return null;
-    }
+  private Object getProperty() {
+    return null;
+  }
 
-    @Override
-    public Object nativeValue() {
-        return null;
-    }
+  @Override
+  public Object nativeValue() {
+    return null;
+  }
 
-    public String getTypeName() { return "null";}
+  public String getTypeName() { return "null";}
 
   @Override
   public boolean equals(Object o) {

@@ -432,9 +432,20 @@ public class CidrBuiltins implements BuiltinProvider {
   private IPAddress parseIPOrCidr(String str) throws AddressStringException {
     IPAddressString addrStr = addressString(str);
     IPAddress addr = addrStr.toAddress();
+    boolean prefixed = addr.getNetworkPrefixLength() != null;
+    if (prefixed) {
+      addr = addr.toPrefixBlock();
+    }
 
-    if (addr.getNetworkPrefixLength() != null) {
-      return addr.toPrefixBlock();
+    // Go treats an IPv4-mapped IPv6 address (::ffff:a.b.c.d) as IPv4: it merges with IPv4
+    // networks and prints in dotted form, so ::ffff:10.0.0.0/104 is 10.0.0.0/8. A prefix shorter
+    // than /96 masks away the ::ffff marker, so such a block stays IPv6.
+    if (addr.isIPv6() && addr.toIPv6().isIPv4Mapped()) {
+      addr = addr.toIPv6().getEmbeddedIPv4Address();
+    }
+
+    if (prefixed) {
+      return addr;
     }
 
     // A bare address carries no prefix. Go applies net.IP.DefaultMask(), the classful default,

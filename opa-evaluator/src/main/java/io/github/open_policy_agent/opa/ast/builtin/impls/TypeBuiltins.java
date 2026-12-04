@@ -28,7 +28,7 @@ public class TypeBuiltins {
         "is_string", instance::isString,
         "is_object", instance::isObject,
         "type_name", instance::typeName);
-    }
+  }
 
   @OpaBuiltin(
       name = "type_name",
@@ -42,11 +42,11 @@ public class TypeBuiltins {
               description =
                   "one of \"null\", \"boolean\", \"number\", \"string\", \"array\", \"object\", \"set\""))
   public RegoString typeName(EvaluationContext ctx, RegoValue[] args) {
-        if (args == null || args[0] == null) {
-            return new RegoString("null");
-        }
-        return new RegoString(args[0].getTypeName());
+    if (args == null || args[0] == null) {
+      return new RegoString("null");
     }
+    return new RegoString(args[0].getTypeName());
+  }
 
   @OpaBuiltin(
       name = "is_number",
@@ -60,12 +60,12 @@ public class TypeBuiltins {
               description = "`true` if `x` is a number, `false` otherwise."))
   public RegoBoolean isNumber(EvaluationContext ctx, RegoValue[] args) {
 
-        if (args[0] instanceof RegoNumber) {
-            return RegoBoolean.TRUE;
-        }
-
-        return RegoBoolean.FALSE;
+    if (args[0] instanceof RegoNumber) {
+      return RegoBoolean.TRUE;
     }
+
+    return RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "is_null",
@@ -79,12 +79,12 @@ public class TypeBuiltins {
               description = "`true` if `x` is null, `false` otherwise."))
   public RegoBoolean isNull(EvaluationContext ctx, RegoValue[] args) {
 
-        if (args[0] == null || args[0] instanceof RegoNull) {
-            return RegoBoolean.TRUE;
-        }
-
-        return RegoBoolean.FALSE;
+    if (args[0] == null || args[0] instanceof RegoNull) {
+      return RegoBoolean.TRUE;
     }
+
+    return RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "is_array",
@@ -98,12 +98,12 @@ public class TypeBuiltins {
               description = "`true` if `x` is an array, `false` otherwise."))
   public RegoBoolean isArray(EvaluationContext ctx, RegoValue[] args) {
 
-        if (args[0] instanceof RegoArray) {
-            return RegoBoolean.TRUE;
-        }
-
-        return RegoBoolean.FALSE;
+    if (args[0] instanceof RegoArray) {
+      return RegoBoolean.TRUE;
     }
+
+    return RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "is_boolean",
@@ -117,12 +117,12 @@ public class TypeBuiltins {
               description = "`true` if `x` is an boolean, `false` otherwise."))
   public RegoBoolean isBoolean(EvaluationContext ctx, RegoValue[] args) {
 
-        if (args[0] instanceof RegoBoolean) {
-            return RegoBoolean.TRUE;
-        }
-
-        return RegoBoolean.FALSE;
+    if (args[0] instanceof RegoBoolean) {
+      return RegoBoolean.TRUE;
     }
+
+    return RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "is_set",
@@ -136,12 +136,12 @@ public class TypeBuiltins {
               description = "`true` if `x` is a set, `false` otherwise."))
   public RegoBoolean isSet(EvaluationContext ctx, RegoValue[] args) {
 
-        if (args[0] instanceof RegoSet) {
-            return RegoBoolean.TRUE;
-        }
-
-        return RegoBoolean.FALSE;
+    if (args[0] instanceof RegoSet) {
+      return RegoBoolean.TRUE;
     }
+
+    return RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "is_string",
@@ -155,12 +155,12 @@ public class TypeBuiltins {
               description = "`true` if `x` is a string, `false` otherwise."))
   public RegoBoolean isString(EvaluationContext ctx, RegoValue[] args) {
 
-        if (args[0] instanceof RegoString) {
-            return RegoBoolean.TRUE;
-        }
-
-        return RegoBoolean.FALSE;
+    if (args[0] instanceof RegoString) {
+      return RegoBoolean.TRUE;
     }
+
+    return RegoBoolean.FALSE;
+  }
 
   @OpaBuiltin(
       name = "is_object",
@@ -174,10 +174,10 @@ public class TypeBuiltins {
               description = "`true` if `x` is an object, `false` otherwise."))
   public RegoBoolean isObject(EvaluationContext ctx, RegoValue[] args) {
 
-        if (args[0] instanceof RegoObject) {
-            return RegoBoolean.TRUE;
-        }
-
-        return RegoBoolean.FALSE;
+    if (args[0] instanceof RegoObject) {
+      return RegoBoolean.TRUE;
     }
+
+    return RegoBoolean.FALSE;
+  }
 }

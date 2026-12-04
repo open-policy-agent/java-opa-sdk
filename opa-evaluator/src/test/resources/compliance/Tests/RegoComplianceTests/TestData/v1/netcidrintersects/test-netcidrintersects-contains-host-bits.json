@@ -1,0 +1,784 @@
+{
+	"cases": [
+		{
+			"note": "netcidrintersects/host bits set: intersects and contains differ",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := [net.cidr_intersects(\"10.1.2.3/24\", \"10.1.0.0/16\"), net.cidr_contains(\"10.1.2.3/24\", \"10.1.0.0/16\")]\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						true,
+						false
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "10.1.2.3/24"
+						},
+						{
+							"value": "10.1.0.0/16"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "net.cidr_contains",
+							"decl": {
+								"args": [
+									{
+										"description": "CIDR to check against",
+										"name": "cidr",
+										"type": "string"
+									},
+									{
+										"description": "CIDR or IP to check",
+										"name": "cidr_or_ip",
+										"type": "string"
+									}
+								],
+								"result": {
+									"description": "`true` if `cidr_or_ip` is contained within `cidr`",
+									"name": "result",
+									"type": "boolean"
+								},
+								"type": "function"
+							}
+						},
+						{
+							"name": "net.cidr_intersects",
+							"decl": {
+								"args": [
+									{
+										"description": "first CIDR",
+										"name": "cidr1",
+										"type": "string"
+									},
+									{
+										"description": "second CIDR",
+										"name": "cidr2",
+										"type": "string"
+									}
+								],
+								"result": {
+									"description": "`true` if `cidr1` intersects with `cidr2`",
+									"name": "result",
+									"type": "boolean"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 106,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "net.cidr_intersects",
+												"args": [
+													{
+														"type": "string_index",
+														"value": 1
+													},
+													{
+														"type": "string_index",
+														"value": 2
+													}
+												],
+												"result": 4,
+												"file": 0,
+												"col": 7,
+												"row": 3,
+												"end_col": 56,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 4
+												},
+												"target": 5,
+												"file": 0,
+												"col": 7,
+												"row": 3,
+												"end_col": 56,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "net.cidr_contains",
+												"args": [
+													{
+														"type": "string_index",
+														"value": 1
+													},
+													{
+														"type": "string_index",
+														"value": 2
+													}
+												],
+												"result": 6,
+												"file": 0,
+												"col": 58,
+												"row": 3,
+												"end_col": 105,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 7,
+												"file": 0,
+												"col": 58,
+												"row": 3,
+												"end_col": 105,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeArrayStmt",
+											"stmt": {
+												"capacity": 2,
+												"target": 8,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 106,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "local",
+													"value": 5
+												},
+												"array": 8,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 106,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "local",
+													"value": 7
+												},
+												"array": 8,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 106,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 8
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 106,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 106,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 106,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 106,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						true,
+						false
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CmsKAwoBeAoNCgsxMC4xLjIuMy8yNAoNCgsxMC4xLjAuMC8xNhITChFuZXQuY2lkcl9jb250YWlucxIVChNuZXQuY2lkcl9pbnRlcnNlY3RzGg8KDW1vZHVsZS0wLnJlZ28aCQoHPHF1ZXJ5PhKXAQqUAQoEZXZhbBKLAQosCAEQARgBsAIQuAIBWh4KDmcwLmRhdGEudGVzdC5wEgQKAhAAEgQKAhABGAIKFggBEAEYAbACELgCAToICgQKAhACEAMKEQgBEAEYAbACELgCAcIBAggECh0IARABGAGwAhC4AgHyAQ4KBAoCGAASBAoCEAMYBAoRCAEQARgBsAIQuAIBigICCAQa7gIK6wIKDmcwLmRhdGEudGVzdC5wEgIAARgCIoQCChEIABABGAOwAmq4AgOCAgIIAwoxCAAQBxgDsAI4uAIDWiMKE25ldC5jaWRyX2ludGVyc2VjdHMSBAoCGAESBAoCGAIYBAoWCAAQBxgDsAI4uAIDOggKBAoCEAQQBQovCAAQOhgDsAJpuAIDWiEKEW5ldC5jaWRyX2NvbnRhaW5zEgQKAhgBEgQKAhgCGAYKFggAEDoYA7ACabgCAzoICgQKAhAGEAcKEwgAEAEYA7ACargCA6IBBAgCEAgKFggAEAEYA7ACargCAyIICgQKAhAFEAgKFggAEAEYA7ACargCAyIICgQKAhAHEAgKFggAEAEYA7ACargCAzIICgQKAhAIEAMiKgoQCAAQARgDsAJquAIDegIIAwoWCAAQARgDsAJquAIDMggKBAoCEAMQAiITChEIABABGAOwAmq4AgOSAgIIAioCZzAqBHRlc3QqAXA="
+		},
+		{
+			"note": "netcidrintersects/host bits set: same prefix",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := [net.cidr_intersects(\"192.168.1.77/25\", \"192.168.1.1/25\"), net.cidr_intersects(\"192.168.1.77/25\", \"192.168.1.200/25\")]\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						true,
+						false
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "192.168.1.77/25"
+						},
+						{
+							"value": "192.168.1.1/25"
+						},
+						{
+							"value": "192.168.1.200/25"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "net.cidr_intersects",
+							"decl": {
+								"args": [
+									{
+										"description": "first CIDR",
+										"name": "cidr1",
+										"type": "string"
+									},
+									{
+										"description": "second CIDR",
+										"name": "cidr2",
+										"type": "string"
+									}
+								],
+								"result": {
+									"description": "`true` if `cidr1` intersects with `cidr2`",
+									"name": "result",
+									"type": "boolean"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 124,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "net.cidr_intersects",
+												"args": [
+													{
+														"type": "string_index",
+														"value": 1
+													},
+													{
+														"type": "string_index",
+														"value": 2
+													}
+												],
+												"result": 4,
+												"file": 0,
+												"col": 7,
+												"row": 3,
+												"end_col": 63,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 4
+												},
+												"target": 5,
+												"file": 0,
+												"col": 7,
+												"row": 3,
+												"end_col": 63,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "net.cidr_intersects",
+												"args": [
+													{
+														"type": "string_index",
+														"value": 1
+													},
+													{
+														"type": "string_index",
+														"value": 3
+													}
+												],
+												"result": 6,
+												"file": 0,
+												"col": 65,
+												"row": 3,
+												"end_col": 123,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 7,
+												"file": 0,
+												"col": 65,
+												"row": 3,
+												"end_col": 123,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeArrayStmt",
+											"stmt": {
+												"capacity": 2,
+												"target": 8,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 124,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "local",
+													"value": 5
+												},
+												"array": 8,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 124,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "local",
+													"value": 7
+												},
+												"array": 8,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 124,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 8
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 124,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 124,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 124,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 124,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						true,
+						false
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CnEKAwoBeAoRCg8xOTIuMTY4LjEuNzcvMjUKEAoOMTkyLjE2OC4xLjEvMjUKEgoQMTkyLjE2OC4xLjIwMC8yNRIVChNuZXQuY2lkcl9pbnRlcnNlY3RzGg8KDW1vZHVsZS0wLnJlZ28aCQoHPHF1ZXJ5PhKXAQqUAQoEZXZhbBKLAQosCAEQARgBsAIQuAIBWh4KDmcwLmRhdGEudGVzdC5wEgQKAhAAEgQKAhABGAIKFggBEAEYAbACELgCAToICgQKAhACEAMKEQgBEAEYAbACELgCAcIBAggECh0IARABGAGwAhC4AgHyAQ4KBAoCGAASBAoCEAMYBAoRCAEQARgBsAIQuAIBigICCAQa8AIK7QIKDmcwLmRhdGEudGVzdC5wEgIAARgCIoYCChEIABABGAOwAny4AgOCAgIIAwoxCAAQBxgDsAI/uAIDWiMKE25ldC5jaWRyX2ludGVyc2VjdHMSBAoCGAESBAoCGAIYBAoWCAAQBxgDsAI/uAIDOggKBAoCEAQQBQoxCAAQQRgDsAJ7uAIDWiMKE25ldC5jaWRyX2ludGVyc2VjdHMSBAoCGAESBAoCGAMYBgoWCAAQQRgDsAJ7uAIDOggKBAoCEAYQBwoTCAAQARgDsAJ8uAIDogEECAIQCAoWCAAQARgDsAJ8uAIDIggKBAoCEAUQCAoWCAAQARgDsAJ8uAIDIggKBAoCEAcQCAoWCAAQARgDsAJ8uAIDMggKBAoCEAgQAyIqChAIABABGAOwAny4AgN6AggDChYIABABGAOwAny4AgMyCAoECgIQAxACIhMKEQgAEAEYA7ACfLgCA5ICAggCKgJnMCoEdGVzdCoBcA=="
+		}
+	]
+}

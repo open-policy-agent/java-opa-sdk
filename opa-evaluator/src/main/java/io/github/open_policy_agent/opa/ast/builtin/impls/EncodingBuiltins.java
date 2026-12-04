@@ -117,5 +117,5 @@ public class EncodingBuiltins {
     RegoString x = getArg(args, 0, RegoString.class);
     String encoded = URL_ENCODER_NO_PADDING.encodeToString(x.getValue().getBytes());
     return new RegoString(encoded);
-    }
+  }
 }

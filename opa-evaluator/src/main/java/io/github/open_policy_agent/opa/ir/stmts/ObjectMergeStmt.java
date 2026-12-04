@@ -8,25 +8,25 @@ package io.github.open_policy_agent.opa.ir.stmts;
  */
 public class ObjectMergeStmt extends BaseStmt {
 
-    private int a;
+  private int a;
 
-    private int b;
+  private int b;
 
-    private int target;
+  private int target;
 
-    public ObjectMergeStmt() {
-    }
+  public ObjectMergeStmt() {
+  }
 
-    public ObjectMergeStmt(int a, int b, int target) {
-        this.a = a;
-        this.b = b;
-        this.target = target;
-    }
+  public ObjectMergeStmt(int a, int b, int target) {
+    this.a = a;
+    this.b = b;
+    this.target = target;
+  }
 
   @Override
   public StmtType getType() {
     return StmtType.OBJECT_MERGE;
-    }
+  }
 
   @Override
   public int maxLocal() {
@@ -40,85 +40,85 @@ public class ObjectMergeStmt extends BaseStmt {
     return max;
   }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
-
-        ObjectMergeStmt that = (ObjectMergeStmt) o;
-
-        if (a != that.a) {
-            return false;
-        }
-        if (b != that.b) {
-            return false;
-        }
-        if (target != that.target) {
-            return false;
-        }
-        if (getFile() != that.getFile()) {
-            return false;
-        }
-        if (getCol() != that.getCol()) {
-            return false;
-        }
-        return getRow() == that.getRow();
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
     }
 
-    @Override
-    public int hashCode() {
-        int result = a;
-        result = 31 * result + b;
-        result = 31 * result + target;
-        result = 31 * result + getFile();
-        result = 31 * result + getCol();
-        result = 31 * result + getRow();
-        return result;
-    }
+    ObjectMergeStmt that = (ObjectMergeStmt) o;
 
-    public int getA() {
-        return a;
+    if (a != that.a) {
+      return false;
     }
+    if (b != that.b) {
+      return false;
+    }
+    if (target != that.target) {
+      return false;
+    }
+    if (getFile() != that.getFile()) {
+      return false;
+    }
+    if (getCol() != that.getCol()) {
+      return false;
+    }
+    return getRow() == that.getRow();
+  }
 
-    public void setA(int a) {
-        this.a = a;
-    }
+  @Override
+  public int hashCode() {
+    int result = a;
+    result = 31 * result + b;
+    result = 31 * result + target;
+    result = 31 * result + getFile();
+    result = 31 * result + getCol();
+    result = 31 * result + getRow();
+    return result;
+  }
 
-    public int getB() {
-        return b;
-    }
+  public int getA() {
+    return a;
+  }
 
-    public void setB(int b) {
-        this.b = b;
-    }
+  public void setA(int a) {
+    this.a = a;
+  }
 
-    public int getTarget() {
-        return target;
-    }
+  public int getB() {
+    return b;
+  }
 
-    public void setTarget(int target) {
-        this.target = target;
-    }
+  public void setB(int b) {
+    this.b = b;
+  }
 
-    @Override
-    public String toString() {
-        return "ObjectMergeStmt{"
-                + "a="
-                + a
-                + ", b="
-                + b
-                + ", target="
-                + target
-                + ", file="
-                + getFile()
-                + ", col="
-                + getCol()
-                + ", row="
-                + getRow()
-                + '}';
-    }
+  public int getTarget() {
+    return target;
+  }
+
+  public void setTarget(int target) {
+    this.target = target;
+  }
+
+  @Override
+  public String toString() {
+    return "ObjectMergeStmt{"
+            + "a="
+            + a
+            + ", b="
+            + b
+            + ", target="
+            + target
+            + ", file="
+            + getFile()
+            + ", col="
+            + getCol()
+            + ", row="
+            + getRow()
+            + '}';
+  }
 }

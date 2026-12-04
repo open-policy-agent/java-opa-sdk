@@ -9,49 +9,49 @@ import io.github.open_policy_agent.opa.ir.Operand;
  */
 public class ObjectInsertOnceStmt extends BaseStmt {
 
-    private Operand key;
+  private Operand key;
 
-    private Operand value;
+  private Operand value;
 
-    private int object;
+  private int object;
 
-    public ObjectInsertOnceStmt() {
-    }
+  public ObjectInsertOnceStmt() {
+  }
 
-    public ObjectInsertOnceStmt(Operand key, Operand value, int object) {
-        this.key = key;
-        this.value = value;
-        this.object = object;
-    }
+  public ObjectInsertOnceStmt(Operand key, Operand value, int object) {
+    this.key = key;
+    this.value = value;
+    this.object = object;
+  }
 
-    public Operand getKey() {
-        return key;
-    }
+  public Operand getKey() {
+    return key;
+  }
 
-    public void setKey(Operand key) {
-        this.key = key;
-    }
+  public void setKey(Operand key) {
+    this.key = key;
+  }
 
-    public Operand getValue() {
-        return value;
-    }
+  public Operand getValue() {
+    return value;
+  }
 
-    public void setValue(Operand value) {
-        this.value = value;
-    }
+  public void setValue(Operand value) {
+    this.value = value;
+  }
 
-    public int getObject() {
-        return object;
-    }
+  public int getObject() {
+    return object;
+  }
 
-    public void setObject(int object) {
-        this.object = object;
-    }
+  public void setObject(int object) {
+    this.object = object;
+  }
 
   @Override
   public StmtType getType() {
     return StmtType.OBJECT_INSERT_ONCE;
-    }
+  }
 
   @Override
   public int maxLocal() {
@@ -67,61 +67,61 @@ public class ObjectInsertOnceStmt extends BaseStmt {
     return max;
   }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
-
-        ObjectInsertOnceStmt that = (ObjectInsertOnceStmt) o;
-
-        if (object != that.object) {
-            return false;
-        }
-        if (getFile() != that.getFile()) {
-            return false;
-        }
-        if (getCol() != that.getCol()) {
-            return false;
-        }
-        if (getRow() != that.getRow()) {
-            return false;
-        }
-        if (!Objects.equals(key, that.key)) {
-            return false;
-        }
-        return Objects.equals(value, that.value);
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (o == null || getClass() != o.getClass()) {
+      return false;
     }
 
-    @Override
-    public int hashCode() {
-        int result = key != null ? key.hashCode() : 0;
-        result = 31 * result + (value != null ? value.hashCode() : 0);
-        result = 31 * result + object;
-        result = 31 * result + getFile();
-        result = 31 * result + getCol();
-        result = 31 * result + getRow();
-        return result;
-    }
+    ObjectInsertOnceStmt that = (ObjectInsertOnceStmt) o;
 
-    @Override
-    public String toString() {
-        return "ObjectInsertOnceStmt{"
-                + "key="
-                + key
-                + ", value="
-                + value
-                + ", object="
-                + object
-                + ", file="
-                + getFile()
-                + ", col="
-                + getCol()
-                + ", row="
-                + getRow()
-                + '}';
+    if (object != that.object) {
+      return false;
     }
+    if (getFile() != that.getFile()) {
+      return false;
+    }
+    if (getCol() != that.getCol()) {
+      return false;
+    }
+    if (getRow() != that.getRow()) {
+      return false;
+    }
+    if (!Objects.equals(key, that.key)) {
+      return false;
+    }
+    return Objects.equals(value, that.value);
+  }
+
+  @Override
+  public int hashCode() {
+    int result = key != null ? key.hashCode() : 0;
+    result = 31 * result + (value != null ? value.hashCode() : 0);
+    result = 31 * result + object;
+    result = 31 * result + getFile();
+    result = 31 * result + getCol();
+    result = 31 * result + getRow();
+    return result;
+  }
+
+  @Override
+  public String toString() {
+    return "ObjectInsertOnceStmt{"
+            + "key="
+            + key
+            + ", value="
+            + value
+            + ", object="
+            + object
+            + ", file="
+            + getFile()
+            + ", col="
+            + getCol()
+            + ", row="
+            + getRow()
+            + '}';
+  }
 }

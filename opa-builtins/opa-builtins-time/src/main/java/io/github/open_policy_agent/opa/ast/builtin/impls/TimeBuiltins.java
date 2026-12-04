@@ -70,7 +70,7 @@ public class TimeBuiltins implements BuiltinProvider {
         "time.diff", instance::diff,
         "time.parse_duration_ns", instance::parseDurationNs,
         "time.format", instance::format);
-    }
+  }
 
   @OpaBuiltin(
       name = "time.format",
@@ -92,26 +92,26 @@ public class TimeBuiltins implements BuiltinProvider {
               description =
                   "the formatted timestamp represented for the nanoseconds since the epoch in the supplied timezone (or UTC)"))
   public RegoValue format(EvaluationContext ctx, RegoValue[] args) {
-        ZonedDateTime x;
-        String format = "yyyy-MM-dd'T'HH:mm:ss.SSSSSSSSSXXX";
-        if (args[0] instanceof RegoArray && args[0].length() == 3) {
-            List<RegoValue> rArgs = ((RegoArray) args[0]).getValue();
-            RegoArray ns = new RegoArray(rArgs.subList(0, 3));
-            x = getZonedDateTime(ns);
-            String goFormat = ((RegoString)rArgs.get(2)).getValue();
+    ZonedDateTime x;
+    String format = "yyyy-MM-dd'T'HH:mm:ss.SSSSSSSSSXXX";
+    if (args[0] instanceof RegoArray && args[0].length() == 3) {
+      List<RegoValue> rArgs = ((RegoArray) args[0]).getValue();
+      RegoArray ns = new RegoArray(rArgs.subList(0, 3));
+      x = getZonedDateTime(ns);
+      String goFormat = ((RegoString)rArgs.get(2)).getValue();
       format =
           GoTimeLayoutConverter.convert(goFormat)[
               0]; // Taking the first one as formatting will be able to use the pattern
-        } else {
-            x = getZonedDateTime(args[0]);
-        }
-
-        // Go's layouts use fixed English month/day/AM-PM names regardless of the
-        // JVM's default locale, so pin the formatter locale rather than inheriting it.
-        String formatted = DateTimeFormatter.ofPattern(format, Locale.ENGLISH).format(x);
-
-        return new RegoString(formatted);
+    } else {
+      x = getZonedDateTime(args[0]);
     }
+
+    // Go's layouts use fixed English month/day/AM-PM names regardless of the
+    // JVM's default locale, so pin the formatter locale rather than inheriting it.
+    String formatted = DateTimeFormatter.ofPattern(format, Locale.ENGLISH).format(x);
+
+    return new RegoString(formatted);
+  }
 
   @OpaBuiltin(
       name = "time.parse_duration_ns",
@@ -126,9 +126,9 @@ public class TimeBuiltins implements BuiltinProvider {
       result =
           @OpaType(type = "number", name = "ns", description = "the `duration` in nanoseconds"))
   public RegoValue parseDurationNs(EvaluationContext ctx, RegoValue[] args) {
-        String duration = getArg(args, 0, RegoString.class).getValue();
-        return new RegoBigInt(GoDuration.parseNanos(duration));
-    }
+    String duration = getArg(args, 0, RegoString.class).getValue();
+    return new RegoBigInt(GoDuration.parseNanos(duration));
+  }
 
   @OpaBuiltin(
       name = "time.diff",
@@ -217,13 +217,13 @@ public class TimeBuiltins implements BuiltinProvider {
               description =
                   "the `hour`, `minute` (0-59), and `second` (0-59) representing the time of day for the nanoseconds since epoch in the supplied timezone (or UTC)"))
   public RegoValue clock(EvaluationContext ctx, RegoValue[] args) {
-        ZonedDateTime x = getZonedDateTime(args[0]);
+    ZonedDateTime x = getZonedDateTime(args[0]);
 
     RegoInt32 hour = RegoInt32.of(x.getHour());
     RegoInt32 minute = RegoInt32.of(x.getMinute());
     RegoInt32 second = RegoInt32.of(x.getSecond());
-        return new RegoArray(Arrays.asList(hour, minute, second));
-    }
+    return new RegoArray(Arrays.asList(hour, minute, second));
+  }
 
   @OpaBuiltin(
       name = "time.date",
@@ -241,13 +241,13 @@ public class TimeBuiltins implements BuiltinProvider {
               name = "date",
               description = "an array of `year`, `month` (1-12), and `day` (1-31)"))
   public RegoValue date(EvaluationContext ctx, RegoValue[] args) {
-        ZonedDateTime x = getZonedDateTime(args[0]);
+    ZonedDateTime x = getZonedDateTime(args[0]);
 
     RegoInt32 year = RegoInt32.of(x.getYear());
     RegoInt32 month = RegoInt32.of(x.getMonthValue());
     RegoInt32 day = RegoInt32.of(x.getDayOfMonth());
-        return new RegoArray(Arrays.asList(year, month, day));
-    }
+    return new RegoArray(Arrays.asList(year, month, day));
+  }
 
   @OpaBuiltin(
       name = "time.weekday",
@@ -267,11 +267,11 @@ public class TimeBuiltins implements BuiltinProvider {
               description =
                   "the weekday represented by `ns` nanoseconds since the epoch in the supplied timezone (or UTC)"))
   public RegoValue weekday(EvaluationContext ctx, RegoValue[] args) {
-        ZonedDateTime zoned = getZonedDateTime(args[0]);
+    ZonedDateTime zoned = getZonedDateTime(args[0]);
 
-        DayOfWeek dayOfWeek = zoned.getDayOfWeek();
-        return new RegoString(dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH));
-    }
+    DayOfWeek dayOfWeek = zoned.getDayOfWeek();
+    return new RegoString(dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH));
+  }
 
   @OpaBuiltin(
       name = "time.add_date",
@@ -294,33 +294,33 @@ public class TimeBuiltins implements BuiltinProvider {
               description =
                   "nanoseconds since the epoch representing the input time, with years, months and days added"))
   public RegoValue addDate(EvaluationContext ctx, RegoValue[] args) {
-        try {
-            long ns = int64Operand(args, 0);
-            int years = Math.toIntExact(int64Operand(args, 1));
-            int months = Math.toIntExact(int64Operand(args, 2));
-            int days = Math.toIntExact(int64Operand(args, 3));
+    try {
+      long ns = int64Operand(args, 0);
+      int years = Math.toIntExact(int64Operand(args, 1));
+      int months = Math.toIntExact(int64Operand(args, 2));
+      int days = Math.toIntExact(int64Operand(args, 3));
 
-            long seconds = ns / 1_000_000_000;
-            long nanos = ns % 1_000_000_000;
-            Instant originalInstant = Instant.ofEpochSecond(seconds, nanos);
-            final ZonedDateTime original = originalInstant.atZone(ZoneOffset.UTC);
-            // Go adds to the date fields and then normalizes, so Jan 31 + 1 month is Mar 3, not Feb 28.
-            final LocalDate date =
-                    LocalDate.of(original.getYear(), 1, 1)
-                            .plusYears(years)
-                            .plusMonths(original.getMonthValue() - 1L + months)
-                            .plusDays(original.getDayOfMonth() - 1L + days);
-            final ZonedDateTime newDateTime = date.atTime(original.toLocalTime()).atZone(ZoneOffset.UTC);
+      long seconds = ns / 1_000_000_000;
+      long nanos = ns % 1_000_000_000;
+      Instant originalInstant = Instant.ofEpochSecond(seconds, nanos);
+      final ZonedDateTime original = originalInstant.atZone(ZoneOffset.UTC);
+      // Go adds to the date fields and then normalizes, so Jan 31 + 1 month is Mar 3, not Feb 28.
+      final LocalDate date =
+              LocalDate.of(original.getYear(), 1, 1)
+                      .plusYears(years)
+                      .plusMonths(original.getMonthValue() - 1L + months)
+                      .plusDays(original.getDayOfMonth() - 1L + days);
+      final ZonedDateTime newDateTime = date.atTime(original.toLocalTime()).atZone(ZoneOffset.UTC);
 
-            BigInteger newEpochNano = BigInteger.valueOf(newDateTime.toInstant().getEpochSecond())
-                    .multiply(BigInteger.valueOf(1_000_000_000L))
-                    .add(BigInteger.valueOf(newDateTime.toInstant().getNano()));
+      BigInteger newEpochNano = BigInteger.valueOf(newDateTime.toInstant().getEpochSecond())
+              .multiply(BigInteger.valueOf(1_000_000_000L))
+              .add(BigInteger.valueOf(newDateTime.toInstant().getNano()));
 
-            return bigIntToRegoNs(newEpochNano);
-        } catch (ArithmeticException | DateTimeException ignore) {
-            throw new BuiltinError("time outside of valid range");
-        }
+      return bigIntToRegoNs(newEpochNano);
+    } catch (ArithmeticException | DateTimeException ignore) {
+      throw new BuiltinError("time outside of valid range");
     }
+  }
 
   // OPA reads every operand as an int64: a timestamp that is not one is a builtin error, a
   // count that is not one is a type error.
@@ -360,9 +360,9 @@ public class TimeBuiltins implements BuiltinProvider {
               name = "ns",
               description = "`value` in nanoseconds since epoch"))
   public RegoValue parseRFC3339Ns(EvaluationContext ctx, RegoValue[] args) {
-        String value = getArg(args, 0, RegoString.class).getValue();
-        return parseNsFormat("RFC3339Nano", value);
-    }
+    String value = getArg(args, 0, RegoString.class).getValue();
+    return parseNsFormat("RFC3339Nano", value);
+  }
 
   @OpaBuiltin(
       name = "time.parse_ns",
@@ -386,172 +386,172 @@ public class TimeBuiltins implements BuiltinProvider {
               description = "`value` in nanoseconds since epoch"))
   public RegoValue parseNs(EvaluationContext ctx, RegoValue[] args) {
 
-        String goLayout = getArg(args, 0, RegoString.class).getValue();
-        String value = getArg(args, 1, RegoString.class).getValue();
+    String goLayout = getArg(args, 0, RegoString.class).getValue();
+    String value = getArg(args, 1, RegoString.class).getValue();
 
-        return parseNsFormat(goLayout, value);
+    return parseNsFormat(goLayout, value);
+  }
+
+  private static final int MAX_CACHED_LAYOUTS = 256;
+  private static final Map<String, ParseLayout> PARSE_LAYOUTS = new ConcurrentHashMap<>();
+
+  /** The patterns a Go layout converts to, with their formatters built when first needed. */
+  private static final class ParseLayout {
+    private final String[] patterns;
+    private final DateTimeFormatter[] formatters;
+
+    ParseLayout(String goLayout) {
+      final boolean fixedFraction = FIXED_FRACTION.matcher(goLayout).find();
+      final String[] base = GoTimeLayoutConverter.convert(goLayout);
+      this.patterns = new String[base.length];
+      for (int i = 0; i < base.length; i++) {
+        patterns[i] = fixedFraction ? base[i] : FRACTION.matcher(base[i]).replaceAll(ANY_FRACTION);
+      }
+      this.formatters = new DateTimeFormatter[base.length];
     }
 
-    private static final int MAX_CACHED_LAYOUTS = 256;
-    private static final Map<String, ParseLayout> PARSE_LAYOUTS = new ConcurrentHashMap<>();
-
-    /** The patterns a Go layout converts to, with their formatters built when first needed. */
-    private static final class ParseLayout {
-        private final String[] patterns;
-        private final DateTimeFormatter[] formatters;
-
-        ParseLayout(String goLayout) {
-            final boolean fixedFraction = FIXED_FRACTION.matcher(goLayout).find();
-            final String[] base = GoTimeLayoutConverter.convert(goLayout);
-            this.patterns = new String[base.length];
-            for (int i = 0; i < base.length; i++) {
-                patterns[i] = fixedFraction ? base[i] : FRACTION.matcher(base[i]).replaceAll(ANY_FRACTION);
-            }
-            this.formatters = new DateTimeFormatter[base.length];
-        }
-
-        int size() {
-            return patterns.length;
-        }
-
-        DateTimeFormatter formatter(int index) {
-            DateTimeFormatter formatter = formatters[index];
-            if (formatter == null) {
-                // Go's layouts use fixed English month/day/AM-PM names regardless of the
-                // JVM's default locale, so pin the formatter locale rather than inheriting it.
-                formatter = DateTimeFormatter.ofPattern(patterns[index], Locale.ENGLISH);
-                formatters[index] = formatter;
-            }
-            return formatter;
-        }
+    int size() {
+      return patterns.length;
     }
 
-    private static ParseLayout parseLayout(String goLayout) {
-        ParseLayout layout = PARSE_LAYOUTS.get(goLayout);
-        if (layout == null) {
-            layout = new ParseLayout(goLayout);
-            if (PARSE_LAYOUTS.size() < MAX_CACHED_LAYOUTS) {
-                PARSE_LAYOUTS.putIfAbsent(goLayout, layout);
-            }
-        }
-        return layout;
+    DateTimeFormatter formatter(int index) {
+      DateTimeFormatter formatter = formatters[index];
+      if (formatter == null) {
+        // Go's layouts use fixed English month/day/AM-PM names regardless of the
+        // JVM's default locale, so pin the formatter locale rather than inheriting it.
+        formatter = DateTimeFormatter.ofPattern(patterns[index], Locale.ENGLISH);
+        formatters[index] = formatter;
+      }
+      return formatter;
     }
+  }
 
-    private RegoBigInt parseNsFormat(String goLayout, String value) {
-        if ("RFC3339Nano".equals(goLayout) || "RFC3339".equals(goLayout)) {
-            final Long epochNanos = Rfc3339.epochNanos(value);
-            if (epochNanos != null) {
-                return new RegoBigInt(epochNanos);
-            }
-        }
-        return parseNsWithFormatter(goLayout, value);
+  private static ParseLayout parseLayout(String goLayout) {
+    ParseLayout layout = PARSE_LAYOUTS.get(goLayout);
+    if (layout == null) {
+      layout = new ParseLayout(goLayout);
+      if (PARSE_LAYOUTS.size() < MAX_CACHED_LAYOUTS) {
+        PARSE_LAYOUTS.putIfAbsent(goLayout, layout);
+      }
     }
+    return layout;
+  }
 
-    /** Parses with the layout's formatters; the reference any faster path has to agree with. */
-    RegoBigInt parseNsWithFormatter(String goLayout, String value) {
-        final ParseLayout layout = parseLayout(goLayout);
-        TemporalAccessor parsed = null;
-        for (int i = 0; i < layout.size(); i++) {
-            try {
-                parsed = layout.formatter(i).parse(value);
-                break;
-            } catch (DateTimeParseException ignored) {
-            }
-        }
-        if (parsed == null) {
+  private RegoBigInt parseNsFormat(String goLayout, String value) {
+    if ("RFC3339Nano".equals(goLayout) || "RFC3339".equals(goLayout)) {
+      final Long epochNanos = Rfc3339.epochNanos(value);
+      if (epochNanos != null) {
+        return new RegoBigInt(epochNanos);
+      }
+    }
+    return parseNsWithFormatter(goLayout, value);
+  }
+
+  /** Parses with the layout's formatters; the reference any faster path has to agree with. */
+  RegoBigInt parseNsWithFormatter(String goLayout, String value) {
+    final ParseLayout layout = parseLayout(goLayout);
+    TemporalAccessor parsed = null;
+    for (int i = 0; i < layout.size(); i++) {
+      try {
+        parsed = layout.formatter(i).parse(value);
+        break;
+      } catch (DateTimeParseException ignored) {
+      }
+    }
+    if (parsed == null) {
       throw new BuiltinError("invalid time format: " + goLayout);
-        }
-        if (parsed.isSupported(ChronoField.INSTANT_SECONDS)) {
-            Instant instant = Instant.from(parsed);
+    }
+    if (parsed.isSupported(ChronoField.INSTANT_SECONDS)) {
+      Instant instant = Instant.from(parsed);
 
-            long epochSeconds = instant.getEpochSecond();
-            int nanoOfSecond = instant.getNano();
+      long epochSeconds = instant.getEpochSecond();
+      int nanoOfSecond = instant.getNano();
 
-            BigInteger epochNanoseconds = BigInteger.valueOf(epochSeconds)
-                    .multiply(BigInteger.valueOf(1_000_000_000L))
-                    .add(BigInteger.valueOf(nanoOfSecond));
+      BigInteger epochNanoseconds = BigInteger.valueOf(epochSeconds)
+              .multiply(BigInteger.valueOf(1_000_000_000L))
+              .add(BigInteger.valueOf(nanoOfSecond));
 
-            return bigIntToRegoNs(epochNanoseconds);
-        } else {
-            // Handle granularities that don't support seconds (e.g., date-only formats)
-            LocalDateTime localDateTime;
+      return bigIntToRegoNs(epochNanoseconds);
+    } else {
+      // Handle granularities that don't support seconds (e.g., date-only formats)
+      LocalDateTime localDateTime;
 
-            if (parsed.isSupported(ChronoField.HOUR_OF_DAY)) {
-                // Has time components but not instant seconds
-                LocalTime time = LocalTime.from(parsed);
-                LocalDate date = LocalDate.from(parsed);
-                localDateTime = LocalDateTime.of(date, time);
-            } else if (parsed.isSupported(ChronoField.DAY_OF_MONTH)) {
-                // Date-only format
-                LocalDate date = LocalDate.from(parsed);
-                localDateTime = date.atStartOfDay();
-            } else if (parsed.isSupported(ChronoField.YEAR)) {
-                // Year-only or partial date formats
-                int year = parsed.get(ChronoField.YEAR);
-                int month = parsed.isSupported(ChronoField.MONTH_OF_YEAR) ? parsed.get(ChronoField.MONTH_OF_YEAR) : 1;
-                int day = parsed.isSupported(ChronoField.DAY_OF_MONTH) ? parsed.get(ChronoField.DAY_OF_MONTH) : 1;
-                localDateTime = LocalDateTime.of(year, month, day, 0, 0, 0);
-            } else {
+      if (parsed.isSupported(ChronoField.HOUR_OF_DAY)) {
+        // Has time components but not instant seconds
+        LocalTime time = LocalTime.from(parsed);
+        LocalDate date = LocalDate.from(parsed);
+        localDateTime = LocalDateTime.of(date, time);
+      } else if (parsed.isSupported(ChronoField.DAY_OF_MONTH)) {
+        // Date-only format
+        LocalDate date = LocalDate.from(parsed);
+        localDateTime = date.atStartOfDay();
+      } else if (parsed.isSupported(ChronoField.YEAR)) {
+        // Year-only or partial date formats
+        int year = parsed.get(ChronoField.YEAR);
+        int month = parsed.isSupported(ChronoField.MONTH_OF_YEAR) ? parsed.get(ChronoField.MONTH_OF_YEAR) : 1;
+        int day = parsed.isSupported(ChronoField.DAY_OF_MONTH) ? parsed.get(ChronoField.DAY_OF_MONTH) : 1;
+        localDateTime = LocalDateTime.of(year, month, day, 0, 0, 0);
+      } else {
         throw new BuiltinError("invalid time format: " + goLayout);
-            }
+      }
 
-            // Convert to instant using UTC timezone
-            Instant instant = localDateTime.atZone(ZoneOffset.UTC).toInstant();
-            long epochSeconds = instant.getEpochSecond();
-            int nanoOfSecond = instant.getNano();
+      // Convert to instant using UTC timezone
+      Instant instant = localDateTime.atZone(ZoneOffset.UTC).toInstant();
+      long epochSeconds = instant.getEpochSecond();
+      int nanoOfSecond = instant.getNano();
 
-            BigInteger epochNanoseconds = BigInteger.valueOf(epochSeconds)
-                    .multiply(BigInteger.valueOf(1_000_000_000L))
-                    .add(BigInteger.valueOf(nanoOfSecond));
+      BigInteger epochNanoseconds = BigInteger.valueOf(epochSeconds)
+              .multiply(BigInteger.valueOf(1_000_000_000L))
+              .add(BigInteger.valueOf(nanoOfSecond));
 
-            return bigIntToRegoNs(epochNanoseconds);
-        }
+      return bigIntToRegoNs(epochNanoseconds);
     }
+  }
 
-    private static final BigInteger LONG_MIN = BigInteger.valueOf(Long.MIN_VALUE);
-    private static final BigInteger LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE);
+  private static final BigInteger LONG_MIN = BigInteger.valueOf(Long.MIN_VALUE);
+  private static final BigInteger LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE);
 
-    private RegoBigInt bigIntToRegoNs(BigInteger epochNanoseconds) {
-        if (epochNanoseconds.compareTo(LONG_MIN) < 0 || epochNanoseconds.compareTo(LONG_MAX) > 0) {
-            throw new BuiltinError("time outside of valid range");
-        }
-        return new RegoBigInt(epochNanoseconds.longValue());
+  private RegoBigInt bigIntToRegoNs(BigInteger epochNanoseconds) {
+    if (epochNanoseconds.compareTo(LONG_MIN) < 0 || epochNanoseconds.compareTo(LONG_MAX) > 0) {
+      throw new BuiltinError("time outside of valid range");
     }
+    return new RegoBigInt(epochNanoseconds.longValue());
+  }
 
-    private ZonedDateTime zonedDateTimeFromNano(long nanoseconds, String timezone) {
-        long epochSeconds = nanoseconds / 1_000_000_000L;
-        int nanoAdjustment = (int) (nanoseconds % 1_000_000_000L);
-        Instant instant = Instant.ofEpochSecond(epochSeconds, nanoAdjustment);
+  private ZonedDateTime zonedDateTimeFromNano(long nanoseconds, String timezone) {
+    long epochSeconds = nanoseconds / 1_000_000_000L;
+    int nanoAdjustment = (int) (nanoseconds % 1_000_000_000L);
+    Instant instant = Instant.ofEpochSecond(epochSeconds, nanoAdjustment);
 
     ZoneId zoneId = ZoneId.of(timezone);
-        return instant.atZone(zoneId);
-    }
+    return instant.atZone(zoneId);
+  }
 
-    // Nanosecond values may be any integer representation: small literals are RegoInt32,
-    // computed ones and large literals are RegoBigInt.
-    private long nanosOf(RegoValue value) {
-        if (value instanceof RegoNumber && !((RegoNumber) value).isDecimal()) {
-            return ((RegoNumber) value).getBigIntValue().longValueExact();
-        }
-        throw new BuiltinError("invalid argument type: " + value.getTypeName());
+  // Nanosecond values may be any integer representation: small literals are RegoInt32,
+  // computed ones and large literals are RegoBigInt.
+  private long nanosOf(RegoValue value) {
+    if (value instanceof RegoNumber && !((RegoNumber) value).isDecimal()) {
+      return ((RegoNumber) value).getBigIntValue().longValueExact();
     }
+    throw new BuiltinError("invalid argument type: " + value.getTypeName());
+  }
 
-    private ZonedDateTime getZonedDateTime(RegoValue arg) {
-        ZonedDateTime ns;
-        try {
-            if (arg instanceof RegoArray) {
-                String timezone = ((RegoString) ((RegoArray) arg).getValue().get(1)).getValue();
-                ns = zonedDateTimeFromNano(
-                        nanosOf(((RegoArray) arg).getValue().get(0)),
-                        timezone.isEmpty() ? "UTC" : timezone
-                );
-            } else {
-                ns = zonedDateTimeFromNano(nanosOf(arg), "UTC");
-            }
-        }catch (ArithmeticException ignore) {
-            throw new BuiltinError("timestamp too big");
-        }
-        return ns;
+  private ZonedDateTime getZonedDateTime(RegoValue arg) {
+    ZonedDateTime ns;
+    try {
+      if (arg instanceof RegoArray) {
+        String timezone = ((RegoString) ((RegoArray) arg).getValue().get(1)).getValue();
+        ns = zonedDateTimeFromNano(
+                nanosOf(((RegoArray) arg).getValue().get(0)),
+                timezone.isEmpty() ? "UTC" : timezone
+        );
+      } else {
+        ns = zonedDateTimeFromNano(nanosOf(arg), "UTC");
+      }
+    }catch (ArithmeticException ignore) {
+      throw new BuiltinError("timestamp too big");
     }
+    return ns;
+  }
 
 }

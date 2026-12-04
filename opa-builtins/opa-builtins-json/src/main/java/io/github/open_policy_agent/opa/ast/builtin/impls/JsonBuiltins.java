@@ -170,8 +170,8 @@ public class JsonBuiltins implements BuiltinProvider {
           description = "Serializes the input term to JSON with options.",
           categories = {"encoding"},
           args = {
-                  @OpaType(name = "x", description = "the term to serialize"),
-                  @OpaType(name = "opts", description = "encoding options")
+            @OpaType(name = "x", description = "the term to serialize"),
+            @OpaType(name = "opts", description = "encoding options")
           },
           result = @OpaType(name = "y", description = "the JSON string representation of `x`"))
   public RegoString marshal_with_options(EvaluationContext ctx, RegoValue[] args) {
@@ -308,8 +308,8 @@ public class JsonBuiltins implements BuiltinProvider {
           description = "Filters object keys by the given list of JSON Pointers.",
           categories = {"encoding"},
           args = {
-                  @OpaType(name = "object", description = "object to filter"),
-                  @OpaType(name = "paths", description = "JSON string paths")
+            @OpaType(name = "object", description = "object to filter"),
+            @OpaType(name = "paths", description = "JSON string paths")
           },
           result =
           @OpaType(
@@ -343,8 +343,8 @@ public class JsonBuiltins implements BuiltinProvider {
           description = "Removes object keys by the given list of JSON Pointers.",
           categories = {"encoding"},
           args = {
-                  @OpaType(name = "object", description = "object to remove paths from"),
-                  @OpaType(name = "paths", description = "JSON string paths")
+            @OpaType(name = "object", description = "object to remove paths from"),
+            @OpaType(name = "paths", description = "JSON string paths")
           },
           result =
           @OpaType(
@@ -588,8 +588,8 @@ public class JsonBuiltins implements BuiltinProvider {
           description = "Patches object according to RFC 6902 JSON Patch standard.",
           categories = {"encoding"},
           args = {
-                  @OpaType(name = "object", description = "object to apply patches to"),
-                  @OpaType(name = "patches", description = "array of JSON patch objects")
+            @OpaType(name = "object", description = "object to apply patches to"),
+            @OpaType(name = "patches", description = "array of JSON patch objects")
           },
           result = @OpaType(name = "output", description = "patched object"))
   public RegoValue patch(EvaluationContext ctx, RegoValue[] args) {
@@ -1081,8 +1081,8 @@ public class JsonBuiltins implements BuiltinProvider {
           description = "Verifies the input matches the provided JSON schema.",
           categories = {"encoding"},
           args = {
-                  @OpaType(name = "document", description = "document to verify by schema"),
-                  @OpaType(name = "schema", description = "schema to verify document by")
+            @OpaType(name = "document", description = "document to verify by schema"),
+            @OpaType(name = "schema", description = "schema to verify document by")
           },
           result =
           @OpaType(
@@ -1459,9 +1459,9 @@ public class JsonBuiltins implements BuiltinProvider {
       Map<JsonNode, Map<Integer, Integer>> arrayIndexMaps = new HashMap<>();
 
       for (String path : paths) {
-          if (path.isEmpty()) {
-              continue;
-          }
+        if (path.isEmpty()) {
+          continue;
+        }
 
         String[] parts = path.split("/");
         List<String> nonEmptyParts = new ArrayList<>();
@@ -1471,18 +1471,18 @@ public class JsonBuiltins implements BuiltinProvider {
           }
         }
 
-          if (nonEmptyParts.isEmpty()) {
-              continue;
-          }
+        if (nonEmptyParts.isEmpty()) {
+          continue;
+        }
 
         // Navigate to the value in the source, tracking structure types
         JsonNode current = node;
         List<Boolean> isArrayAtLevel = new ArrayList<>();
 
         for (String part : nonEmptyParts) {
-            if (current == null) {
-                break;
-            }
+          if (current == null) {
+            break;
+          }
 
           if (current.isArray()) {
             isArrayAtLevel.add(true);
@@ -1504,9 +1504,9 @@ public class JsonBuiltins implements BuiltinProvider {
           }
         }
 
-          if (current == null) {
-              continue;
-          }
+        if (current == null) {
+          continue;
+        }
 
         // Build the path in the result using the tracked structure types
         JsonNode resultNode = result;
@@ -1623,9 +1623,9 @@ public class JsonBuiltins implements BuiltinProvider {
 
       for (int i = 0; i < parts.length; i++) {
         String part = parts[i];
-          if (part.isEmpty()) {
-              continue;
-          }
+        if (part.isEmpty()) {
+          continue;
+        }
 
         if (i == parts.length - 1) {
           lastPart = part;
