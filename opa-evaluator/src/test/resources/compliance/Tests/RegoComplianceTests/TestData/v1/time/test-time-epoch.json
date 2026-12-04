@@ -1,0 +1,3520 @@
+{
+	"cases": [
+		{
+			"note": "time/date: the epoch",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := time.date(0)\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						1970,
+						1,
+						1
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "0"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "time.date",
+							"decl": {
+								"args": [
+									{
+										"description": "a number representing the nanoseconds since the epoch (UTC); or a two-element array of the nanoseconds, and a timezone string",
+										"name": "x",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "an array of `year`, `month` (1-12), and `day` (1-31)",
+									"name": "date",
+									"static": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										}
+									],
+									"type": "array"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 18,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 18,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 4
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "time.date",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													}
+												],
+												"result": 5,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 18,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 5
+												},
+												"target": 6,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 18,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 18,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 18,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 18,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 18,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						1970,
+						1,
+						1
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CjMKAwoBeAoDCgEwEgsKCXRpbWUuZGF0ZRoPCg1tb2R1bGUtMC5yZWdvGgkKBzxxdWVyeT4SlwEKlAEKBGV2YWwSiwEKLAgBEAEYAbACELgCAVoeCg5nMC5kYXRhLnRlc3QucBIECgIQABIECgIQARgCChYIARABGAGwAhC4AgE6CAoECgIQAhADChEIARABGAGwAhC4AgHCAQIIBAodCAEQARgBsAIQuAIB8gEOCgQKAhgAEgQKAhADGAQKEQgBEAEYAbACELgCAYoCAggEGuQBCuEBCg5nMC5kYXRhLnRlc3QucBICAAEYAiJ7ChEIABABGAOwAhK4AgOCAgIIAwoTCAAQBhgDsAISuAIDugEECAEQBAohCAAQBhgDsAISuAIDWhMKCXRpbWUuZGF0ZRIECgIQBBgFChYIABAGGAOwAhK4AgM6CAoECgIQBRAGChYIABABGAOwAhK4AgMyCAoECgIQBhADIioKEAgAEAEYA7ACErgCA3oCCAMKFggAEAEYA7ACErgCAzIICgQKAhADEAIiEwoRCAAQARgDsAISuAIDkgICCAIqAmcwKgR0ZXN0KgFw"
+		},
+		{
+			"note": "time/date: one second after the epoch",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := time.date(1000000000)\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						1970,
+						1,
+						1
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "1000000000"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "time.date",
+							"decl": {
+								"args": [
+									{
+										"description": "a number representing the nanoseconds since the epoch (UTC); or a two-element array of the nanoseconds, and a timezone string",
+										"name": "x",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "an array of `year`, `month` (1-12), and `day` (1-31)",
+									"name": "date",
+									"static": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										}
+									],
+									"type": "array"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 27,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 27,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 4
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "time.date",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													}
+												],
+												"result": 5,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 27,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 5
+												},
+												"target": 6,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 27,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 27,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 27,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 27,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 27,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						1970,
+						1,
+						1
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CjwKAwoBeAoMCgoxMDAwMDAwMDAwEgsKCXRpbWUuZGF0ZRoPCg1tb2R1bGUtMC5yZWdvGgkKBzxxdWVyeT4SlwEKlAEKBGV2YWwSiwEKLAgBEAEYAbACELgCAVoeCg5nMC5kYXRhLnRlc3QucBIECgIQABIECgIQARgCChYIARABGAGwAhC4AgE6CAoECgIQAhADChEIARABGAGwAhC4AgHCAQIIBAodCAEQARgBsAIQuAIB8gEOCgQKAhgAEgQKAhADGAQKEQgBEAEYAbACELgCAYoCAggEGuQBCuEBCg5nMC5kYXRhLnRlc3QucBICAAEYAiJ7ChEIABABGAOwAhu4AgOCAgIIAwoTCAAQBhgDsAIbuAIDugEECAEQBAohCAAQBhgDsAIbuAIDWhMKCXRpbWUuZGF0ZRIECgIQBBgFChYIABAGGAOwAhu4AgM6CAoECgIQBRAGChYIABABGAOwAhu4AgMyCAoECgIQBhADIioKEAgAEAEYA7ACG7gCA3oCCAMKFggAEAEYA7ACG7gCAzIICgQKAhADEAIiEwoRCAAQARgDsAIbuAIDkgICCAIqAmcwKgR0ZXN0KgFw"
+		},
+		{
+			"note": "time/date: the epoch in a time zone",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := time.date([0, \"America/New_York\"])\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						1969,
+						12,
+						31
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "0"
+						},
+						{
+							"value": "America/New_York"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "time.date",
+							"decl": {
+								"args": [
+									{
+										"description": "a number representing the nanoseconds since the epoch (UTC); or a two-element array of the nanoseconds, and a timezone string",
+										"name": "x",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "an array of `year`, `month` (1-12), and `day` (1-31)",
+									"name": "date",
+									"static": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										}
+									],
+									"type": "array"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeArrayStmt",
+											"stmt": {
+												"capacity": 2,
+												"target": 4,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 5
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "local",
+													"value": 5
+												},
+												"array": 4,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "string_index",
+													"value": 2
+												},
+												"array": 4,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "time.date",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													}
+												],
+												"result": 6,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 7,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 7
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 40,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						1969,
+						12,
+						31
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CkcKAwoBeAoDCgEwChIKEEFtZXJpY2EvTmV3X1lvcmsSCwoJdGltZS5kYXRlGg8KDW1vZHVsZS0wLnJlZ28aCQoHPHF1ZXJ5PhKXAQqUAQoEZXZhbBKLAQosCAEQARgBsAIQuAIBWh4KDmcwLmRhdGEudGVzdC5wEgQKAhAAEgQKAhABGAIKFggBEAEYAbACELgCAToICgQKAhACEAMKEQgBEAEYAbACELgCAcIBAggECh0IARABGAGwAhC4AgHyAQ4KBAoCGAASBAoCEAMYBAoRCAEQARgBsAIQuAIBigICCAQaqgIKpwIKDmcwLmRhdGEudGVzdC5wEgIAARgCIsABChEIABABGAOwAii4AgOCAgIIAwoTCAAQBhgDsAIouAIDogEECAIQBAoTCAAQBhgDsAIouAIDugEECAEQBQoWCAAQBhgDsAIouAIDIggKBAoCEAUQBAoWCAAQBhgDsAIouAIDIggKBAoCGAIQBAohCAAQBhgDsAIouAIDWhMKCXRpbWUuZGF0ZRIECgIQBBgGChYIABAGGAOwAii4AgM6CAoECgIQBhAHChYIABABGAOwAii4AgMyCAoECgIQBxADIioKEAgAEAEYA7ACKLgCA3oCCAMKFggAEAEYA7ACKLgCAzIICgQKAhADEAIiEwoRCAAQARgDsAIouAIDkgICCAIqAmcwKgR0ZXN0KgFw"
+		},
+		{
+			"note": "time/clock: the epoch",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := time.clock(0)\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						0,
+						0,
+						0
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "0"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "time.clock",
+							"decl": {
+								"args": [
+									{
+										"description": "a number representing the nanoseconds since the epoch (UTC); or a two-element array of the nanoseconds, and a timezone string",
+										"name": "x",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "the `hour`, `minute` (0-59), and `second` (0-59) representing the time of day for the nanoseconds since epoch in the supplied timezone (or UTC)",
+									"name": "output",
+									"static": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										}
+									],
+									"type": "array"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 19,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 19,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 4
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "time.clock",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													}
+												],
+												"result": 5,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 19,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 5
+												},
+												"target": 6,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 19,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 19,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 19,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 19,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 19,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						0,
+						0,
+						0
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CjQKAwoBeAoDCgEwEgwKCnRpbWUuY2xvY2saDwoNbW9kdWxlLTAucmVnbxoJCgc8cXVlcnk+EpcBCpQBCgRldmFsEosBCiwIARABGAGwAhC4AgFaHgoOZzAuZGF0YS50ZXN0LnASBAoCEAASBAoCEAEYAgoWCAEQARgBsAIQuAIBOggKBAoCEAIQAwoRCAEQARgBsAIQuAIBwgECCAQKHQgBEAEYAbACELgCAfIBDgoECgIYABIECgIQAxgEChEIARABGAGwAhC4AgGKAgIIBBrlAQriAQoOZzAuZGF0YS50ZXN0LnASAgABGAIifAoRCAAQARgDsAITuAIDggICCAMKEwgAEAYYA7ACE7gCA7oBBAgBEAQKIggAEAYYA7ACE7gCA1oUCgp0aW1lLmNsb2NrEgQKAhAEGAUKFggAEAYYA7ACE7gCAzoICgQKAhAFEAYKFggAEAEYA7ACE7gCAzIICgQKAhAGEAMiKgoQCAAQARgDsAITuAIDegIIAwoWCAAQARgDsAITuAIDMggKBAoCEAMQAiITChEIABABGAOwAhO4AgOSAgIIAioCZzAqBHRlc3QqAXA="
+		},
+		{
+			"note": "time/clock: one second after the epoch",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := time.clock(1000000000)\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						0,
+						0,
+						1
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "1000000000"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "time.clock",
+							"decl": {
+								"args": [
+									{
+										"description": "a number representing the nanoseconds since the epoch (UTC); or a two-element array of the nanoseconds, and a timezone string",
+										"name": "x",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "the `hour`, `minute` (0-59), and `second` (0-59) representing the time of day for the nanoseconds since epoch in the supplied timezone (or UTC)",
+									"name": "output",
+									"static": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										}
+									],
+									"type": "array"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 28,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 28,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 4
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "time.clock",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													}
+												],
+												"result": 5,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 28,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 5
+												},
+												"target": 6,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 28,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 28,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 28,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 28,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 28,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						0,
+						0,
+						1
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "Cj0KAwoBeAoMCgoxMDAwMDAwMDAwEgwKCnRpbWUuY2xvY2saDwoNbW9kdWxlLTAucmVnbxoJCgc8cXVlcnk+EpcBCpQBCgRldmFsEosBCiwIARABGAGwAhC4AgFaHgoOZzAuZGF0YS50ZXN0LnASBAoCEAASBAoCEAEYAgoWCAEQARgBsAIQuAIBOggKBAoCEAIQAwoRCAEQARgBsAIQuAIBwgECCAQKHQgBEAEYAbACELgCAfIBDgoECgIYABIECgIQAxgEChEIARABGAGwAhC4AgGKAgIIBBrlAQriAQoOZzAuZGF0YS50ZXN0LnASAgABGAIifAoRCAAQARgDsAIcuAIDggICCAMKEwgAEAYYA7ACHLgCA7oBBAgBEAQKIggAEAYYA7ACHLgCA1oUCgp0aW1lLmNsb2NrEgQKAhAEGAUKFggAEAYYA7ACHLgCAzoICgQKAhAFEAYKFggAEAEYA7ACHLgCAzIICgQKAhAGEAMiKgoQCAAQARgDsAIcuAIDegIIAwoWCAAQARgDsAIcuAIDMggKBAoCEAMQAiITChEIABABGAOwAhy4AgOSAgIIAioCZzAqBHRlc3QqAXA="
+		},
+		{
+			"note": "time/clock: the epoch in a time zone",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := time.clock([0, \"America/New_York\"])\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						19,
+						0,
+						0
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "0"
+						},
+						{
+							"value": "America/New_York"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "time.clock",
+							"decl": {
+								"args": [
+									{
+										"description": "a number representing the nanoseconds since the epoch (UTC); or a two-element array of the nanoseconds, and a timezone string",
+										"name": "x",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "the `hour`, `minute` (0-59), and `second` (0-59) representing the time of day for the nanoseconds since epoch in the supplied timezone (or UTC)",
+									"name": "output",
+									"static": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										}
+									],
+									"type": "array"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeArrayStmt",
+											"stmt": {
+												"capacity": 2,
+												"target": 4,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 5
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "local",
+													"value": 5
+												},
+												"array": 4,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "ArrayAppendStmt",
+											"stmt": {
+												"value": {
+													"type": "string_index",
+													"value": 2
+												},
+												"array": 4,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "time.clock",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													}
+												],
+												"result": 6,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 7,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 7
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 41,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						19,
+						0,
+						0
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CkgKAwoBeAoDCgEwChIKEEFtZXJpY2EvTmV3X1lvcmsSDAoKdGltZS5jbG9jaxoPCg1tb2R1bGUtMC5yZWdvGgkKBzxxdWVyeT4SlwEKlAEKBGV2YWwSiwEKLAgBEAEYAbACELgCAVoeCg5nMC5kYXRhLnRlc3QucBIECgIQABIECgIQARgCChYIARABGAGwAhC4AgE6CAoECgIQAhADChEIARABGAGwAhC4AgHCAQIIBAodCAEQARgBsAIQuAIB8gEOCgQKAhgAEgQKAhADGAQKEQgBEAEYAbACELgCAYoCAggEGqsCCqgCCg5nMC5kYXRhLnRlc3QucBICAAEYAiLBAQoRCAAQARgDsAIpuAIDggICCAMKEwgAEAYYA7ACKbgCA6IBBAgCEAQKEwgAEAYYA7ACKbgCA7oBBAgBEAUKFggAEAYYA7ACKbgCAyIICgQKAhAFEAQKFggAEAYYA7ACKbgCAyIICgQKAhgCEAQKIggAEAYYA7ACKbgCA1oUCgp0aW1lLmNsb2NrEgQKAhAEGAYKFggAEAYYA7ACKbgCAzoICgQKAhAGEAcKFggAEAEYA7ACKbgCAzIICgQKAhAHEAMiKgoQCAAQARgDsAIpuAIDegIIAwoWCAAQARgDsAIpuAIDMggKBAoCEAMQAiITChEIABABGAOwAim4AgOSAgIIAioCZzAqBHRlc3QqAXA="
+		},
+		{
+			"note": "time/weekday: the epoch",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := time.weekday(0)\n"
+			],
+			"want_result": [
+				{
+					"x": "Thursday"
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "0"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "time.weekday",
+							"decl": {
+								"args": [
+									{
+										"description": "a number representing the nanoseconds since the epoch (UTC); or a two-element array of the nanoseconds, and a timezone string",
+										"name": "x",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "the weekday represented by `ns` nanoseconds since the epoch in the supplied timezone (or UTC)",
+									"name": "day",
+									"type": "string"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 4
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "time.weekday",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													}
+												],
+												"result": 5,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 5
+												},
+												"target": 6,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": "Thursday"
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CjYKAwoBeAoDCgEwEg4KDHRpbWUud2Vla2RheRoPCg1tb2R1bGUtMC5yZWdvGgkKBzxxdWVyeT4SlwEKlAEKBGV2YWwSiwEKLAgBEAEYAbACELgCAVoeCg5nMC5kYXRhLnRlc3QucBIECgIQABIECgIQARgCChYIARABGAGwAhC4AgE6CAoECgIQAhADChEIARABGAGwAhC4AgHCAQIIBAodCAEQARgBsAIQuAIB8gEOCgQKAhgAEgQKAhADGAQKEQgBEAEYAbACELgCAYoCAggEGucBCuQBCg5nMC5kYXRhLnRlc3QucBICAAEYAiJ+ChEIABABGAOwAhW4AgOCAgIIAwoTCAAQBhgDsAIVuAIDugEECAEQBAokCAAQBhgDsAIVuAIDWhYKDHRpbWUud2Vla2RheRIECgIQBBgFChYIABAGGAOwAhW4AgM6CAoECgIQBRAGChYIABABGAOwAhW4AgMyCAoECgIQBhADIioKEAgAEAEYA7ACFbgCA3oCCAMKFggAEAEYA7ACFbgCAzIICgQKAhADEAIiEwoRCAAQARgDsAIVuAIDkgICCAIqAmcwKgR0ZXN0KgFw"
+		},
+		{
+			"note": "time/diff: equal timestamps at the epoch",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := time.diff(0, 0)\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						0,
+						0,
+						0,
+						0,
+						0,
+						0
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "0"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "time.diff",
+							"decl": {
+								"args": [
+									{
+										"description": "nanoseconds since the epoch; or a two-element array of the nanoseconds, and a timezone string",
+										"name": "ns1",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									},
+									{
+										"description": "nanoseconds since the epoch; or a two-element array of the nanoseconds, and a timezone string",
+										"name": "ns2",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "difference between `ns1` and `ns2` (in their supplied timezones, if supplied, or UTC) as array of numbers: `[years, months, days, hours, minutes, seconds]`",
+									"name": "output",
+									"static": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										}
+									],
+									"type": "array"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 4
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 5
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "time.diff",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													},
+													{
+														"type": "local",
+														"value": 5
+													}
+												],
+												"result": 6,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 7,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 7
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 21,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						0,
+						0,
+						0,
+						0,
+						0,
+						0
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CjMKAwoBeAoDCgEwEgsKCXRpbWUuZGlmZhoPCg1tb2R1bGUtMC5yZWdvGgkKBzxxdWVyeT4SlwEKlAEKBGV2YWwSiwEKLAgBEAEYAbACELgCAVoeCg5nMC5kYXRhLnRlc3QucBIECgIQABIECgIQARgCChYIARABGAGwAhC4AgE6CAoECgIQAhADChEIARABGAGwAhC4AgHCAQIIBAodCAEQARgBsAIQuAIB8gEOCgQKAhgAEgQKAhADGAQKEQgBEAEYAbACELgCAYoCAggEGoACCv0BCg5nMC5kYXRhLnRlc3QucBICAAEYAiKWAQoRCAAQARgDsAIVuAIDggICCAMKEwgAEAYYA7ACFbgCA7oBBAgBEAQKEwgAEAYYA7ACFbgCA7oBBAgBEAUKJwgAEAYYA7ACFbgCA1oZCgl0aW1lLmRpZmYSBAoCEAQSBAoCEAUYBgoWCAAQBhgDsAIVuAIDOggKBAoCEAYQBwoWCAAQARgDsAIVuAIDMggKBAoCEAcQAyIqChAIABABGAOwAhW4AgN6AggDChYIABABGAOwAhW4AgMyCAoECgIQAxACIhMKEQgAEAEYA7ACFbgCA5ICAggCKgJnMCoEdGVzdCoBcA=="
+		},
+		{
+			"note": "time/diff: the epoch against one day later",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := time.diff(0, 86400000000000)\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						0,
+						0,
+						1,
+						0,
+						0,
+						0
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "0"
+						},
+						{
+							"value": "86400000000000"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "time.diff",
+							"decl": {
+								"args": [
+									{
+										"description": "nanoseconds since the epoch; or a two-element array of the nanoseconds, and a timezone string",
+										"name": "ns1",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									},
+									{
+										"description": "nanoseconds since the epoch; or a two-element array of the nanoseconds, and a timezone string",
+										"name": "ns2",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "difference between `ns1` and `ns2` (in their supplied timezones, if supplied, or UTC) as array of numbers: `[years, months, days, hours, minutes, seconds]`",
+									"name": "output",
+									"static": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										}
+									],
+									"type": "array"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 34,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 34,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 4
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 34,
+												"end_row": 3,
+												"index": 2,
+												"Index": 2,
+												"target": 5
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "time.diff",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													},
+													{
+														"type": "local",
+														"value": 5
+													}
+												],
+												"result": 6,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 34,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 7,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 34,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 7
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 34,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 34,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 34,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 34,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						0,
+						0,
+						1,
+						0,
+						0,
+						0
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CkUKAwoBeAoDCgEwChAKDjg2NDAwMDAwMDAwMDAwEgsKCXRpbWUuZGlmZhoPCg1tb2R1bGUtMC5yZWdvGgkKBzxxdWVyeT4SlwEKlAEKBGV2YWwSiwEKLAgBEAEYAbACELgCAVoeCg5nMC5kYXRhLnRlc3QucBIECgIQABIECgIQARgCChYIARABGAGwAhC4AgE6CAoECgIQAhADChEIARABGAGwAhC4AgHCAQIIBAodCAEQARgBsAIQuAIB8gEOCgQKAhgAEgQKAhADGAQKEQgBEAEYAbACELgCAYoCAggEGoACCv0BCg5nMC5kYXRhLnRlc3QucBICAAEYAiKWAQoRCAAQARgDsAIiuAIDggICCAMKEwgAEAYYA7ACIrgCA7oBBAgBEAQKEwgAEAYYA7ACIrgCA7oBBAgCEAUKJwgAEAYYA7ACIrgCA1oZCgl0aW1lLmRpZmYSBAoCEAQSBAoCEAUYBgoWCAAQBhgDsAIiuAIDOggKBAoCEAYQBwoWCAAQARgDsAIiuAIDMggKBAoCEAcQAyIqChAIABABGAOwAiK4AgN6AggDChYIABABGAOwAiK4AgMyCAoECgIQAxACIhMKEQgAEAEYA7ACIrgCA5ICAggCKgJnMCoEdGVzdCoBcA=="
+		},
+		{
+			"note": "time/diff: one second after the epoch against the epoch",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := time.diff(1000000000, 0)\n"
+			],
+			"want_result": [
+				{
+					"x": [
+						0,
+						0,
+						0,
+						0,
+						0,
+						1
+					]
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "1000000000"
+						},
+						{
+							"value": "0"
+						}
+					],
+					"builtin_funcs": [
+						{
+							"name": "time.diff",
+							"decl": {
+								"args": [
+									{
+										"description": "nanoseconds since the epoch; or a two-element array of the nanoseconds, and a timezone string",
+										"name": "ns1",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									},
+									{
+										"description": "nanoseconds since the epoch; or a two-element array of the nanoseconds, and a timezone string",
+										"name": "ns2",
+										"of": [
+											{
+												"type": "number"
+											},
+											{
+												"static": [
+													{
+														"type": "number"
+													},
+													{
+														"type": "string"
+													}
+												],
+												"type": "array"
+											}
+										],
+										"type": "any"
+									}
+								],
+								"result": {
+									"description": "difference between `ns1` and `ns2` (in their supplied timezones, if supplied, or UTC) as array of numbers: `[years, months, days, hours, minutes, seconds]`",
+									"name": "output",
+									"static": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										},
+										{
+											"type": "number"
+										}
+									],
+									"type": "array"
+								},
+								"type": "function"
+							}
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 30,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 30,
+												"end_row": 3,
+												"index": 1,
+												"Index": 1,
+												"target": 4
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 30,
+												"end_row": 3,
+												"index": 2,
+												"Index": 2,
+												"target": 5
+											}
+										},
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "time.diff",
+												"args": [
+													{
+														"type": "local",
+														"value": 4
+													},
+													{
+														"type": "local",
+														"value": 5
+													}
+												],
+												"result": 6,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 30,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 6
+												},
+												"target": 7,
+												"file": 0,
+												"col": 6,
+												"row": 3,
+												"end_col": 30,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 7
+												},
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 30,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 30,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 30,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 30,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": [
+						0,
+						0,
+						0,
+						0,
+						0,
+						1
+					]
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CkEKAwoBeAoMCgoxMDAwMDAwMDAwCgMKATASCwoJdGltZS5kaWZmGg8KDW1vZHVsZS0wLnJlZ28aCQoHPHF1ZXJ5PhKXAQqUAQoEZXZhbBKLAQosCAEQARgBsAIQuAIBWh4KDmcwLmRhdGEudGVzdC5wEgQKAhAAEgQKAhABGAIKFggBEAEYAbACELgCAToICgQKAhACEAMKEQgBEAEYAbACELgCAcIBAggECh0IARABGAGwAhC4AgHyAQ4KBAoCGAASBAoCEAMYBAoRCAEQARgBsAIQuAIBigICCAQagAIK/QEKDmcwLmRhdGEudGVzdC5wEgIAARgCIpYBChEIABABGAOwAh64AgOCAgIIAwoTCAAQBhgDsAIeuAIDugEECAEQBAoTCAAQBhgDsAIeuAIDugEECAIQBQonCAAQBhgDsAIeuAIDWhkKCXRpbWUuZGlmZhIECgIQBBIECgIQBRgGChYIABAGGAOwAh64AgM6CAoECgIQBhAHChYIABABGAOwAh64AgMyCAoECgIQBxADIioKEAgAEAEYA7ACHrgCA3oCCAMKFggAEAEYA7ACHrgCAzIICgQKAhADEAIiEwoRCAAQARgDsAIeuAIDkgICCAIqAmcwKgR0ZXN0KgFw"
+		}
+	]
+}

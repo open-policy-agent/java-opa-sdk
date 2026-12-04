@@ -1,0 +1,1371 @@
+{
+	"cases": [
+		{
+			"note": "withkeyword/input: path replaces non-object input, number",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := y if {\n\ty := input.foo with input.foo as input\n}\n"
+			],
+			"input_term": "123",
+			"want_result": [
+				{
+					"x": 123
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "foo"
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 0,
+												"file": 0,
+												"col": 35,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 0
+												},
+												"target": 4,
+												"file": 0,
+												"col": 35,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 0
+												},
+												"target": 5,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "WithStmt",
+											"stmt": {
+												"local": 0,
+												"path": [
+													1
+												],
+												"value": {
+													"type": "local",
+													"value": 4
+												},
+												"block": {
+													"stmts": [
+														{
+															"type": "DotStmt",
+															"stmt": {
+																"source": {
+																	"type": "local",
+																	"value": 0
+																},
+																"key": {
+																	"type": "string_index",
+																	"value": 1
+																},
+																"target": 6,
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 40,
+																"end_row": 4
+															}
+														},
+														{
+															"type": "AssignVarStmt",
+															"stmt": {
+																"source": {
+																	"type": "local",
+																	"value": 6
+																},
+																"target": 7,
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 40,
+																"end_row": 4
+															}
+														},
+														{
+															"type": "WithStmt",
+															"stmt": {
+																"local": 0,
+																"path": null,
+																"value": {
+																	"type": "local",
+																	"value": 5
+																},
+																"block": {
+																	"stmts": [
+																		{
+																			"type": "AssignVarOnceStmt",
+																			"stmt": {
+																				"source": {
+																					"type": "local",
+																					"value": 7
+																				},
+																				"target": 3,
+																				"file": 0,
+																				"col": 1,
+																				"row": 3,
+																				"end_col": 7,
+																				"end_row": 3
+																			}
+																		}
+																	]
+																},
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 40,
+																"end_row": 4
+															}
+														}
+													]
+												},
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": 123
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CigKAwoBeAoFCgNmb28aDwoNbW9kdWxlLTAucmVnbxoJCgc8cXVlcnk+EpcBCpQBCgRldmFsEosBCiwIARABGAGwAhC4AgFaHgoOZzAuZGF0YS50ZXN0LnASBAoCEAASBAoCEAEYAgoWCAEQARgBsAIQuAIBOggKBAoCEAIQAwoRCAEQARgBsAIQuAIBwgECCAQKHQgBEAEYAbACELgCAfIBDgoECgIYABIECgIQAxgEChEIARABGAGwAhC4AgGKAgIIBBrHAgrEAgoOZzAuZGF0YS50ZXN0LnASAgABGAIi3QEKEQgAEAEYA7ACB7gCA4ICAggDChAIABAjGASwAii4AgR6AggAChYIABAjGASwAii4AgQ6CAoECgIQABAEChYIABACGASwAii4AgQ6CAoECgIQABAFCoUBCAAQAhgEsAIouAIEqgJ2CAASAQEaBAoCEAQiaQocCAAQAhgEsAIouAIEYg4KBAoCEAASBAoCGAEYBgoWCAAQAhgEsAIouAIEOggKBAoCEAYQBwoxCAAQAhgEsAIouAIEqgIiCAAaBAoCEAUiGAoWCAAQARgDsAIHuAIDMggKBAoCEAcQAyIqChAIABABGAOwAge4AgN6AggDChYIABABGAOwAge4AgMyCAoECgIQAxACIhMKEQgAEAEYA7ACB7gCA5ICAggCKgJnMCoEdGVzdCoBcA=="
+		},
+		{
+			"note": "withkeyword/input: path replaces non-object input, string",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := y if {\n\ty := input.foo with input.foo as input\n}\n"
+			],
+			"input_term": "\"foo\"",
+			"want_result": [
+				{
+					"x": "foo"
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "foo"
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 0,
+												"file": 0,
+												"col": 35,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 0
+												},
+												"target": 4,
+												"file": 0,
+												"col": 35,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 0
+												},
+												"target": 5,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "WithStmt",
+											"stmt": {
+												"local": 0,
+												"path": [
+													1
+												],
+												"value": {
+													"type": "local",
+													"value": 4
+												},
+												"block": {
+													"stmts": [
+														{
+															"type": "DotStmt",
+															"stmt": {
+																"source": {
+																	"type": "local",
+																	"value": 0
+																},
+																"key": {
+																	"type": "string_index",
+																	"value": 1
+																},
+																"target": 6,
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 40,
+																"end_row": 4
+															}
+														},
+														{
+															"type": "AssignVarStmt",
+															"stmt": {
+																"source": {
+																	"type": "local",
+																	"value": 6
+																},
+																"target": 7,
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 40,
+																"end_row": 4
+															}
+														},
+														{
+															"type": "WithStmt",
+															"stmt": {
+																"local": 0,
+																"path": null,
+																"value": {
+																	"type": "local",
+																	"value": 5
+																},
+																"block": {
+																	"stmts": [
+																		{
+																			"type": "AssignVarOnceStmt",
+																			"stmt": {
+																				"source": {
+																					"type": "local",
+																					"value": 7
+																				},
+																				"target": 3,
+																				"file": 0,
+																				"col": 1,
+																				"row": 3,
+																				"end_col": 7,
+																				"end_row": 3
+																			}
+																		}
+																	]
+																},
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 40,
+																"end_row": 4
+															}
+														}
+													]
+												},
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": "foo"
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CigKAwoBeAoFCgNmb28aDwoNbW9kdWxlLTAucmVnbxoJCgc8cXVlcnk+EpcBCpQBCgRldmFsEosBCiwIARABGAGwAhC4AgFaHgoOZzAuZGF0YS50ZXN0LnASBAoCEAASBAoCEAEYAgoWCAEQARgBsAIQuAIBOggKBAoCEAIQAwoRCAEQARgBsAIQuAIBwgECCAQKHQgBEAEYAbACELgCAfIBDgoECgIYABIECgIQAxgEChEIARABGAGwAhC4AgGKAgIIBBrHAgrEAgoOZzAuZGF0YS50ZXN0LnASAgABGAIi3QEKEQgAEAEYA7ACB7gCA4ICAggDChAIABAjGASwAii4AgR6AggAChYIABAjGASwAii4AgQ6CAoECgIQABAEChYIABACGASwAii4AgQ6CAoECgIQABAFCoUBCAAQAhgEsAIouAIEqgJ2CAASAQEaBAoCEAQiaQocCAAQAhgEsAIouAIEYg4KBAoCEAASBAoCGAEYBgoWCAAQAhgEsAIouAIEOggKBAoCEAYQBwoxCAAQAhgEsAIouAIEqgIiCAAaBAoCEAUiGAoWCAAQARgDsAIHuAIDMggKBAoCEAcQAyIqChAIABABGAOwAge4AgN6AggDChYIABABGAOwAge4AgMyCAoECgIQAxACIhMKEQgAEAEYA7ACB7gCA5ICAggCKgJnMCoEdGVzdCoBcA=="
+		},
+		{
+			"note": "withkeyword/input: path replaces non-object input, array",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := y if {\n\ty := input with input.x as 1\n}\n"
+			],
+			"input_term": "[1, 2]",
+			"want_result": [
+				{
+					"x": {
+						"x": 1
+					}
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "1"
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "MakeNumberRefStmt",
+											"stmt": {
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 30,
+												"end_row": 4,
+												"index": 1,
+												"Index": 1,
+												"target": 4
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 0
+												},
+												"target": 5,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 30,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "WithStmt",
+											"stmt": {
+												"local": 0,
+												"path": [
+													0
+												],
+												"value": {
+													"type": "local",
+													"value": 4
+												},
+												"block": {
+													"stmts": [
+														{
+															"type": "IsDefinedStmt",
+															"stmt": {
+																"source": 0,
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 30,
+																"end_row": 4
+															}
+														},
+														{
+															"type": "AssignVarStmt",
+															"stmt": {
+																"source": {
+																	"type": "local",
+																	"value": 0
+																},
+																"target": 6,
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 30,
+																"end_row": 4
+															}
+														},
+														{
+															"type": "WithStmt",
+															"stmt": {
+																"local": 0,
+																"path": null,
+																"value": {
+																	"type": "local",
+																	"value": 5
+																},
+																"block": {
+																	"stmts": [
+																		{
+																			"type": "AssignVarOnceStmt",
+																			"stmt": {
+																				"source": {
+																					"type": "local",
+																					"value": 6
+																				},
+																				"target": 3,
+																				"file": 0,
+																				"col": 1,
+																				"row": 3,
+																				"end_col": 7,
+																				"end_row": 3
+																			}
+																		}
+																	]
+																},
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 30,
+																"end_row": 4
+															}
+														}
+													]
+												},
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 30,
+												"end_row": 4
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": {
+						"x": 1
+					}
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CiYKAwoBeAoDCgExGg8KDW1vZHVsZS0wLnJlZ28aCQoHPHF1ZXJ5PhKXAQqUAQoEZXZhbBKLAQosCAEQARgBsAIQuAIBWh4KDmcwLmRhdGEudGVzdC5wEgQKAhAAEgQKAhABGAIKFggBEAEYAbACELgCAToICgQKAhACEAMKEQgBEAEYAbACELgCAcIBAggECh0IARABGAGwAhC4AgHyAQ4KBAoCGAASBAoCEAMYBAoRCAEQARgBsAIQuAIBigICCAQapQIKogIKDmcwLmRhdGEudGVzdC5wEgIAARgCIrsBChEIABABGAOwAge4AgOCAgIIAwoTCAAQAhgEsAIeuAIEugEECAEQBAoWCAAQAhgEsAIeuAIEOggKBAoCEAAQBQp5CAAQAhgEsAIeuAIEqgJqCAASAQAaBAoCEAQiXQoQCAAQAhgEsAIeuAIEegIIAAoWCAAQAhgEsAIeuAIEOggKBAoCEAAQBgoxCAAQAhgEsAIeuAIEqgIiCAAaBAoCEAUiGAoWCAAQARgDsAIHuAIDMggKBAoCEAYQAyIqChAIABABGAOwAge4AgN6AggDChYIABABGAOwAge4AgMyCAoECgIQAxACIhMKEQgAEAEYA7ACB7gCA5ICAggCKgJnMCoEdGVzdCoBcA=="
+		},
+		{
+			"note": "withkeyword/input: path on object input, value is input",
+			"query": "data.test.p = x",
+			"modules": [
+				"package test\n\np := y if {\n\ty := input.foo with input.foo as input\n}\n"
+			],
+			"input_term": "{\"y\": \"foo\"}",
+			"want_result": [
+				{
+					"x": {
+						"y": "foo"
+					}
+				}
+			],
+			"entrypoints": [
+				"eval"
+			],
+			"plan": {
+				"static": {
+					"strings": [
+						{
+							"value": "x"
+						},
+						{
+							"value": "foo"
+						}
+					],
+					"files": [
+						{
+							"value": "module-0.rego"
+						},
+						{
+							"value": "\u003cquery\u003e"
+						}
+					]
+				},
+				"plans": {
+					"plans": [
+						{
+							"name": "eval",
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "CallStmt",
+											"stmt": {
+												"func": "g0.data.test.p",
+												"args": [
+													{
+														"type": "local",
+														"value": 0
+													},
+													{
+														"type": "local",
+														"value": 1
+													}
+												],
+												"result": 2,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 2
+												},
+												"target": 3,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "MakeObjectStmt",
+											"stmt": {
+												"target": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ObjectInsertStmt",
+											"stmt": {
+												"key": {
+													"type": "string_index",
+													"value": 0
+												},
+												"value": {
+													"type": "local",
+													"value": 3
+												},
+												"object": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										},
+										{
+											"type": "ResultSetAddStmt",
+											"stmt": {
+												"value": 4,
+												"file": 1,
+												"col": 1,
+												"row": 1,
+												"end_col": 16,
+												"end_row": 1
+											}
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				"funcs": {
+					"funcs": [
+						{
+							"name": "g0.data.test.p",
+							"params": [
+								0,
+								1
+							],
+							"return": 2,
+							"blocks": [
+								{
+									"stmts": [
+										{
+											"type": "ResetLocalStmt",
+											"stmt": {
+												"target": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 0,
+												"file": 0,
+												"col": 35,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 0
+												},
+												"target": 4,
+												"file": 0,
+												"col": 35,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "AssignVarStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 0
+												},
+												"target": 5,
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										},
+										{
+											"type": "WithStmt",
+											"stmt": {
+												"local": 0,
+												"path": [
+													1
+												],
+												"value": {
+													"type": "local",
+													"value": 4
+												},
+												"block": {
+													"stmts": [
+														{
+															"type": "DotStmt",
+															"stmt": {
+																"source": {
+																	"type": "local",
+																	"value": 0
+																},
+																"key": {
+																	"type": "string_index",
+																	"value": 1
+																},
+																"target": 6,
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 40,
+																"end_row": 4
+															}
+														},
+														{
+															"type": "AssignVarStmt",
+															"stmt": {
+																"source": {
+																	"type": "local",
+																	"value": 6
+																},
+																"target": 7,
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 40,
+																"end_row": 4
+															}
+														},
+														{
+															"type": "WithStmt",
+															"stmt": {
+																"local": 0,
+																"path": null,
+																"value": {
+																	"type": "local",
+																	"value": 5
+																},
+																"block": {
+																	"stmts": [
+																		{
+																			"type": "AssignVarOnceStmt",
+																			"stmt": {
+																				"source": {
+																					"type": "local",
+																					"value": 7
+																				},
+																				"target": 3,
+																				"file": 0,
+																				"col": 1,
+																				"row": 3,
+																				"end_col": 7,
+																				"end_row": 3
+																			}
+																		}
+																	]
+																},
+																"file": 0,
+																"col": 2,
+																"row": 4,
+																"end_col": 40,
+																"end_row": 4
+															}
+														}
+													]
+												},
+												"file": 0,
+												"col": 2,
+												"row": 4,
+												"end_col": 40,
+												"end_row": 4
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "IsDefinedStmt",
+											"stmt": {
+												"source": 3,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										},
+										{
+											"type": "AssignVarOnceStmt",
+											"stmt": {
+												"source": {
+													"type": "local",
+													"value": 3
+												},
+												"target": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								},
+								{
+									"stmts": [
+										{
+											"type": "ReturnLocalStmt",
+											"stmt": {
+												"source": 2,
+												"file": 0,
+												"col": 1,
+												"row": 3,
+												"end_col": 7,
+												"end_row": 3
+											}
+										}
+									]
+								}
+							],
+							"path": [
+								"g0",
+								"test",
+								"p"
+							]
+						}
+					]
+				}
+			},
+			"want_plan_result": [
+				{
+					"x": {
+						"y": "foo"
+					}
+				}
+			],
+			"ignore": false,
+			"plan_proto": "CigKAwoBeAoFCgNmb28aDwoNbW9kdWxlLTAucmVnbxoJCgc8cXVlcnk+EpcBCpQBCgRldmFsEosBCiwIARABGAGwAhC4AgFaHgoOZzAuZGF0YS50ZXN0LnASBAoCEAASBAoCEAEYAgoWCAEQARgBsAIQuAIBOggKBAoCEAIQAwoRCAEQARgBsAIQuAIBwgECCAQKHQgBEAEYAbACELgCAfIBDgoECgIYABIECgIQAxgEChEIARABGAGwAhC4AgGKAgIIBBrHAgrEAgoOZzAuZGF0YS50ZXN0LnASAgABGAIi3QEKEQgAEAEYA7ACB7gCA4ICAggDChAIABAjGASwAii4AgR6AggAChYIABAjGASwAii4AgQ6CAoECgIQABAEChYIABACGASwAii4AgQ6CAoECgIQABAFCoUBCAAQAhgEsAIouAIEqgJ2CAASAQEaBAoCEAQiaQocCAAQAhgEsAIouAIEYg4KBAoCEAASBAoCGAEYBgoWCAAQAhgEsAIouAIEOggKBAoCEAYQBwoxCAAQAhgEsAIouAIEqgIiCAAaBAoCEAUiGAoWCAAQARgDsAIHuAIDMggKBAoCEAcQAyIqChAIABABGAOwAge4AgN6AggDChYIABABGAOwAge4AgMyCAoECgIQAxACIhMKEQgAEAEYA7ACB7gCA5ICAggCKgJnMCoEdGVzdCoBcA=="
+		}
+	]
+}

@@ -7,3 +7,5 @@ jsonbuiltins/unmarshal number beyond the supported exponent is undefined: new in
 jsonbuiltins/unmarshal number with too big an exponent is undefined: new in OPA v1.22; SDK does not yet bound json.unmarshal number exponents
 comparisonexpr/decimals order like the numbers they denote: new in OPA v1.22; SDK decimal comparison ordering differs
 arithmetic/int32 window edges (results crossing into wider integers): new in OPA v1.22; SDK arithmetic differs at int32 window edges
+jsonbuiltins/json.unmarshal replaces a lone surrogate in an object key: new in OPA v1.23; Jackson rejects a lone surrogate escape in a property name instead of decoding it
+jsonbuiltins/a lone surrogate escape in input: new in OPA v1.23; Jackson rejects a lone surrogate escape in a property name instead of decoding it
