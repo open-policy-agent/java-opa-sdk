@@ -534,6 +534,23 @@
       }
     }
   }, {
+    "name" : "glob.quote_meta",
+    "description" : "Escapes all glob pattern metacharacters in the input string.",
+    "categories" : [ "glob" ],
+    "decl" : {
+      "type" : "function",
+      "args" : [ {
+        "type" : "string",
+        "name" : "pattern",
+        "description" : "Glob pattern"
+      } ],
+      "result" : {
+        "type" : "string",
+        "name" : "output",
+        "description" : "The escaped glob pattern"
+      }
+    }
+  }, {
     "name" : "graph.reachable",
     "description" : "Computes the set of reachable nodes in the graph from a set of starting nodes.",
     "categories" : [ "graphs" ],
