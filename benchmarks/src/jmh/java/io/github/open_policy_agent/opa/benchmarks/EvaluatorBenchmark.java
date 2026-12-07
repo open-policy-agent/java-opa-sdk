@@ -18,7 +18,7 @@ import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.infra.Blackhole;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Measures the evaluator hot path end to end on the {@code rbac} fixture: loading a compiled bundle,
@@ -47,7 +47,7 @@ public class EvaluatorBenchmark {
   @Setup
   public void setup() throws Exception {
     bundleDir = Fixtures.extractBundle(FIXTURE);
-    input = new ObjectMapper().readValue(Fixtures.read(FIXTURE, "input.json"), Object.class);
+    input = JsonMapper.builder().build().readValue(Fixtures.read(FIXTURE, "input.json"), Object.class);
 
     engine = buildEngine();
     preparedQuery = engine.prepareForEvaluation().withEntrypoint(ENTRYPOINT).build();

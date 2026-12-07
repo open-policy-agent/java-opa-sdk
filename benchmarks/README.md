@@ -1,8 +1,8 @@
 # benchmarks
 
-JMH microbenchmarks for the Java OPA SDK. This module measures the evaluator hot path, compares the
-two JSON adapters, and measures builtin invocation overhead. It is internal tooling: it is **not**
-published to Maven Central and is excluded from the SDK artifacts.
+JMH microbenchmarks for the Java OPA SDK. This module measures the evaluator hot path, how evaluation
+and bundle data parsing scale with the size of `data`, and builtin invocation overhead. It is
+internal tooling: it is **not** published to Maven Central and is excluded from the SDK artifacts.
 
 ## Running
 
@@ -21,8 +21,8 @@ Run a subset with a regex filter (matched against the fully-qualified benchmark 
 # a single method
 ./gradlew :benchmarks:jmh -Pjmh.include="EvaluatorBenchmark.singleEval"
 
-# everything about JSON
-./gradlew :benchmarks:jmh -Pjmh.include="JsonAdapter"
+# evaluation scaling only, skipping data parsing
+./gradlew :benchmarks:jmh -Pjmh.include="InventoryBenchmark.eval"
 ```
 
 Results are printed to the console and written as JSON to
@@ -48,21 +48,11 @@ and `jmh.time` (warmup/measurement iteration duration).
 | | `planPrepare` | Warming a `PreparedQuery` (pre-computing plan data) from a built engine. |
 | | `singleEval` | Single-evaluation **latency** against a warmed prepared query (`avgt`). |
 | | `steadyStateEval` | Steady-state evaluation **throughput** against a warmed prepared query (`thrpt`). |
-| `JsonAdapterBenchmark` | `jacksonParse` / `gsonParse` | Parsing a JSON document into an object tree. |
-| | `jacksonSerialize` / `gsonSerialize` | Serializing an object tree back to JSON. |
+| `InventoryBenchmark` | `eval` | Evaluation latency against `data` of 100, 1,000, and 10,000 resources. Cost should grow linearly; a steeper curve points at a quadratic hot path. |
+| | `parseData` | Parsing a bundle's `data.json` of each size through the active `BundleParser` (`opa-jackson`). |
 | `BuiltinBenchmark` | `cryptoSha256` | Hash builtin invocation overhead. |
 | | `regexMatch` | Regex builtin invocation overhead (includes pattern compilation). |
 | | `stringContains` | String builtin invocation overhead. |
-
-### A note on the JSON adapter comparison
-
-The SDK ships two JSON adapters: `opa-jackson` (wraps Jackson) and `opa-gson` (wraps Gson). They
-supply their implementations through `ServiceLoader`, and the evaluator refuses to start when two
-providers of the same SPI are on one classpath. Because of that, this module depends on `opa-jackson`
-as the active adapter (needed to load bundles) and exercises **Gson and Jackson directly** on
-identical inputs, rather than pulling `opa-gson` onto the same classpath. The parse/serialize paths
-measured here are exactly what each adapter delegates to, so the comparison is representative of the
-adapters' relative cost.
 
 ### A note on the builtin benchmarks
 
@@ -83,7 +73,11 @@ files a `FileSystemBundleLoader` consumes:
 
 The `rbac` fixture is a small role-based access control policy: users hold roles, roles grant
 actions on resources, and a request is allowed when the user's roles cover it (or the user is an
-admin).
+admin). It is small enough that it mostly measures per-evaluation overhead.
+
+The `inventory` fixture iterates over a list of resources several times, building sets and objects
+and calling string builtins, so costs that grow with data show up there. It has no checked-in
+`data.json`: `InventoryBenchmark` generates the document at each size under test.
 
 ### Regenerating a compiled plan
 
@@ -96,7 +90,9 @@ tar -xzf /tmp/bundle.tar.gz -C /tmp plan.json .manifest
 cp /tmp/plan.json /tmp/.manifest .
 ```
 
-Adjust the directory and the `-e` entrypoint for other fixtures.
+Adjust the directory and the `-e` entrypoint for other fixtures (`inventory/decision` for
+`inventory`). Use the OPA version pinned in `tools/generate-compliance-tests/go.mod`, so the plans
+match what the compliance fixtures are generated with.
 
 ## Interpreting results
 

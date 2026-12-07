@@ -21,12 +21,10 @@ dependencies {
     // for the builtin-invocation benchmarks and any policy that calls them.
     jmh(project(":opa-builtins"))
 
-    // Raw JSON libraries for the adapter comparison. opa-jackson wraps Jackson and opa-gson wraps
-    // Gson; both cannot register their AnnotationIntrospector SPI on the same classpath (the
-    // evaluator rejects duplicate providers), so the adapter benchmark exercises the underlying
-    // libraries directly on identical inputs rather than pulling in opa-gson.
-    jmh("com.fasterxml.jackson.core:jackson-databind:2.22.1")
-    jmh("com.google.code.gson:gson:2.14.0")
+    // Jackson reads the fixtures' input.json and writes the generated inventory data. Keep the BOM
+    // version in step with opa-jackson's so the benchmarks run against the Jackson the SDK ships.
+    jmh(platform("tools.jackson:jackson-bom:3.1.9"))
+    jmh("tools.jackson.core:jackson-databind")
 }
 
 jmh {
