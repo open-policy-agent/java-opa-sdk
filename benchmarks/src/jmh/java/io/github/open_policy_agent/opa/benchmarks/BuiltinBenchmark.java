@@ -1,8 +1,6 @@
 package io.github.open_policy_agent.opa.benchmarks;
 
 import io.github.open_policy_agent.opa.ast.builtin.BuiltinRegistry;
-import io.github.open_policy_agent.opa.ast.builtin.impls.CryptoBuiltins;
-import io.github.open_policy_agent.opa.ast.builtin.impls.RegexBuiltins;
 import io.github.open_policy_agent.opa.ast.types.RegoString;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
@@ -24,8 +22,8 @@ import org.openjdk.jmh.annotations.State;
  *
  * <p>Three representative, side-effect-free (no network) builtins are covered: a hash
  * ({@code crypto.sha256}), a regex ({@code regex.match}), and a string builtin ({@code contains}).
- * The hash and regex functions are pulled straight from their {@code opa-builtins} provider classes;
- * {@code contains} is a core builtin resolved through the registry.
+ * All three are resolved through the registry, which returns each provider's function unwrapped, so
+ * a missing {@code BuiltinProvider} fails setup instead of being silently skipped.
  */
 @State(Scope.Benchmark)
 @BenchmarkMode(Mode.AverageTime)
@@ -47,9 +45,9 @@ public class BuiltinBenchmark {
     BuiltinRegistry registry = BuiltinRegistry.allCapabilities();
     ctx = new EvaluationContext.Builder().withBuiltinRegistry(registry).build();
 
-    sha256 = require(new CryptoBuiltins().builtins(), "crypto.sha256");
-    regexMatch = require(new RegexBuiltins().builtins(), "regex.match");
-    contains = require(registry.getBuiltIn("contains"), "contains");
+    sha256 = require(registry, "crypto.sha256");
+    regexMatch = require(registry, "regex.match");
+    contains = require(registry, "contains");
 
     hashArgs = new RegoValue[] {new RegoString("the quick brown fox jumps over the lazy dog")};
     regexArgs =
@@ -58,13 +56,8 @@ public class BuiltinBenchmark {
   }
 
   private static BiFunction<EvaluationContext, RegoValue[], RegoValue> require(
-      java.util.Map<String, BiFunction<EvaluationContext, RegoValue[], RegoValue>> builtins,
-      String name) {
-    return require(builtins.get(name), name);
-  }
-
-  private static BiFunction<EvaluationContext, RegoValue[], RegoValue> require(
-      BiFunction<EvaluationContext, RegoValue[], RegoValue> fn, String name) {
+      BuiltinRegistry registry, String name) {
+    BiFunction<EvaluationContext, RegoValue[], RegoValue> fn = registry.getBuiltIn(name);
     if (fn == null) {
       throw new IllegalStateException("Builtin not available on the classpath: " + name);
     }

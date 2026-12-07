@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -61,13 +62,13 @@ public class InventoryBenchmark {
 
   private BundleParser parser;
   private Engine.PreparedQuery preparedQuery;
-  private Map<String, Object> input;
+  private Object input;
 
   @Setup
   public void setup() throws IOException {
     data = json.writeValueAsBytes(generateData(resources));
 
-    Path bundleDir = Fixtures.extractBundle(FIXTURE);
+    Path bundleDir = Fixtures.extractBundle(FIXTURE, "plan.json", ".manifest", "inventory.rego");
     Path dataFile = bundleDir.resolve("data.json");
     Files.write(dataFile, data);
     dataFile.toFile().deleteOnExit();
@@ -79,12 +80,8 @@ public class InventoryBenchmark {
             .withEntrypoint(ENTRYPOINT)
             .build();
     preparedQuery = engine.prepareForEvaluation().withEntrypoint(ENTRYPOINT).build();
-    input = Map.of("teams", List.of("team-1", "team-2", "team-3"));
-
-    // Fail fast rather than benchmark an undefined decision if the fixture and plan drift apart.
-    if (preparedQuery.eval(input).isEmpty()) {
-      throw new IllegalStateException("inventory/decision is undefined for the generated data");
-    }
+    input = json.readValue(Fixtures.read(FIXTURE, "input.json"), Object.class);
+    checkDecision(Fixtures.decision(preparedQuery.eval(input)));
 
     parser =
         Services.loadAtMostOne(BundleParser.class)
@@ -104,6 +101,27 @@ public class InventoryBenchmark {
   }
 
   /**
+   * Fail the run if the decision shows the data was not loaded or not iterated. The decision is a
+   * set of counts, so it is defined even with no data at all; without this check a broken load would
+   * time a near no-op at every size.
+   */
+  private void checkDecision(Object decision) {
+    if (!(decision instanceof Map<?, ?> counts) || !(counts.get("by_region") instanceof Map<?, ?> byRegion)) {
+      throw new IllegalStateException("Unexpected inventory/decision: " + decision);
+    }
+    long regionTotal = 0;
+    for (Object n : byRegion.values()) {
+      regionTotal += ((Number) n).longValue();
+    }
+    if (regionTotal != resources
+        || ((Number) counts.get("visible")).longValue() == 0
+        || ((Number) counts.get("violations")).longValue() == 0) {
+      throw new IllegalStateException(
+          "inventory/decision does not reflect " + resources + " generated resources: " + decision);
+    }
+  }
+
+  /**
    * Build the data document deterministically: {@code resources} entries spread across six regions
    * and fifty teams, with a tenth missing a {@code cost_center} tag, a seventh public, and a fifth of
    * the teams without an on-call contact, so every rule in the policy has work to do.
@@ -117,7 +135,7 @@ public class InventoryBenchmark {
         tags.put("cost_center", "cc-" + (i % 20));
       }
       Map<String, Object> resource = new LinkedHashMap<>();
-      resource.put("id", String.format("res-%05d", i));
+      resource.put("id", String.format(Locale.ROOT, "res-%05d", i));
       resource.put("team", "team-" + (i % TEAMS));
       resource.put("region", REGIONS[i % REGIONS.length]);
       resource.put("public", i % 7 == 0);

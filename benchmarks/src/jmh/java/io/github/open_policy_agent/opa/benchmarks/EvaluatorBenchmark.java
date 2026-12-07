@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Measures the evaluator hot path end to end on the {@code rbac} fixture: loading a compiled bundle,
- * preparing a query plan, a single latency-focused evaluation, and steady-state throughput.
+ * preparing a query plan, and evaluating a warmed query.
  *
  * <p>The stages are separate benchmarks so a regression can be attributed to the phase that caused
  * it (parsing the plan vs. warming it vs. evaluating it).
@@ -41,16 +41,23 @@ public class EvaluatorBenchmark {
   /** Engine with the bundle already loaded, used by the plan-prepare and eval benchmarks. */
   private Engine engine;
 
-  /** A warmed query, used by the single-eval and steady-state benchmarks. */
+  /** A warmed query, used by the eval benchmark. */
   private Engine.PreparedQuery preparedQuery;
 
   @Setup
   public void setup() throws Exception {
-    bundleDir = Fixtures.extractBundle(FIXTURE);
+    bundleDir = Fixtures.extractBundle(FIXTURE, "plan.json", "data.json", ".manifest", "rbac.rego");
     input = JsonMapper.builder().build().readValue(Fixtures.read(FIXTURE, "input.json"), Object.class);
 
     engine = buildEngine();
     preparedQuery = engine.prepareForEvaluation().withEntrypoint(ENTRYPOINT).build();
+
+    // The input is allowed through a role grant. Check that, so a bundle that loads without its data
+    // (or an evaluator regression) fails the run instead of timing the default-false path.
+    Object decision = Fixtures.decision(preparedQuery.eval(input));
+    if (!Boolean.TRUE.equals(decision)) {
+      throw new IllegalStateException("rbac/allow should be true for the fixture input, got: " + decision);
+    }
   }
 
   private Engine buildEngine() {
@@ -82,17 +89,9 @@ public class EvaluatorBenchmark {
     bh.consume(engine.prepareForEvaluation().withEntrypoint(ENTRYPOINT).build());
   }
 
-  /** Single evaluation latency using a warmed prepared query. */
+  /** Average time to evaluate the warmed prepared query. */
   @Benchmark
-  public List<Object> singleEval() {
-    return preparedQuery.eval(input);
-  }
-
-  /** Steady-state evaluation throughput using a warmed prepared query. */
-  @Benchmark
-  @BenchmarkMode(Mode.Throughput)
-  @OutputTimeUnit(TimeUnit.SECONDS)
-  public List<Object> steadyStateEval() {
+  public List<Object> eval() {
     return preparedQuery.eval(input);
   }
 }
