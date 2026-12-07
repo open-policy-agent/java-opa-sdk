@@ -12,6 +12,9 @@ dependencies {
     implementation(platform("tools.jackson:jackson-bom:3.1.9"))
     implementation("tools.jackson.core:jackson-databind")
     implementation("tools.jackson.dataformat:jackson-dataformat-yaml")
+    // GoYaml reads data.yaml from snakeyaml-engine's event stream, so its version is part of the
+    // digest; yaml-digest-cases.txt (YamlDigestCasesTest) checks every bump against OPA.
+    implementation("org.snakeyaml:snakeyaml-engine:3.0.1")
     implementation("org.apache.commons:commons-compress:1.28.0")
     // opa-jackson provides the PolicyReader/BundleParser SPI implementations and the
     // RegoValueModule. Test code in this module bridges JsonNode <-> RegoObject via that module.
