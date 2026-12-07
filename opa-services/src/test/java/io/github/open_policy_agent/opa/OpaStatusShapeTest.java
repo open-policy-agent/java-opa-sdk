@@ -187,9 +187,16 @@ class OpaStatusShapeTest {
     assertTrue(time(failedAgain, "last_successful_request").isBefore(time(failedAgain, "last_request")));
   }
 
-  private static void assertNoSuccessAfter(JsonNode status, Instant injected) {
+  /**
+   * Checks that the failing poll this report describes did not record a success. That poll started
+   * at {@code last_request} and polls run one at a time, so every success time must come from an
+   * earlier poll. (Comparing with a clock reading taken when the bad body was swapped in races a
+   * poll of the good body that is already in flight.)
+   */
+  private static void assertNoSuccessInFailedPoll(JsonNode status) {
+    final Instant pollStart = time(status, "last_request");
     for (String field : SUCCESS_TIMES) {
-      assertFalse(time(status, field).isAfter(injected), field + ": " + status + " injected " + injected);
+      assertTrue(time(status, field).isBefore(pollStart), field + " is not before last_request: " + status);
     }
   }
 
@@ -399,7 +406,6 @@ class OpaStatusShapeTest {
   void anUnloadableBundleDoesNotAdvanceTheDownloadTimestamps() throws Exception {
     startWithBundleA("rev-1");
 
-    final Instant injected = Instant.now();
     bodies.put("/bundles/a.tar.gz", unloadableBundle("a", "rev-2"));
     final JsonNode failed = awaitBundle("a", b -> b.has("code"));
     final JsonNode failedAgain =
@@ -408,7 +414,8 @@ class OpaStatusShapeTest {
     assertEquals("bundle_error", failed.path("code").asString());
     assertFalse(failed.path("message").asString().isEmpty(), failed.toString());
     assertEquals("rev-1", failedAgain.path("active_revision").asString());
-    assertNoSuccessAfter(failedAgain, injected);
+    assertNoSuccessInFailedPoll(failed);
+    assertNoSuccessInFailedPoll(failedAgain);
   }
 
   /** Serves a discovery update whose {@code .manifest} is not JSON, after a good first load. */
@@ -436,13 +443,13 @@ class OpaStatusShapeTest {
   void aDiscoveryBundleThatFailsToLoadDoesNotAdvanceTheDownloadTimestamps() throws Exception {
     startWithDiscovery("", "{}");
 
-    final Instant injected = Instant.now();
     serveMalformedDiscoveryManifest();
     final JsonNode failed = awaitDiscovery(d -> d.has("code"));
     final JsonNode failedAgain =
         awaitDiscovery(d -> d.has("code") && time(d, "last_request").isAfter(time(failed, "last_request")));
 
-    assertNoSuccessAfter(failedAgain, injected);
+    assertNoSuccessInFailedPoll(failed);
+    assertNoSuccessInFailedPoll(failedAgain);
   }
 
   @Test
