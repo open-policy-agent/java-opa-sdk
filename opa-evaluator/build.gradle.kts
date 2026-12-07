@@ -21,7 +21,7 @@ dependencies {
     testImplementation("org.json:json:20260814")
     testImplementation("org.assertj:assertj-core:3.27.7")
     testImplementation("org.skyscreamer:jsonassert:1.5.3")
-    testImplementation("org.mockito:mockito-core:5.24.0")
+    testImplementation("org.mockito:mockito-core:5.25.0")
     testImplementation(project(":opa-builtins"))
 }
 

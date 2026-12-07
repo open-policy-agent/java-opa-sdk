@@ -9,7 +9,7 @@ repositories {
 dependencies {
     api(project(":opa-evaluator"))
 
-    implementation("com.nimbusds:nimbus-jose-jwt:10.10")
+    implementation("com.nimbusds:nimbus-jose-jwt:10.11")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.86")
     implementation(platform("tools.jackson:jackson-bom:3.1.9"))
     implementation("tools.jackson.core:jackson-databind")
