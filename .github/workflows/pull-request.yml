@@ -200,9 +200,11 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       # Builds every module's artifacts (jars, sources jars, the cli start scripts), which the test
-      # job does not, and compiles the test sources even on documentation-only PRs. Test execution
-      # and lint are covered by their own jobs, so this deliberately runs no test/check tasks.
-      - run: ./gradlew assemble testClasses
+      # job does not, and compiles the test and benchmark sources even on documentation-only PRs.
+      # Test execution and lint are covered by their own jobs, so this deliberately runs no
+      # test/check tasks; the benchmarks are only compiled, since shared runners are too noisy to
+      # time them.
+      - run: ./gradlew assemble testClasses jmhClasses
 
   test:
     name: Test (Java ${{ matrix.java }})
