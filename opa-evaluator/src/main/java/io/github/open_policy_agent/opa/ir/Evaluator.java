@@ -224,7 +224,10 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                     if (frame.shouldBreak()) {
                       ctx.traceBreak();
                       frame.decrementBreakTarget();
-                      return true;
+                      // A break that exits this block leaves it early, so it did not complete: a
+                      // NotStmt or WithStmt wrapping it must see it as undefined, as in OPA's planner
+                      // semantics, not as a block that ran to the end.
+                      return false;
                     }
                   }
                   nestedBlockIndex++;
