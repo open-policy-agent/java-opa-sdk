@@ -12,6 +12,7 @@ import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.ast.types.RegoSet;
 import io.github.open_policy_agent.opa.ast.types.RegoString;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
+import io.github.open_policy_agent.opa.ir.EvalInternalError;
 import io.github.open_policy_agent.opa.logging.Logger;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
 import io.github.open_policy_agent.opa.rego.PrintHook;
@@ -214,7 +215,30 @@ public class PrintBuiltinsTest {
     props.put(new RegoString("key"), new RegoString("val"));
     RegoObject obj = new RegoObject(props);
     printBuiltins.internalPrint(ctxWithHook(hook), operands(setOf(obj)));
-    assertEquals(List.of("{\"key\":\"val\"}"), hook.messages);
+    assertEquals(List.of("{\"key\": \"val\"}"), hook.messages);
+  }
+
+  @Test
+  public void testPrintSet() {
+    CollectingHook hook = new CollectingHook();
+    printBuiltins.internalPrint(ctxWithHook(hook), operands(setOf(setOf(new RegoString("b"), new RegoString("a")))));
+    assertEquals(List.of("{\"a\", \"b\"}"), hook.messages);
+  }
+
+  @Test
+  public void testPrintEmptySet() {
+    CollectingHook hook = new CollectingHook();
+    printBuiltins.internalPrint(ctxWithHook(hook), operands(setOf(setOf())));
+    assertEquals(List.of("set()"), hook.messages);
+  }
+
+  @Test
+  public void testPrintNestedStringsQuoted() {
+    CollectingHook hook = new CollectingHook();
+    RegoArray arr = new RegoArray();
+    arr.addValue(new RegoString("a\"b"));
+    printBuiltins.internalPrint(ctxWithHook(hook), operands(setOf(arr)));
+    assertEquals(List.of("[\"a\\\"b\"]"), hook.messages);
   }
 
   @Test
@@ -249,6 +273,22 @@ public class PrintBuiltinsTest {
     CollectingHook hook = new CollectingHook();
     RegoValue result = printBuiltins.internalPrint(ctxWithHook(hook), operands());
     assertEquals(RegoBoolean.TRUE, result);
+    assertTrue(hook.messages.isEmpty());
+  }
+
+  @Test
+  public void testUnwrappedPrimitivePartPrinted() {
+    CollectingHook hook = new CollectingHook();
+    printBuiltins.internalPrint(ctxWithHook(hook), operands(new RegoString("n ="), new RegoBigInt(BigInteger.ONE)));
+    assertEquals(List.of("n = 1"), hook.messages);
+  }
+
+  @Test
+  public void testUnwrappedCompositePartIsInternalError() {
+    CollectingHook hook = new CollectingHook();
+    EvalInternalError e = assertThrows(EvalInternalError.class,
+        () -> printBuiltins.internalPrint(ctxWithHook(hook), operands(setOf(new RegoString("a")), new RegoArray())));
+    assertEquals("eval_internal_error: illegal argument type: array", e.getMessage());
     assertTrue(hook.messages.isEmpty());
   }
 
