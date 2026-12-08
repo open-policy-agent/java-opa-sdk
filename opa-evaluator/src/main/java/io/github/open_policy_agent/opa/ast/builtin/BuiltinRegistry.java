@@ -6,7 +6,6 @@ import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import io.github.open_policy_agent.opa.ast.builtin.impls.AggregateBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.ArithmeticBuiltins;
