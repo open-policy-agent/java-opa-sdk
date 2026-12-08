@@ -56,7 +56,8 @@ Note: String builtins (`contains`, `concat`, `split`, `sprintf`, `trim`, etc.) a
 | `regex.find_n`, `regex.find_all_string_submatch_n` | Yes |
 | `regex.globs_match`, `regex.template_match`, `regex.replace` | Yes |
 | **Glob** | |
-| `glob.match`, `glob.quote_meta` | No |
+| `glob.match`| No |
+| `glob.quote_meta`| Yes |
 | **Types** | |
 | `is_array`, `is_boolean`, `is_null`, `is_number` | Yes |
 | `is_object`, `is_set`, `is_string`, `type_name` | Yes |
