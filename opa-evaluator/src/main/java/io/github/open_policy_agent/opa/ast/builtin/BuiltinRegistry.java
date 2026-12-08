@@ -1,5 +1,5 @@
 package io.github.open_policy_agent.opa.ast.builtin;
-
+import java.util.stream.Stream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.ServiceLoader;
