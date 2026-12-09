@@ -2,12 +2,14 @@ package io.github.open_policy_agent.opa.ast.types;
 
 import java.math.BigInteger;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import io.github.open_policy_agent.opa.ast.builtin.BuiltinError;
 
 public final class TypeUtils {
 
   private static final int SCAN_BLOCK = 512;
+  private static final Pattern JSON_NUMBER = Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
   // Up to this many characters, sign included, an integer string always fits a long.
   private static final int MAX_LONG_CHARS = 18;
 
@@ -35,6 +37,11 @@ public final class TypeUtils {
       return clazz.getSimpleName();
     }
     return name;
+  }
+
+  /** Whether the text is a number as JSON writes it, so it can be copied into JSON output unchanged. */
+  public static boolean isJsonNumber(String text) {
+    return JSON_NUMBER.matcher(text).matches();
   }
 
   /**
@@ -68,14 +75,14 @@ public final class TypeUtils {
 
   // Whole numbers written with a fraction or exponent compare as integers, but remember their
   // float text so sprintf formats them like OPA does. Fresh instances keep the RegoInt32 cache clean.
-  private static RegoNumber floatTextInteger(long longValue) {
+  private static RegoNumber floatTextInteger(long longValue, String text) {
     if (longValue >= Integer.MIN_VALUE && longValue <= Integer.MAX_VALUE) {
       RegoInt32 i = new RegoInt32(String.valueOf(longValue));
-      i.setFloatText(true);
+      i.setSourceText(text);
       return i;
     }
     RegoBigInt b = new RegoBigInt(longValue);
-    b.setFloatText(true);
+    b.setSourceText(text);
     return b;
   }
 
@@ -219,13 +226,9 @@ public final class TypeUtils {
     // Check if it's a whole number and convert to integer type
     // BUT only if it's within the range of a long (to avoid overflow)
     if (isWholeNumberInLongRange(d)) {
-      return floatTextInteger((long) d);
+      return floatTextInteger((long) d, number);
     }
 
-    // If the value is infinite, preserve the original string
-    if (Double.isInfinite(d)) {
-      return new RegoDecimal(d, number);
-    }
-    return new RegoDecimal(d);
+    return new RegoDecimal(d, number);
   }
 }

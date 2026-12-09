@@ -117,7 +117,7 @@ public class ArithmeticBuiltins {
   public RegoValue ceil_f(EvaluationContext ctx, RegoValue[] args) {
     RegoNumber x = getArg(args, 0, RegoNumber.class);
 
-    return x.isDecimal() ? roundDecimal(x, RoundingMode.CEILING) : x;
+    return x.isDecimal() ? roundDecimal(x, RoundingMode.CEILING) : withoutText(x);
   }
 
   @OpaBuiltin(
@@ -129,7 +129,7 @@ public class ArithmeticBuiltins {
   public RegoValue round_f(EvaluationContext ctx, RegoValue[] args) {
     RegoNumber x = getArg(args, 0, RegoNumber.class);
 
-    return x.isDecimal() ? roundDecimal(x, RoundingMode.HALF_UP) : x;
+    return x.isDecimal() ? roundDecimal(x, RoundingMode.HALF_UP) : withoutText(x);
   }
 
   @OpaBuiltin(
@@ -142,7 +142,12 @@ public class ArithmeticBuiltins {
   public RegoValue floor_f(EvaluationContext ctx, RegoValue[] args) {
     RegoNumber x = getArg(args, 0, RegoNumber.class);
 
-    return x.isDecimal() ? roundDecimal(x, RoundingMode.FLOOR) : x;
+    return x.isDecimal() ? roundDecimal(x, RoundingMode.FLOOR) : withoutText(x);
+  }
+
+  // Rounding makes a new number, so it carries no text, as in OPA (floor(1.0) is 1)
+  private static RegoNumber withoutText(RegoNumber x) {
+    return x.getSourceText() == null ? x : (RegoNumber) integer(x.getBigIntValue());
   }
 
   // On the double's exact binary value (not its shortest text), HALF_UP rounds ties away from

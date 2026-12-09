@@ -21,4 +21,12 @@ public interface RegoNumber extends RegoValue {
     return isDecimal();
   }
 
+  /**
+   * The text the number was parsed from, as written (for example {@code 2.50}, {@code 1e3} or
+   * {@code +1.0}), or {@code null} for a number that was not parsed from text.
+   */
+  default String getSourceText() {
+    return null;
+  }
+
 }

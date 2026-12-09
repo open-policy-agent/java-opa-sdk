@@ -5,7 +5,7 @@ import java.util.Objects;
 
 public class RegoInt32 implements RegoValue, RegoNumber {
   private Integer value;
-  private boolean floatText;
+  private String sourceText;
 
   private static final RegoInt32[] INSTANCES =
       new RegoInt32[] {
@@ -46,6 +46,7 @@ public class RegoInt32 implements RegoValue, RegoNumber {
 
   public void setValue(Integer i) {
     this.value = i;
+    this.sourceText = null;
   }
 
   public Integer getValue() {
@@ -64,11 +65,16 @@ public class RegoInt32 implements RegoValue, RegoNumber {
 
   @Override
   public boolean isFloatText() {
-    return floatText;
+    return sourceText != null;
   }
 
-  void setFloatText(boolean floatText) {
-    this.floatText = floatText;
+  @Override
+  public String getSourceText() {
+    return sourceText;
+  }
+
+  void setSourceText(String sourceText) {
+    this.sourceText = sourceText;
   }
 
   public static RegoInt32 of(Integer i) {
@@ -109,6 +115,6 @@ public class RegoInt32 implements RegoValue, RegoNumber {
 
   @Override
   public String toString() {
-    return value==null?"null":value.toString();
+    return sourceText != null ? sourceText : value == null ? "null" : value.toString();
   }
 }

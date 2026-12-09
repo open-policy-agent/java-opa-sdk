@@ -712,6 +712,12 @@ This SDK implements 139+ of OPA's ~180 builtin functions:
 
 For the full detailed list, see the [builtins README](opa-builtins/README.md).
 
+### Number text
+
+OPA keeps the text a number was written with (`1.0`, `2.50`, `1e3`) wherever the value is passed through or printed unchanged, for example by `json.marshal`. This SDK does the same for numbers
+in a policy and for those `to_number` parses, in `json.marshal`, template strings, `print` and values nested in `sprintf`. It does not for numbers that arrive as parsed data: JSON input, bundle data and
+`json.unmarshal` give the SDK a plain number, so `2.50` is printed as `2.5`. Results returned to Java callers are `Double` and `Integer`, which hold no text either.
+
 ## Releasing
 
 Releases are automated via GitHub Actions. Pushing a tag triggers the [Publish Release](.github/workflows/post-tag.yaml) workflow which runs tests, publishes all modules to Maven Central, and creates a GitHub Release.

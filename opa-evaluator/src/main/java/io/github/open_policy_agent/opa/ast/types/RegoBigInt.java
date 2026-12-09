@@ -5,7 +5,7 @@ import java.util.Objects;
 
 public class RegoBigInt implements RegoValue, RegoNumber {
   private BigInteger value;
-  private boolean floatText;
+  private String sourceText;
 
   public RegoBigInt(BigInteger i) {
     this.value = i;
@@ -17,6 +17,7 @@ public class RegoBigInt implements RegoValue, RegoNumber {
 
   public void setValue(BigInteger i) {
     this.value = i;
+    this.sourceText = null;
   }
 
   public BigInteger getValue() {
@@ -39,11 +40,16 @@ public class RegoBigInt implements RegoValue, RegoNumber {
 
   @Override
   public boolean isFloatText() {
-    return floatText;
+    return sourceText != null;
   }
 
-  void setFloatText(boolean floatText) {
-    this.floatText = floatText;
+  @Override
+  public String getSourceText() {
+    return sourceText;
+  }
+
+  void setSourceText(String sourceText) {
+    this.sourceText = sourceText;
   }
 
   @Override
@@ -76,6 +82,6 @@ public class RegoBigInt implements RegoValue, RegoNumber {
 
   @Override
   public String toString() {
-    return value==null?"null":value.toString();
+    return sourceText != null ? sourceText : value == null ? "null" : value.toString();
   }
 }
