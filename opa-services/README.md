@@ -372,13 +372,18 @@ deprecated. They are only used when `reporting` does not set both delays.
 
 ### Decision log delivery
 
-An upload counts as delivered when the service answers with a 2xx status. Events are sent in chunks
-of at most `decision_logs.reporting.upload_size_limit_bytes` (default `32768`). A chunk the service
-does not accept, because of a transport error or any other status, stays in the buffer with every
-event after it and is sent again with the next upload, ahead of newer events. The buffer holds at
-most `decision_logs.reporting.buffer_size_limit_events` events (default `10000`, must be higher than
-0); beyond that, the oldest are dropped. Reaching the limit starts an upload in the background, and
-after a failed upload that does not happen again for a second.
+An upload counts as delivered when the service answers with a 2xx status. As in OPA, events are sent
+as gzip-compressed JSON arrays (`Content-Encoding: gzip`), in chunks of at most
+`decision_logs.reporting.upload_size_limit_bytes` (default `32768`) after compression. A limit below
+`90` or above `4294967296` is raised or lowered to that bound, with a warning. An event that exceeds
+the limit on its own is sent without its `nd_builtin_cache`, or dropped with an error if it still
+does not fit.
+
+A chunk the service does not accept, because of a transport error or any other status, stays in the
+buffer with every event after it and is sent again with the next upload, ahead of newer events. The
+buffer holds at most `decision_logs.reporting.buffer_size_limit_events` events (default `10000`, must
+be higher than 0); beyond that, the oldest are dropped. Reaching the limit starts an upload in the
+background, and after a failed upload that does not happen again for a second.
 
 When the instance is closed, the plugin uploads what is still buffered and waits for the service to
 answer, for at most the service's `response_header_timeout_seconds`. Events that cannot be delivered

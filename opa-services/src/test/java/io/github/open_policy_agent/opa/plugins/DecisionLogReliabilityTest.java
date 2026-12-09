@@ -5,20 +5,28 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpServer;
+import io.github.open_policy_agent.opa.ast.types.RegoString;
+import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.config.Config;
 import io.github.open_policy_agent.opa.plugins.DiscoveryTestSupport.RecordingLogger;
+import io.github.open_policy_agent.opa.rego.EvaluationContext;
 import io.github.open_policy_agent.opa.storage.InMem;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
+import java.util.Random;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +45,9 @@ class DecisionLogReliabilityTest {
   private final RecordingLogger logger = new RecordingLogger();
   private final List<String> accepted = new CopyOnWriteArrayList<>();
   private final List<String> requestBodies = new CopyOnWriteArrayList<>();
+  private final List<Integer> requestSizes = new CopyOnWriteArrayList<>();
+  private final List<String> contentTypes = new CopyOnWriteArrayList<>();
+  private final List<String> contentEncodings = new CopyOnWriteArrayList<>();
   private final Queue<Integer> scripted = new ConcurrentLinkedQueue<>();
   private volatile Long uploadSizeLimit;
   private volatile String resource = "/logs";
@@ -79,7 +90,12 @@ class DecisionLogReliabilityTest {
     created.createContext(
         "/logs",
         exchange -> {
-          final String body = new String(exchange.getRequestBody().readAllBytes());
+          final byte[] raw = exchange.getRequestBody().readAllBytes();
+          final boolean gzip = "gzip".equals(exchange.getRequestHeaders().getFirst("Content-Encoding"));
+          final String body = gzip ? GzipChunkEncoderTest.gunzip(raw) : new String(raw, StandardCharsets.UTF_8);
+          contentTypes.add(String.valueOf(exchange.getRequestHeaders().getFirst("Content-Type")));
+          contentEncodings.add(String.valueOf(exchange.getRequestHeaders().getFirst("Content-Encoding")));
+          requestSizes.add(raw.length);
           requestBodies.add(body);
           arrived.countDown();
           try {
@@ -155,6 +171,13 @@ class DecisionLogReliabilityTest {
     for (String id : ids) {
       plugin.logDecision(id, input, result, "data.authz.allow", 0, null, null);
     }
+  }
+
+  /** Random hex, which gzip shrinks to only about half its length. */
+  private static String noise(int bytes) {
+    final byte[] random = new byte[bytes];
+    new Random(bytes).nextBytes(random);
+    return HexFormat.of().formatHex(random);
   }
 
   /** The decision ids in the batches the server accepted, in arrival order. */
@@ -350,24 +373,43 @@ class DecisionLogReliabilityTest {
     assertEquals(List.of("d1", "d2", "d3", "d4", "d5"), ids);
   }
 
-  private static int events(String body) {
-    return MAPPER.readTree(body).size();
+  private static String[] ids(int count) {
+    return IntStream.rangeClosed(1, count).mapToObj(i -> "d" + i).toArray(String[]::new);
+  }
+
+  // ---- encoding ----
+
+  @Test
+  void uploadsAreGzipCompressedJson() throws Exception {
+    startPlugin(null, 5, true);
+    log("d1", "d2");
+
+    plugin.flush();
+    awaitAccepted(2);
+
+    assertEquals(List.of("gzip"), contentEncodings);
+    assertEquals(List.of("application/json"), contentTypes);
+    assertEquals(List.of("d1", "d2"), acceptedIds());
   }
 
   @Test
-  void anUploadIsSplitIntoChunksOfAtMostTheUploadSizeLimit() throws Exception {
+  void anUploadIsSplitIntoChunksOfAtMostTheUploadSizeLimitAfterCompression() throws Exception {
     uploadSizeLimit = 700L;
     startPlugin(null, 5, true);
-    log("d1", "d2", "d3", "d4", "d5", "d6");
+    final String[] ids = ids(60);
+    log(ids);
 
     plugin.flush();
-    awaitAccepted(6);
+    awaitAccepted(ids.length);
 
     assertTrue(requestBodies.size() > 1, "expected several chunks, got " + requestBodies.size());
-    for (String body : requestBodies) {
-      assertTrue(body.length() <= 700 || events(body) == 1, "chunk of " + body.length() + " bytes");
+    for (int size : requestSizes) {
+      assertTrue(size <= 700, "chunk of " + size + " compressed bytes");
     }
-    assertEquals(List.of("d1", "d2", "d3", "d4", "d5", "d6"), acceptedIds());
+    assertTrue(
+        requestBodies.stream().anyMatch(body -> body.length() > 700),
+        "the limit is on the compressed body, so a chunk holds more JSON than that");
+    assertEquals(List.of(ids), acceptedIds());
   }
 
   @Test
@@ -376,18 +418,74 @@ class DecisionLogReliabilityTest {
     scripted.add(200);
     scripted.add(500);
     startPlugin(null, 5, true);
-    log("d1", "d2", "d3", "d4", "d5", "d6");
+    final String[] ids = ids(60);
+    log(ids);
 
     plugin.flush();
     settle();
     final List<String> firstChunk = acceptedIds();
     assertFalse(firstChunk.isEmpty());
-    assertTrue(firstChunk.size() < 6);
+    assertTrue(firstChunk.size() < ids.length);
 
     plugin.flush();
-    awaitAccepted(6);
+    awaitAccepted(ids.length);
 
-    assertEquals(List.of("d1", "d2", "d3", "d4", "d5", "d6"), acceptedIds());
+    assertEquals(List.of(ids), acceptedIds());
+  }
+
+  @Test
+  void anEventLargerThanTheLimitOnItsOwnIsDroppedAndTheRestDelivered() throws Exception {
+    uploadSizeLimit = 400L;
+    startPlugin(null, 5, true);
+    log("d1");
+    plugin.logDecision(
+        "big",
+        MAPPER.createObjectNode().put("note", noise(1000)),
+        MAPPER.createObjectNode().put("allow", true),
+        "data.authz.allow",
+        0,
+        null,
+        null);
+    log("d2");
+
+    plugin.flush();
+    awaitAccepted(2);
+
+    assertEquals(List.of("d1", "d2"), acceptedIds());
+    assertEquals(0, plugin.getDecisionLogs().pending(), "the dropped event is not kept for a retry");
+    assertTrue(logger.contains("No ND cache to drop"), logger.lines()::toString);
+  }
+
+  @Test
+  void anEventLargerThanTheLimitIsSentWithoutItsNdCacheWhenThatIsEnough() throws Exception {
+    uploadSizeLimit = 400L;
+    startPlugin(null, 5, true);
+    final EvaluationContext.CacheCall call =
+        new EvaluationContext.CacheCall(new RegoValue[] {new RegoString(noise(1000))}, new RegoString("x"));
+    plugin.logDecision(
+        "d1",
+        MAPPER.createObjectNode().put("user", "eve"),
+        MAPPER.createObjectNode().put("allow", true),
+        "data.authz.allow",
+        0,
+        null,
+        Map.of("rand.intn", List.of(call)));
+
+    plugin.flush();
+    awaitAccepted(1);
+
+    final JsonNode event = MAPPER.readTree(accepted.get(0)).get(0);
+    assertEquals("d1", event.path("decision_id").asString());
+    assertFalse(event.has("nd_builtin_cache"));
+    assertTrue(logger.contains("ND builtins cache dropped"), logger.lines()::toString);
+  }
+
+  @Test
+  void anUploadSizeLimitBelowOpasMinimumIsRaisedToIt() {
+    uploadSizeLimit = 10L;
+    startPlugin(null, 5, true);
+
+    assertTrue(logger.contains("has been set to the minimum limit (90)"), logger.lines()::toString);
   }
 
   @Test

@@ -337,7 +337,7 @@ public final class ServicePlugin implements Plugin {
 
     void post(String path, String body) {
 
-      HttpRequest.Builder request = newPostRequest(path, body);
+      HttpRequest.Builder request = newPostRequest(path, HttpRequest.BodyPublishers.ofString(body), null);
 
       client
           .sendAsync(request.build(), HttpResponse.BodyHandlers.ofString())
@@ -358,22 +358,36 @@ public final class ServicePlugin implements Plugin {
      * {@link IOException}) and the server's status code, so a caller can decide whether to retry.
      */
     int postSync(String path, String body) throws IOException, InterruptedException {
+      return send(newPostRequest(path, HttpRequest.BodyPublishers.ofString(body), null));
+    }
+
+    /**
+     * Like {@link #postSync(String, String)}, for a gzip-compressed JSON body. It is sent with
+     * {@code Content-Encoding: gzip}, as OPA uploads decision log chunks.
+     */
+    int postGzipSync(String path, byte[] gzippedBody) throws IOException, InterruptedException {
+      return send(newPostRequest(path, HttpRequest.BodyPublishers.ofByteArray(gzippedBody), "gzip"));
+    }
+
+    private int send(HttpRequest.Builder request) throws IOException, InterruptedException {
       // HttpRequest rejects a non-positive timeout, so a service configured with 0 falls back to
       // the default (mirrors BundleDownloader.requestTimeout).
       int timeoutSeconds = responseHeaderTimeoutSeconds > 0 ? responseHeaderTimeoutSeconds : 10;
-      HttpRequest request =
-          newPostRequest(path, body).timeout(Duration.ofSeconds(timeoutSeconds)).build();
-
-      return client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+      return client
+          .send(request.timeout(Duration.ofSeconds(timeoutSeconds)).build(), HttpResponse.BodyHandlers.discarding())
+          .statusCode();
     }
 
-    private HttpRequest.Builder newPostRequest(String path, String body) {
+    private HttpRequest.Builder newPostRequest(String path, HttpRequest.BodyPublisher body, String contentEncoding) {
       HttpRequest.Builder request =
           HttpRequest.newBuilder()
               .uri(buildUri(path))
               .header("Content-Type", "application/json")
               .header("Accept", "application/json")
-              .POST(HttpRequest.BodyPublishers.ofString(body));
+              .POST(body);
+      if (contentEncoding != null) {
+        request.header("Content-Encoding", contentEncoding);
+      }
 
       request = applyCredentials(request);
       return applyHeaders(request);

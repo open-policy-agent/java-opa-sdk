@@ -35,6 +35,10 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - As in OPA, top-level `keys` without a `signing` block verify a signature when one is present but do not require one,
   and the bundle plugin logs OPA's startup warning for such bundles. `data.yaml` and `data.yml` are hashed
   as OPA reads them, which `yaml-digest-cases.txt`, generated from OPA, checks case by case ([#39](https://github.com/open-policy-agent/java-opa-sdk/issues/39)) authored by @sspaink
+- Decision logs are uploaded gzip-compressed with `Content-Encoding: gzip`, as OPA does, and `upload_size_limit_bytes`
+  now caps the compressed size of each chunk. As in OPA, the limit is clamped to between 90 bytes and 4 GiB (a
+  configured `0` used to mean the default), and an event too large on its own is sent without its `nd_builtin_cache`,
+  or dropped with an error, instead of being sent over the limit ([#79](https://github.com/open-policy-agent/java-opa-sdk/issues/79)) authored by @sspaink
 
 ### Miscellaneous
 
