@@ -77,6 +77,30 @@ class RegoValueFormatterTest {
     assertEquals("\"" + newEmoji + "\"", RegoValueFormatter.format(new RegoString(newEmoji)));
   }
 
+  @Test
+  void aSetOfObjectsIsSortedByTheirValues() {
+    assertEquals("{{\"n\": 9}, {\"n\": 10}}", RegoValueFormatter.format(setOf(objectOf("n", 10), objectOf("n", 9))));
+  }
+
+  @Test
+  void aSetOfSetsIsSortedByTheirElements() {
+    final RegoSet small = setOf(RegoInt32.of(5));
+    final RegoSet large = setOf(RegoInt32.of(1), RegoInt32.of(2), RegoInt32.of(3));
+
+    assertEquals("{{1, 2, 3}, {5}}", RegoValueFormatter.format(setOf(small, large)));
+  }
+
+  @Test
+  void stringsInASetAreSortedByCodePoint() {
+    assertEquals("{\"\uff61\", \"\uD83D\uDE00\"}", RegoValueFormatter.format(setOf(new RegoString("\uD83D\uDE00"), new RegoString("\uff61"))));
+  }
+
+  private static RegoObject objectOf(String key, int value) {
+    final RegoObject object = new RegoObject();
+    object.setProp(new RegoString(key), RegoInt32.of(value));
+    return object;
+  }
+
   private static RegoSet setOf(RegoValue... values) {
     final RegoSet set = new RegoSet(false);
     for (RegoValue v : values) {
