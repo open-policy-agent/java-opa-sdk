@@ -1,11 +1,13 @@
 package io.github.open_policy_agent.opa.ast.builtin.impls.utils;
 
 import io.github.open_policy_agent.opa.ast.types.RegoArray;
+import io.github.open_policy_agent.opa.ast.types.RegoDecimal;
 import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.ast.types.RegoSet;
 import io.github.open_policy_agent.opa.ast.types.RegoString;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -50,6 +52,8 @@ public final class RegoValueFormatter {
         sep = ", ";
       }
       sb.append('}');
+    } else if (value instanceof RegoDecimal && Double.isFinite(((RegoDecimal) value).getValue())) {
+      sb.append(BigDecimal.valueOf(((RegoDecimal) value).getValue()).stripTrailingZeros().toPlainString());
     } else {
       sb.append(value);
     }
@@ -120,7 +124,8 @@ public final class RegoValueFormatter {
     }
   }
 
-  // Approximates Go's unicode.IsPrint: graphic characters plus the ASCII space only.
+  // Approximates Go's unicode.IsPrint: graphic characters plus the ASCII space only. Unassigned code points count as
+  // printable, so output does not depend on how new the JDK's Unicode tables are.
   private static boolean isPrint(int cp) {
     if (cp == ' ') {
       return true;
@@ -130,7 +135,6 @@ public final class RegoValueFormatter {
       case Character.FORMAT:
       case Character.SURROGATE:
       case Character.PRIVATE_USE:
-      case Character.UNASSIGNED:
       case Character.SPACE_SEPARATOR:
       case Character.LINE_SEPARATOR:
       case Character.PARAGRAPH_SEPARATOR:

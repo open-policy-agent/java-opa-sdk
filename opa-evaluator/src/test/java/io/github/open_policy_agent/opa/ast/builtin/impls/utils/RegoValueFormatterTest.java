@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.open_policy_agent.opa.ast.types.RegoArray;
 import io.github.open_policy_agent.opa.ast.types.RegoBoolean;
+import io.github.open_policy_agent.opa.ast.types.RegoDecimal;
 import io.github.open_policy_agent.opa.ast.types.RegoInt32;
 import io.github.open_policy_agent.opa.ast.types.RegoNull;
 import io.github.open_policy_agent.opa.ast.types.RegoObject;
@@ -14,6 +15,8 @@ import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 // Expected strings are the output of Go OPA's ast.Value.String() for the same values.
 class RegoValueFormatterTest {
@@ -58,6 +61,20 @@ class RegoValueFormatterTest {
     final String raw = "\u0007\b\f\n\r\t\u000B\u0001\u007F\u00e9\u00a0\u200b\uD83D\uDE00\uDB80\uDC00";
 
     assertEquals("\"\\a\\b\\f\\n\\r\\t\\v\\x01\\x7f\u00e9\\u00a0\\u200b\uD83D\uDE00\\U000f0000\"", RegoValueFormatter.format(new RegoString(raw)));
+  }
+
+  @ParameterizedTest
+  @CsvSource({"1700000000.123,1700000000.123", "0.0005,0.0005", "-2.5,-2.5", "100.25,100.25", "0.1,0.1", "123456.789,123456.789"})
+  void decimalsPrintAsPlainNumbers(double value, String expected) {
+    assertEquals(expected, RegoValueFormatter.format(new RegoDecimal(value)));
+    assertEquals("[" + expected + "]", RegoValueFormatter.format(arrayOf(new RegoDecimal(value))));
+  }
+
+  @Test
+  void aCharacterNewerThanTheJdkIsNotEscaped() {
+    final String newEmoji = new String(Character.toChars(0x1FAE0));
+
+    assertEquals("\"" + newEmoji + "\"", RegoValueFormatter.format(new RegoString(newEmoji)));
   }
 
   private static RegoSet setOf(RegoValue... values) {
