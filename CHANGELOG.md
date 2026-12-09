@@ -35,6 +35,10 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - As in OPA, top-level `keys` without a `signing` block verify a signature when one is present but do not require one,
   and the bundle plugin logs OPA's startup warning for such bundles. `data.yaml` and `data.yml` are hashed
   as OPA reads them, which `yaml-digest-cases.txt`, generated from OPA, checks case by case ([#39](https://github.com/open-policy-agent/java-opa-sdk/issues/39)) authored by @sspaink
+- Strings, objects and sets are now ordered as in OPA: strings by code point (so `"｡"` sorts before `"😀"`), objects by their sorted keys and
+  values (`{"n": 9}` before `{"n": 10}`), and sets by their sorted elements (`{1, 2, 3}` before `{5}`). This changes `sort`, `<`, `>`, `min` and
+  `max` on such values. Objects and sets with the same contents now also compare equal whatever their insertion order, which `equal`, `neq` and
+  the check for conflicting rule values rely on ([#343](https://github.com/open-policy-agent/java-opa-sdk/pull/343)) authored by @kroekle
 
 ### Miscellaneous
 
