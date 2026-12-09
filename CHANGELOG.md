@@ -43,6 +43,7 @@ project adheres to [Semantic Versioning](http://semver.org/).
   values (`{"n": 9}` before `{"n": 10}`), and sets by their sorted elements (`{1, 2, 3}` before `{5}`). This changes `sort`, `<`, `>`, `min` and
   `max` on such values. Objects and sets with the same contents now also compare equal whatever their insertion order, which `equal`, `neq` and
   the check for conflicting rule values rely on ([#343](https://github.com/open-policy-agent/java-opa-sdk/pull/343)) authored by @kroekle
+- `json.marshal`, `json.marshal_with_options` and `yaml.marshal` write a number object key as the number: `{2.5: 1}` gives `{"2.5":1}`; previously the fraction was dropped (`{"2":1}`) ([#346](https://github.com/open-policy-agent/java-opa-sdk/pull/346)) authored by @kroekle
 
 ### Miscellaneous
 

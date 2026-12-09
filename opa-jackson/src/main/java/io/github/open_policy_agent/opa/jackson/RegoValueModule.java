@@ -6,7 +6,6 @@ import io.github.open_policy_agent.opa.ast.types.RegoBoolean;
 import io.github.open_policy_agent.opa.ast.types.RegoDecimal;
 import io.github.open_policy_agent.opa.ast.types.RegoInt32;
 import io.github.open_policy_agent.opa.ast.types.RegoNull;
-import io.github.open_policy_agent.opa.ast.types.RegoNumber;
 import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.ast.types.RegoSet;
 import io.github.open_policy_agent.opa.ast.types.RegoString;
@@ -151,13 +150,10 @@ public class RegoValueModule extends SimpleModule {
       if (key instanceof RegoString) {
         return ((RegoString) key).getValue();
       }
-      if (key instanceof RegoNumber) {
-        return ((RegoNumber) key).getBigIntValue().toString();
-      }
-      // Composite keys (arrays/sets/objects, e.g. the paths produced by walk) are named by their
-      // compact JSON encoding, matching Go-OPA. Re-serializing through the provider keeps nested
-      // values consistent with the rest of the document; RegoValue.toString() would instead leak
-      // Java's collection formatting ("[a, 0]" rather than ["a",0]).
+      // Other keys are named by their compact JSON encoding, matching Go-OPA: numbers as written for values,
+      // and composites (arrays/sets/objects, e.g. the paths produced by walk) in full. Re-serializing through
+      // the provider keeps them consistent with the rest of the document; RegoValue.toString() would instead
+      // leak Java's collection formatting ("[a, 0]" rather than ["a",0]) and drop a number's fraction.
       StringWriter out = new StringWriter();
       try (JsonGenerator keyGen = KEY_FACTORY.createGenerator(p, out)) {
         p.writeValue(keyGen, key);
