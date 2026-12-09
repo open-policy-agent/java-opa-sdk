@@ -3,12 +3,17 @@ package io.github.open_policy_agent.opa.ast.builtin.impls;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.open_policy_agent.opa.ast.types.RegoBigInt;
 import io.github.open_policy_agent.opa.ast.types.RegoBoolean;
+import io.github.open_policy_agent.opa.ast.types.RegoDecimal;
+import io.github.open_policy_agent.opa.ast.types.RegoInt32;
 import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.ast.types.RegoString;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class JsonBuiltinsTest {
 
@@ -71,5 +76,36 @@ class JsonBuiltinsTest {
         (RegoObject) builtins.yamlUnmarshal(new EvaluationContext.Builder().build(), new RegoValue[] {yaml});
 
     assertEquals("v\uFFFD", ((RegoString) result.getProperty("k\uFFFDz")).getValue());
+  }
+
+  @ParameterizedTest
+  @ValueSource(doubles = {2.5, -0.5, 0.25})
+  void marshalWritesADecimalKeyAsTheNumber(double key) {
+    final RegoObject object = new RegoObject();
+    object.setProp(new RegoDecimal(key), RegoInt32.of(1));
+
+    assertEquals(new RegoString("{\"" + key + "\":1}"), marshal(object));
+  }
+
+  @Test
+  void marshalWritesALargeIntegerKeyAsTheNumber() {
+    final RegoObject object = new RegoObject();
+    object.setProp(new RegoBigInt(123456789012L), RegoInt32.of(1));
+
+    assertEquals(new RegoString("{\"123456789012\":1}"), marshal(object));
+  }
+
+  @Test
+  void marshalSortsNumberKeysAsStrings() {
+    final RegoObject object = new RegoObject();
+    object.setProp(RegoInt32.of(10), new RegoString("c"));
+    object.setProp(RegoInt32.of(2), new RegoString("b"));
+    object.setProp(new RegoDecimal(1.5), new RegoString("a"));
+
+    assertEquals(new RegoString("{\"1.5\":\"a\",\"10\":\"c\",\"2\":\"b\"}"), marshal(object));
+  }
+
+  private RegoValue marshal(RegoValue value) {
+    return builtins.marshal(new EvaluationContext.Builder().build(), new RegoValue[] {value});
   }
 }
