@@ -202,16 +202,16 @@ class DecisionLogPluginDropTest {
     ServicePlugin services = mock(ServicePlugin.class);
     ServicePlugin.Service service = mock(ServicePlugin.Service.class);
     when(services.getService("test-service")).thenReturn(service);
-    when(service.postSync(eq("/logs"), anyString())).thenReturn(200);
+    when(service.postGzipSync(eq("/logs"), any(byte[].class))).thenReturn(200);
     manager.registerPlugin("services", services);
 
     logDecision(plugin, "health/live", input("alice"));
     logDecision(plugin, "authz/allow", input("alice"));
     plugin.flush();
 
-    ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-    verify(service).postSync(eq("/logs"), body.capture());
-    JsonNode batch = MAPPER.readTree(body.getValue());
+    ArgumentCaptor<byte[]> body = ArgumentCaptor.forClass(byte[].class);
+    verify(service).postGzipSync(eq("/logs"), body.capture());
+    JsonNode batch = MAPPER.readTree(GzipChunkEncoderTest.gunzip(body.getValue()));
     assertEquals(1, batch.size());
     assertEquals("authz/allow", batch.get(0).get("path").asString());
   }

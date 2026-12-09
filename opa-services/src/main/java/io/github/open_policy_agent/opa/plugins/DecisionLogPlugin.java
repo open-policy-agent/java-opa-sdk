@@ -5,7 +5,6 @@ import io.github.open_policy_agent.opa.config.Config;
 import io.github.open_policy_agent.opa.logging.Logger;
 import io.github.open_policy_agent.opa.metrics.Metrics;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -318,6 +317,7 @@ public final class DecisionLogPlugin implements Plugin {
     private Integer maxDelaySeconds;
     private String resource;
     private Config.ReportingConfig reporting;
+    private GzipChunkEncoder encoder = new GzipChunkEncoder(DEFAULT_UPLOAD_SIZE_LIMIT_BYTES);
     private final PolicyQuery maskPolicy =
         new PolicyQuery("mask", "masking", "mask_decision", Config.DecisionLogsConfig.DEFAULT_MASK_DECISION);
     private final PolicyQuery dropPolicy =
@@ -389,7 +389,29 @@ public final class DecisionLogPlugin implements Plugin {
 
     public DecisionLogs setReporting(Config.ReportingConfig reporting) {
       this.reporting = reporting;
+      this.encoder = new GzipChunkEncoder(uploadSizeLimit(reporting));
       return this;
+    }
+
+    /** {@code upload_size_limit_bytes}, brought into the range OPA accepts with OPA's warning. */
+    private long uploadSizeLimit(Config.ReportingConfig reporting) {
+      final Long configured = reporting != null ? reporting.getUploadSizeLimitBytes() : null;
+      if (configured == null) {
+        return DEFAULT_UPLOAD_SIZE_LIMIT_BYTES;
+      }
+      if (configured > GzipChunkEncoder.MAX_LIMIT) {
+        logger.warn(
+            "the configured `upload_size_limit_bytes` (%d) has been set to the maximum limit (%d)",
+            configured, GzipChunkEncoder.MAX_LIMIT);
+        return GzipChunkEncoder.MAX_LIMIT;
+      }
+      if (configured < GzipChunkEncoder.MIN_LIMIT) {
+        logger.warn(
+            "the configured `upload_size_limit_bytes` (%d) has been set to the minimum limit (%d)",
+            configured, GzipChunkEncoder.MIN_LIMIT);
+        return GzipChunkEncoder.MIN_LIMIT;
+      }
+      return configured;
     }
 
     /**
@@ -859,10 +881,11 @@ public final class DecisionLogPlugin implements Plugin {
     }
 
     /**
-     * Uploads the batch in chunks of at most {@code upload_size_limit_bytes} and waits for each
-     * answer. Returns how many events from the start of the batch were delivered; the rest are to
-     * be kept for another try after a transport failure or a response that is not 2xx. A missing
-     * service cannot be fixed by retrying, so that is logged and the whole batch counts as done.
+     * Uploads the batch in gzip-compressed chunks of at most {@code upload_size_limit_bytes} and
+     * waits for each answer. Returns how many events from the start of the batch were delivered;
+     * the rest are to be kept for another try after a transport failure or a response that is not
+     * 2xx. A missing service cannot be fixed by retrying, so that is logged and the whole batch
+     * counts as done, as does an event too large to upload at all, which is dropped.
      */
     private int upload(List<ObjectNode> batch) {
       final Plugin plugin = manager.getPlugin("services");
@@ -878,13 +901,21 @@ public final class DecisionLogPlugin implements Plugin {
       }
 
       final String path = (resource != null && !resource.isEmpty()) ? resource : "/logs";
-      final List<String> json = batch.stream().map(ObjectNode::toString).toList();
+      final List<byte[]> json = new ArrayList<>(batch.size());
+      for (ObjectNode event : batch) {
+        json.add(MAPPER.writeValueAsBytes(event));
+      }
       int sent = 0;
       while (sent < json.size()) {
-        final int end = chunkEnd(json, sent);
-        final String body = "[" + String.join(",", json.subList(sent, end)) + "]";
+        final GzipChunkEncoder.Chunk chunk = encoder.next(json, sent);
+        if (chunk == null) {
+          if (!fitsWithoutNdCache(batch.get(sent), json, sent)) {
+            sent++; // dropped
+          }
+          continue;
+        }
         try {
-          final int code = svc.postSync(path, body);
+          final int code = svc.postGzipSync(path, chunk.body());
           if (code / 100 != 2) {
             uploadFailed(json.size() - sent, "status " + code);
             return sent;
@@ -897,31 +928,40 @@ public final class DecisionLogPlugin implements Plugin {
           uploadFailed(json.size() - sent, "interrupted");
           return sent;
         }
-        logger.debug("Sent %d decision logs to service '%s'", end - sent, service);
-        sent = end;
+        logger.debug("Sent %d decision logs to service '%s'", chunk.end() - sent, service);
+        sent = chunk.end();
       }
       return sent;
     }
 
-    /** The end of the chunk that starts at {@code start}: as many events as fit the size limit. */
-    private int chunkEnd(List<String> json, int start) {
-      final long limit =
-          reporting != null
-                  && reporting.getUploadSizeLimitBytes() != null
-                  && reporting.getUploadSizeLimitBytes() > 0
-              ? reporting.getUploadSizeLimitBytes()
-              : DEFAULT_UPLOAD_SIZE_LIMIT_BYTES;
-      long size = 2;
-      int end = start;
-      while (end < json.size()) {
-        final long eventSize = json.get(end).getBytes(StandardCharsets.UTF_8).length + 1L;
-        if (end > start && size + eventSize > limit) {
-          break;
-        }
-        size += eventSize;
-        end++;
+    /**
+     * Handles an event that exceeds {@code upload_size_limit_bytes} on its own, as OPA's chunk
+     * encoder does: its {@code nd_builtin_cache} is removed, and if it is still too large, or has no
+     * cache to remove, the event is dropped.
+     *
+     * @return true when the event now fits and is to be encoded again, false when it is dropped
+     */
+    private boolean fitsWithoutNdCache(ObjectNode event, List<byte[]> json, int index) {
+      if (event.remove("nd_builtin_cache") == null) {
+        logger.error(
+            "Log encoding failed: received a decision event size (%d) that exceeded the"
+                + " upload_size_limit_bytes (%d). No ND cache to drop.",
+            json.get(index).length, encoder.limit());
+        return false;
       }
-      return end;
+
+      json.set(index, MAPPER.writeValueAsBytes(event));
+      if (GzipChunkEncoder.gzip(json, index, index + 1).length > encoder.limit()) {
+        logger.error(
+            "Log encoding failed: received a decision event size (%d) that exceeded the"
+                + " upload_size_limit_bytes (%d) even after dropping the ND cache.",
+            json.get(index).length, encoder.limit());
+        return false;
+      }
+      logger.error(
+          "ND builtins cache dropped from this event to fit under maximum upload size limits."
+              + " Increase upload size limit or change usage of non-deterministic builtins.");
+      return true;
     }
 
     private void uploadFailed(int events, String reason) {
