@@ -61,7 +61,24 @@ class RegoValueCompareToTest {
         Arguments.of(RegoBoolean.FALSE, RegoBoolean.TRUE, "Boolean(false) < Boolean(true)"),
         Arguments.of(arrayOf(RegoInt32.of(1)), arrayOf(RegoInt32.of(2)), "Array([1]) < Array([2])"),
         Arguments.of(arrayOf(RegoInt32.of(1)), arrayOf(RegoInt32.of(1), RegoInt32.of(2)),
-            "Array([1]) < Array([1,2])")
+            "Array([1]) < Array([1,2])"),
+        // Strings order by code point, as Go orders UTF-8 bytes, not by UTF-16 unit
+        Arguments.of(new RegoString("\uff61"), new RegoString("\uD83D\uDE00"), "String(U+FF61) < String(U+1F600)"),
+        Arguments.of(new RegoString("\uffff"), new RegoString("\uD83D\uDE00"), "String(U+FFFF) < String(U+1F600)"),
+        // Objects compare their sorted keys and values pairwise, then their size
+        Arguments.of(objectOf("n", RegoInt32.of(9)), objectOf("n", RegoInt32.of(10)), "Object({n:9}) < Object({n:10})"),
+        Arguments.of(objectOf("a", RegoInt32.of(1)), objectOf("b", RegoInt32.of(0)), "Object({a:1}) < Object({b:0})"),
+        Arguments.of(objectOf("m", RegoInt32.of(99)), objectOf("n", RegoInt32.of(10)), "Object({m:99}) < Object({n:10})"),
+        Arguments.of(objectOf("a", RegoInt32.of(1)), objectOf("a", RegoInt32.of(1), "b", RegoInt32.of(2)),
+            "Object({a:1}) < Object({a:1,b:2})"),
+        Arguments.of(objectOf("a", objectOf("x", RegoInt32.of(2))), objectOf("a", objectOf("x", RegoInt32.of(10))),
+            "Object({a:{x:2}}) < Object({a:{x:10}})"),
+        // Sets compare their sorted elements pairwise, then their size
+        Arguments.of(setOf(RegoInt32.of(1), RegoInt32.of(2), RegoInt32.of(3)), setOf(RegoInt32.of(5)), "Set({1,2,3}) < Set({5})"),
+        Arguments.of(setOf(RegoInt32.of(1), RegoInt32.of(2)), setOf(RegoInt32.of(1), RegoInt32.of(2), RegoInt32.of(3)),
+            "Set({1,2}) < Set({1,2,3})"),
+        Arguments.of(setOf(RegoInt32.of(2), RegoInt32.of(9)), setOf(RegoInt32.of(3), RegoInt32.of(4)), "Set({2,9}) < Set({3,4})"),
+        Arguments.of(setOf(new RegoString("a"), new RegoString("c")), setOf(new RegoString("b")), "Set({a,c}) < Set({b})")
     );
   }
 
@@ -81,7 +98,10 @@ class RegoValueCompareToTest {
         Arguments.of(RegoBoolean.FALSE, RegoBoolean.FALSE, "Boolean(false) == Boolean(false)"),
         Arguments.of(RegoNull.INSTANCE, RegoNull.INSTANCE, "Null == Null"),
         Arguments.of(arrayOf(RegoInt32.of(1), RegoInt32.of(2)),
-            arrayOf(RegoInt32.of(1), RegoInt32.of(2)), "Array([1,2]) == Array([1,2])")
+            arrayOf(RegoInt32.of(1), RegoInt32.of(2)), "Array([1,2]) == Array([1,2])"),
+        Arguments.of(objectOf("b", RegoInt32.of(1), "a", RegoInt32.of(2)), objectOf("a", RegoInt32.of(2), "b", RegoInt32.of(1)),
+            "Object({b:1,a:2}) == Object({a:2,b:1})"),
+        Arguments.of(setOf(RegoInt32.of(2), RegoInt32.of(1)), setOf(RegoInt32.of(1), RegoInt32.of(2)), "Set({2,1}) == Set({1,2})")
     );
   }
 
@@ -138,6 +158,26 @@ class RegoValueCompareToTest {
   @MethodSource("allTypes")
   void compareToSelfIsZero(RegoValue value) {
     assertEquals(0, value.compareTo(value));
+  }
+
+  private static RegoObject objectOf(String key, RegoValue value) {
+    final RegoObject object = new RegoObject();
+    object.setProp(new RegoString(key), value);
+    return object;
+  }
+
+  private static RegoObject objectOf(String firstKey, RegoValue firstValue, String secondKey, RegoValue secondValue) {
+    final RegoObject object = objectOf(firstKey, firstValue);
+    object.setProp(new RegoString(secondKey), secondValue);
+    return object;
+  }
+
+  private static RegoSet setOf(RegoValue... values) {
+    final RegoSet set = new RegoSet(false);
+    for (RegoValue v : values) {
+      set.addValue(v);
+    }
+    return set;
   }
 
   private static RegoArray arrayOf(RegoValue... values) {

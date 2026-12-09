@@ -63,4 +63,42 @@ public class CrossTypeComparisonTest {
 
     assertEquals(new RegoArray(List.of(ordered)), sorted);
   }
+
+  @Test
+  public void objectsWithTheSameEntriesAreEqualInAnyInsertionOrder() {
+    final RegoObject first = new RegoObject();
+    first.setProp(new RegoString("b"), RegoInt32.of(1));
+    first.setProp(new RegoString("a"), RegoInt32.of(2));
+    final RegoObject second = new RegoObject();
+    second.setProp(new RegoString("a"), RegoInt32.of(2));
+    second.setProp(new RegoString("b"), RegoInt32.of(1));
+
+    assertEquals(RegoBoolean.TRUE, compare("equal", first, second));
+    assertEquals(RegoBoolean.FALSE, compare("neq", first, second));
+  }
+
+  @Test
+  public void setsWithTheSameElementsAreEqualInAnyInsertionOrder() {
+    final RegoSet first = new RegoSet(false);
+    first.addValue(RegoInt32.of(2));
+    first.addValue(RegoInt32.of(1));
+    final RegoSet second = new RegoSet(false);
+    second.addValue(RegoInt32.of(1));
+    second.addValue(RegoInt32.of(2));
+
+    assertEquals(RegoBoolean.TRUE, compare("equal", first, second));
+    assertEquals(RegoBoolean.FALSE, compare("neq", first, second));
+  }
+
+  @Test
+  public void sortOrdersObjectsByTheirValues() {
+    final RegoObject nine = new RegoObject();
+    nine.setProp(new RegoString("n"), RegoInt32.of(9));
+    final RegoObject ten = new RegoObject();
+    ten.setProp(new RegoString("n"), RegoInt32.of(10));
+
+    final RegoValue sorted = new AggregateBuiltins().sort(ctx, new RegoValue[] {new RegoArray(List.of(ten, nine))});
+
+    assertEquals(new RegoArray(List.of(nine, ten)), sorted);
+  }
 }

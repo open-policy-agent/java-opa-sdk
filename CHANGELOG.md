@@ -39,6 +39,10 @@ project adheres to [Semantic Versioning](http://semver.org/).
   now caps the compressed size of each chunk. As in OPA, the limit is clamped to between 90 bytes and 4 GiB (a
   configured `0` used to mean the default), and an event too large on its own is sent without its `nd_builtin_cache`,
   or dropped with an error, instead of being sent over the limit ([#79](https://github.com/open-policy-agent/java-opa-sdk/issues/79)) authored by @sspaink
+- Strings, objects and sets are now ordered as in OPA: strings by code point (so `"｡"` sorts before `"😀"`), objects by their sorted keys and
+  values (`{"n": 9}` before `{"n": 10}`), and sets by their sorted elements (`{1, 2, 3}` before `{5}`). This changes `sort`, `<`, `>`, `min` and
+  `max` on such values. Objects and sets with the same contents now also compare equal whatever their insertion order, which `equal`, `neq` and
+  the check for conflicting rule values rely on ([#343](https://github.com/open-policy-agent/java-opa-sdk/pull/343)) authored by @kroekle
 
 ### Miscellaneous
 
