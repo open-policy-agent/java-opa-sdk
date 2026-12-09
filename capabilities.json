@@ -837,6 +837,24 @@
       }
     }
   }, {
+    "name" : "internal.template_string",
+    "description" : "Render a template string. Used internally by the compiler when it rewrites string interpolation.",
+    "decl" : {
+      "type" : "function",
+      "args" : [ {
+        "type" : "array",
+        "name" : "parts",
+        "description" : "Template parts from compiler rewrite",
+        "dynamic" : {
+          "type" : "any"
+        }
+      } ],
+      "result" : {
+        "type" : "string",
+        "description" : "The rendered string"
+      }
+    }
+  }, {
     "name" : "intersection",
     "description" : "Returns the intersection of a set of sets.",
     "categories" : [ "sets" ],
