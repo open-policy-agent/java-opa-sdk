@@ -81,7 +81,7 @@ files a `FileSystemBundleLoader` consumes:
 
 Each benchmark names the files its fixture's bundle is made of, and a missing one fails the run.
 Setup also checks that the fixture evaluates to the expected decision, so a bundle that loads
-incompletely fails instead of being timed.
+incompletely, or an evaluator that gets the answer wrong, fails instead of being timed.
 
 The `rbac` fixture is a small role-based access control policy: users hold roles, roles grant
 actions on resources, and a request is allowed when the user's roles cover it (or the user is an
@@ -89,7 +89,9 @@ admin). It is small enough that it mostly measures per-evaluation overhead.
 
 The `inventory` fixture iterates over a list of resources several times, building sets and objects
 and calling string builtins, so costs that grow with data show up there. It has no checked-in
-`data.json`: `InventoryBenchmark` generates the document at each size under test.
+`data.json`: `InventoryBenchmark` generates the document at each size under test, and derives the
+expected decision from it by applying each rule of `inventory.rego` directly. Change the policy and
+`InventoryBenchmark.expectedDecision` together, and check the result against `opa eval`.
 
 ### Regenerating a compiled plan
 

@@ -12,10 +12,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import org.openjdk.jmh.annotations.Benchmark;
@@ -27,6 +30,7 @@ import org.openjdk.jmh.annotations.Scope;
 import org.openjdk.jmh.annotations.Setup;
 import org.openjdk.jmh.annotations.State;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -66,7 +70,8 @@ public class InventoryBenchmark {
 
   @Setup
   public void setup() throws IOException {
-    data = json.writeValueAsBytes(generateData(resources));
+    Map<String, Object> doc = generateData(resources);
+    data = json.writeValueAsBytes(doc);
 
     Path bundleDir = Fixtures.extractBundle(FIXTURE, "plan.json", ".manifest", "inventory.rego");
     Path dataFile = bundleDir.resolve("data.json");
@@ -81,7 +86,7 @@ public class InventoryBenchmark {
             .build();
     preparedQuery = engine.prepareForEvaluation().withEntrypoint(ENTRYPOINT).build();
     input = json.readValue(Fixtures.read(FIXTURE, "input.json"), Object.class);
-    checkDecision(Fixtures.decision(preparedQuery.eval(input)));
+    checkDecision(Fixtures.decision(preparedQuery.eval(input)), expectedDecision(doc, input));
 
     parser =
         Services.loadAtMostOne(BundleParser.class)
@@ -101,24 +106,58 @@ public class InventoryBenchmark {
   }
 
   /**
-   * Fail the run if the decision shows the data was not loaded or not iterated. The decision is a
-   * set of counts, so it is defined even with no data at all; without this check a broken load would
-   * time a near no-op at every size.
+   * Fail the run unless the SDK's decision equals the expected one. The decision is a set of counts,
+   * so it is defined even when the data is missing or a rule evaluates wrongly; without this check
+   * a wrong answer would be timed. Both sides are compared as parsed JSON text, so it doesn't matter
+   * which Java number types they hold.
    */
-  private void checkDecision(Object decision) {
-    if (!(decision instanceof Map<?, ?> counts) || !(counts.get("by_region") instanceof Map<?, ?> byRegion)) {
-      throw new IllegalStateException("Unexpected inventory/decision: " + decision);
-    }
-    long regionTotal = 0;
-    for (Object n : byRegion.values()) {
-      regionTotal += ((Number) n).longValue();
-    }
-    if (regionTotal != resources
-        || ((Number) counts.get("visible")).longValue() == 0
-        || ((Number) counts.get("violations")).longValue() == 0) {
+  private void checkDecision(Object decision, Object expected) {
+    if (!asJson(decision).equals(asJson(expected))) {
       throw new IllegalStateException(
-          "inventory/decision does not reflect " + resources + " generated resources: " + decision);
+          "inventory/decision for " + resources + " resources is " + decision + ", expected " + expected);
     }
+  }
+
+  private JsonNode asJson(Object value) {
+    return json.readTree(json.writeValueAsString(value));
+  }
+
+  /**
+   * Compute the decision {@code inventory.rego} gives for {@code doc} and {@code input} by applying
+   * each of its rules directly, so the expectation holds at any size rather than only the default
+   * ones. At 100, 1,000, and 10,000 resources it matches {@code opa eval} on the same data.
+   */
+  @SuppressWarnings("unchecked")
+  static Map<String, Object> expectedDecision(Map<String, Object> doc, Object input) {
+    List<Object> inputTeams = (List<Object>) ((Map<String, Object>) input).get("teams");
+    Map<String, Map<String, Object>> teams = (Map<String, Map<String, Object>>) doc.get("teams");
+    Set<Object> visible = new HashSet<>();
+    Set<Object> violations = new HashSet<>();
+    Set<Object> unowned = new HashSet<>();
+    Map<String, Integer> byRegion = new HashMap<>();
+    for (Object item : (List<Object>) doc.get("resources")) {
+      Map<String, Object> r = (Map<String, Object>) item;
+      Object id = r.get("id");
+      String region = (String) r.get("region");
+      if (inputTeams.contains(r.get("team"))) {
+        visible.add(id);
+      }
+      if (!((Map<String, Object>) r.get("tags")).containsKey("cost_center")) {
+        violations.add(id + ": missing cost_center tag");
+      }
+      if (Boolean.TRUE.equals(r.get("public")) && region.startsWith("eu-")) {
+        violations.add(id + ": public resource in " + region);
+      }
+      if (!teams.get((String) r.get("team")).containsKey("oncall")) {
+        unowned.add(id);
+      }
+      byRegion.merge(region, 1, Integer::sum);
+    }
+    return Map.of(
+        "visible", visible.size(),
+        "violations", violations.size(),
+        "unowned", unowned.size(),
+        "by_region", byRegion);
   }
 
   /**
