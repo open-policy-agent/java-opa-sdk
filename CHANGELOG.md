@@ -10,6 +10,9 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - `Bundle.manifest` is now a typed, immutable `Manifest` instead of `Map<String, Object>`, and `BundleParser#parseManifest` and
   `ProtoBundleDecoder#decodeManifest` return it. Replace `manifest.get("revision")` with `getRevision()` and wrap existing maps
   with `Manifest.fromMap(...)` ([#69](https://github.com/open-policy-agent/java-opa-sdk/issues/69)) authored by @CD57
+- `TarballBundleLoader` rejects a tarball that carries a `.signatures.json` when no verification key is configured, as
+  OPA's bundle reader does, rather than loading it unchecked. Call `skipSignatureVerification()` to load such a bundle
+  without checking its signature, as `opa eval` and the CLI's `eval` command do ([#39](https://github.com/open-policy-agent/java-opa-sdk/issues/39)) authored by @sspaink
 
 ### Runtime, SDK, Tooling
 
@@ -24,6 +27,14 @@ project adheres to [Semantic Versioning](http://semver.org/).
   decisions under the roots it owns. OPA enforces the same ownership by checking the package of each Rego module.
   Loading also fails if the manifest roots overlap each other, with OPA's `manifest has overlapped roots` error
   ([#63](https://github.com/open-policy-agent/java-opa-sdk/issues/63)) authored by @sspaink
+- Verify signed bundles. A `bundles[_].signing` block, with keys in the top-level `keys` block, makes a signature
+  mandatory: the JWS in `.signatures.json` is verified, every file is checked against its signed digest, and activation
+  fails if anything does not match. Supports `RS*`/`PS*`/`ES*`/`HS*`, `signing.scope` and `signing.exclude_files`, and
+  follows OPA v1.22's rules for finding the signatures file and hashing `data.yaml` and `data.yml`. A bundle that
+  carries a `.signatures.json` when no key is configured is rejected rather than loaded unchecked ([#39](https://github.com/open-policy-agent/java-opa-sdk/issues/39)) authored by @sspaink
+- As in OPA, top-level `keys` without a `signing` block verify a signature when one is present but do not require one,
+  and the bundle plugin logs OPA's startup warning for such bundles. `data.yaml` and `data.yml` are hashed
+  as OPA reads them, which `yaml-digest-cases.txt`, generated from OPA, checks case by case ([#39](https://github.com/open-policy-agent/java-opa-sdk/issues/39)) authored by @sspaink
 
 ### Miscellaneous
 

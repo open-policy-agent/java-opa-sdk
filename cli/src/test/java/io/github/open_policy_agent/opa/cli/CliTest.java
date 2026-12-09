@@ -14,8 +14,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.stream.Stream;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -33,6 +35,7 @@ public class CliTest {
   @TempDir static Path sharedTempDir;
 
   private static String bundleTgz;
+  private static String signedBundleTgz;
 
   @BeforeAll
   static void buildBundleTarball() throws IOException {
@@ -60,6 +63,29 @@ public class CliTest {
       tarOut.finish();
     }
     bundleTgz = target.toString();
+
+    // The same bundle carrying a signature that would not verify: opa eval does not check it.
+    final Path signedTarget = sharedTempDir.resolve("ir_simple_signed.tar.gz");
+    try (TarArchiveInputStream tarIn =
+            new TarArchiveInputStream(new GZIPInputStream(Files.newInputStream(target)));
+        GZIPOutputStream gzipOut = new GZIPOutputStream(Files.newOutputStream(signedTarget));
+        TarArchiveOutputStream tarOut = new TarArchiveOutputStream(gzipOut)) {
+      tarOut.setLongFileMode(TarArchiveOutputStream.LONGFILE_POSIX);
+      TarArchiveEntry entry;
+      while ((entry = tarIn.getNextEntry()) != null) {
+        tarOut.putArchiveEntry(entry);
+        tarIn.transferTo(tarOut);
+        tarOut.closeArchiveEntry();
+      }
+      final byte[] signatures = "{\"signatures\":[\"e30.e30.c2ln\"]}".getBytes(StandardCharsets.UTF_8);
+      final TarArchiveEntry signaturesEntry = new TarArchiveEntry(".signatures.json");
+      signaturesEntry.setSize(signatures.length);
+      tarOut.putArchiveEntry(signaturesEntry);
+      tarOut.write(signatures);
+      tarOut.closeArchiveEntry();
+      tarOut.finish();
+    }
+    signedBundleTgz = signedTarget.toString();
   }
 
   private final ByteArrayOutputStream outContent = new ByteArrayOutputStream();
@@ -102,6 +128,13 @@ public class CliTest {
     final String out = outContent.toString(StandardCharsets.UTF_8);
     assertThat(out).contains("\"result\":true");
     assertThat(out.trim().lines().count()).isEqualTo(1);
+  }
+
+  @Test
+  void evalCommandIgnoresBundleSignaturesAsOpaEvalDoes() {
+    final int exitCode = run("eval", "-b", signedBundleTgz, "-i", INPUT_JSON, ENTRYPOINT);
+    assertThat(exitCode).isZero();
+    assertThat(outContent.toString(StandardCharsets.UTF_8)).contains("\"result\":true");
   }
 
   @Test
