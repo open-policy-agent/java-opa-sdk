@@ -14,6 +14,7 @@ import io.github.open_policy_agent.opa.ast.types.RegoCollection;
 import io.github.open_policy_agent.opa.ast.types.RegoDecimal;
 import io.github.open_policy_agent.opa.ast.types.RegoInt32;
 import io.github.open_policy_agent.opa.ast.types.RegoNull;
+import io.github.open_policy_agent.opa.ast.types.RegoNumber;
 import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.ast.types.RegoSet;
 import io.github.open_policy_agent.opa.ast.types.RegoString;
@@ -89,6 +90,21 @@ public class JsonBuiltins implements BuiltinProvider {
         }
       };
 
+  // JSON keeps the text a number was written with (1.0, 2.50), as OPA does; YAML does not.
+  private static <T extends RegoNumber> ValueSerializer<T> keepingSourceText(ValueSerializer<T> plain) {
+    return new ValueSerializer<>() {
+      @Override
+      public void serialize(T value, JsonGenerator gen, SerializationContext ctx) {
+        final String text = value.getSourceText();
+        if (text != null && TypeUtils.isJsonNumber(text)) {
+          gen.writeNumber(text);
+        } else {
+          plain.serialize(value, gen, ctx);
+        }
+      }
+    };
+  }
+
   private static final ValueSerializer<RegoNull> REGO_NULL_SERIALIZER =
       new ValueSerializer<>() {
         @Override
@@ -99,9 +115,9 @@ public class JsonBuiltins implements BuiltinProvider {
 
   static {
     SimpleModule module = new SimpleModule();
-    module.addSerializer(RegoDecimal.class, REGO_DECIMAL_SERIALIZER);
-    module.addSerializer(RegoBigInt.class, REGO_BIG_INT_SERIALIZER);
-    module.addSerializer(RegoInt32.class, REGO_INT32_SERIALIZER);
+    module.addSerializer(RegoDecimal.class, keepingSourceText(REGO_DECIMAL_SERIALIZER));
+    module.addSerializer(RegoBigInt.class, keepingSourceText(REGO_BIG_INT_SERIALIZER));
+    module.addSerializer(RegoInt32.class, keepingSourceText(REGO_INT32_SERIALIZER));
 
     // findAndAddModules picks up RegoValueModule (from opa-jackson) via SPI so
     // RegoString/RegoArray/RegoObject etc. (de)serialize without annotations on the AST types.

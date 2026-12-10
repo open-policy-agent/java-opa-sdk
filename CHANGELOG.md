@@ -44,6 +44,9 @@ project adheres to [Semantic Versioning](http://semver.org/).
   `max` on such values. Objects and sets with the same contents now also compare equal whatever their insertion order, which `equal`, `neq` and
   the check for conflicting rule values rely on ([#343](https://github.com/open-policy-agent/java-opa-sdk/pull/343)) authored by @kroekle
 - `json.marshal`, `json.marshal_with_options` and `yaml.marshal` write a number object key as the number: `{2.5: 1}` gives `{"2.5":1}`; previously the fraction was dropped (`{"2":1}`) ([#346](https://github.com/open-policy-agent/java-opa-sdk/pull/346)) authored by @kroekle
+- Numbers written with a fraction or exponent in a policy, or parsed by `to_number`, keep their text as OPA does: `json.marshal([1.0, 2.50, 1e3])` gives `[1.0,2.50,1e3]`, and the same
+  holds for template strings, `print` and numbers nested in `sprintf("%v")`. Arithmetic and `yaml.marshal` print the plain number, as in OPA. Numbers parsed from JSON input, bundle data and `json.unmarshal`
+  still print as plain numbers, and so do results returned to Java callers ([#344](https://github.com/open-policy-agent/java-opa-sdk/pull/344)) authored by @kroekle
 
 ### Miscellaneous
 

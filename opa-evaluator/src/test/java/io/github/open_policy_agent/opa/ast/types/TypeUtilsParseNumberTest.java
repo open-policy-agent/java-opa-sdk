@@ -66,8 +66,44 @@ class TypeUtilsParseNumberTest {
     final RegoNumber number = (RegoNumber) TypeUtils.parseStringToNumber(text);
 
     assertEquals(type, number.getClass().getSimpleName());
-    assertEquals(value, number.toString());
+    assertEquals(value, plainValue(number));
     assertEquals(floatText, number.isFloatText());
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      nullValues = "none",
+      value = {
+        "42|none",
+        "0.5|0.5",
+        "2.5|2.5",
+        "2.50|2.50",
+        "0.10|0.10",
+        "0.0005|0.0005",
+        "1700000000.123|1700000000.123",
+        "1.0|1.0",
+        "1e3|1e3",
+        "1E+2|1E+2",
+        "-0.0|-0.0",
+        "0x1p4|0x1p4",
+        "1.0E-5|1.0E-5",
+        "+1.0|+1.0",
+        "1.|1."
+      })
+  void sourceTextIsKeptAsWritten(String text, String expected) {
+    final RegoNumber number = (RegoNumber) TypeUtils.parseStringToNumber(text);
+
+    assertEquals(expected, number.getSourceText());
+    assertEquals(expected == null ? String.valueOf(number.isDecimal() ? number.getDecimalValue() : number.getBigIntValue()) : expected, number.toString());
+  }
+
+  // An infinite double has no digits of its own, so it is shown by the text it came from
+  private static String plainValue(RegoNumber number) {
+    if (!number.isDecimal()) {
+      return number.getBigIntValue().toString();
+    }
+    return Double.isInfinite(number.getDecimalValue()) ? number.getSourceText() : String.valueOf(number.getDecimalValue());
   }
 
   @ParameterizedTest

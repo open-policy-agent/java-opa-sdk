@@ -5,15 +5,15 @@ import java.math.BigInteger;
 
 public class RegoDecimal implements RegoValue, RegoNumber {
   private Double value;
-  private String originalString; // Store original string for numbers that overflow to Infinity
+  private String sourceText;
 
   public RegoDecimal(Double d) {
     this.value = d;
   }
 
-  public RegoDecimal(Double d, String originalString) {
+  public RegoDecimal(Double d, String sourceText) {
     this.value = d;
-    this.originalString = originalString;
+    this.sourceText = sourceText;
   }
 
   // For backwards compatibility - convert Float to Double
@@ -27,6 +27,12 @@ public class RegoDecimal implements RegoValue, RegoNumber {
 
   public void setValue(Double d) {
     this.value = d;
+    this.sourceText = null;
+  }
+
+  @Override
+  public String getSourceText() {
+    return sourceText;
   }
 
   public Object nativeValue() {
@@ -106,10 +112,6 @@ public class RegoDecimal implements RegoValue, RegoNumber {
     if (value == null) {
       return "null";
     }
-    // If we have an original string and the value is infinite, use the original
-    if (Double.isInfinite(value) && originalString != null) {
-      return originalString;
-    }
-    return value.toString();
+    return sourceText != null ? sourceText : value.toString();
   }
 }

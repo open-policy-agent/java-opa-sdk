@@ -52,7 +52,7 @@ public final class RegoValueFormatter {
         sep = ", ";
       }
       sb.append('}');
-    } else if (value instanceof RegoDecimal && Double.isFinite(((RegoDecimal) value).getValue())) {
+    } else if (value instanceof RegoDecimal && Double.isFinite(((RegoDecimal) value).getValue()) && ((RegoDecimal) value).getSourceText() == null) {
       sb.append(BigDecimal.valueOf(((RegoDecimal) value).getValue()).stripTrailingZeros().toPlainString());
     } else {
       sb.append(value);
