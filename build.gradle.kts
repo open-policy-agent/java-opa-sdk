@@ -29,7 +29,7 @@ subprojects {
                 ruleSetFiles = rootProject.files("config/pmd/ruleset.xml")
             }
 
-            if (project.path != ":cli") {
+            if (project.path != ":cli" && project.path != ":benchmarks") {
                 apply(plugin = "com.vanniktech.maven.publish")
 
                 configure<MavenPublishBaseExtension> {

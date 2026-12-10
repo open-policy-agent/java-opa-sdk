@@ -1,0 +1,23 @@
+{
+  "user_roles": {
+    "alice": ["admin"],
+    "bob": ["editor", "reader"],
+    "carol": ["reader"],
+    "dave": ["editor"],
+    "erin": ["reader"]
+  },
+  "role_permissions": {
+    "admin": [
+      {"action": "read", "resource": "server"},
+      {"action": "write", "resource": "server"},
+      {"action": "delete", "resource": "server"}
+    ],
+    "editor": [
+      {"action": "read", "resource": "server"},
+      {"action": "write", "resource": "server"}
+    ],
+    "reader": [
+      {"action": "read", "resource": "server"}
+    ]
+  }
+}
