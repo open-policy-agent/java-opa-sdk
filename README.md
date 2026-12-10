@@ -380,6 +380,9 @@ tick sends a fresh one.
 | `resource` | string | - | Resource path for discovery bundle |
 | `polling.min_delay_seconds` | int | 60 | Minimum delay between polls |
 | `polling.max_delay_seconds` | int | 120 | Maximum delay between polls |
+| `signing.keyid` | string | - | Key in `keys` used to verify the discovery bundle signature |
+| `signing.scope` | string | - | Required `scope` claim for the discovery bundle |
+| `signing.exclude_files` | list | - | Discovery bundle paths to skip during verification |
 
 ### Configuration Loading
 
@@ -434,7 +437,8 @@ Verification follows [OPA's matrix](https://www.openpolicyagent.org/docs/managem
 | yes | neither `signing` nor `keys` | **fail** — a bundle that ships signatures is never loaded unchecked |
 | yes | `signing` block or `keys` | depends on the checks below |
 
-Only a `bundles[_].signing` block makes a signature mandatory, with or without a `keyid`. As in OPA since v1.21.3
+Only a `bundles[_].signing` block (or `discovery.signing`) makes a signature mandatory, with or without
+a `keyid`. As in OPA since v1.21.3
 ([GHSA-g2pf-6v5v-qcc8](https://github.com/open-policy-agent/opa/security/advisories/GHSA-g2pf-6v5v-qcc8)),
 top-level `keys` on their own verify a signed bundle, picking the key from the JWS `kid` header (or the
 deprecated `keyid` payload claim), but accept an unsigned one, and log a warning at startup. Since an
@@ -467,6 +471,38 @@ Notes:
   compatibility with Go-OPA but unused.
 - Verification buffers the whole decompressed bundle in memory, since every file must be checked
   before any of it is loaded. `bundles[_].max_size_bytes` bounds this.
+
+### Signed discovery bundles
+
+Discovery deserves verifying more than any single bundle does: a discovery bundle's payload *is* the
+OPA configuration, so whoever serves it could otherwise rewrite `bundles[_].signing` or `keys` and
+defeat bundle signing entirely.
+
+```yaml
+discovery:
+  service: acmecorp
+  resource: /bundles/discovery.tar.gz
+  signing:
+    keyid: global_key
+
+keys:
+  global_key:
+    key: |
+      -----BEGIN PUBLIC KEY-----
+      MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...
+      -----END PUBLIC KEY-----
+```
+
+The same matrix and the same three checks apply. Two things are specific to discovery:
+
+- **Boot keys are the trust anchor.** The discovery bundle is verified with the keys from the config
+  OPA started with, never with keys from a previously discovered config — otherwise the thing being
+  verified could move its own anchor.
+- **A discovered config may not change a boot key.** Redefining a `keys` entry that the boot config
+  already set is rejected (`updates to keys specified in the boot configuration are not allowed`,
+  matching Go-OPA), since that is exactly how a compromised discovery service would install its own
+  bundle-signing key. Adding new keys, or repeating a boot key verbatim, is fine. This holds whenever
+  the boot config has `keys`, whether or not `discovery.signing` is set.
 
 Programmatic use, without the plugin runtime:
 

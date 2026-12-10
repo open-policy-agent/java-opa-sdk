@@ -1,19 +1,20 @@
 package io.github.open_policy_agent.opa.plugins;
 
+import io.github.open_policy_agent.opa.bundle.KeyConfig;
+import io.github.open_policy_agent.opa.bundle.SignedTarball;
+import io.github.open_policy_agent.opa.bundle.SigningConfig;
 import io.github.open_policy_agent.opa.config.Config;
 import io.github.open_policy_agent.opa.config.EnvInterpolator;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.zip.GZIPInputStream;
-import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
-import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -42,7 +43,7 @@ public final class DiscoveryPlugin implements Plugin {
 
   private static final ObjectMapper MAPPER = JsonMapper.shared();
   private static final Set<String> SUPPORTED_KEYS =
-      Set.of("name", "decision", "prefix", "service", "resource", "polling");
+      Set.of("name", "decision", "prefix", "service", "resource", "polling", "signing");
 
   private PluginManager manager;
   private ScheduledExecutorService scheduler;
@@ -74,6 +75,12 @@ public final class DiscoveryPlugin implements Plugin {
     }
 
     errors.addAll(BundleDownloader.validatePolling(discovery.getPolling(), "Discovery"));
+
+    // Discovery verifies its bundle with the boot keys before the bundle plugin validates them, so
+    // check them here. Go rejects invalid keys when it builds the plugin manager, before discovery.
+    Map<String, KeyConfig> keys = manager.getConfig().getKeys();
+    errors.addAll(BundlePlugin.validateKeys(keys));
+    errors.addAll(BundlePlugin.validateSigning(discovery.getSigning(), keys, "Discovery"));
 
     return errors;
   }
@@ -111,6 +118,14 @@ public final class DiscoveryPlugin implements Plugin {
               .setService(service)
               .setResource(resolveResource(discoveryConfig))
               .setPolling(discoveryConfig.getPolling());
+      // The boot keys are snapshotted here, before any discovered config can replace them: they are
+      // the trust anchor both for verifying the discovery bundle and for detecting a discovered
+      // config that tries to redefine them.
+      plugin.discoveryBundle.setSigning(
+          discoveryConfig.getSigning(), copyKeys(manager.getConfig().getKeys()));
+      if (discoveryConfig.getSigning() == null && BundlePlugin.hasKeys(manager.getConfig().getKeys())) {
+        manager.getLogger().warn("Discovery '%s': " + BundlePlugin.keysWithoutSigningWarning("the discovery bundle"), name);
+      }
     }
 
     return plugin;
@@ -178,6 +193,29 @@ public final class DiscoveryPlugin implements Plugin {
     return path == null ? "" : path.replaceAll("^/+|/+$", "");
   }
 
+  /**
+   * The boot keys copied field by field: {@link KeyConfig} is mutable, so a shallow copy would still
+   * let a later change to the boot config's key objects move the trust anchor.
+   */
+  private static Map<String, KeyConfig> copyKeys(Map<String, KeyConfig> keys) {
+    if (keys == null) {
+      return null;
+    }
+    Map<String, KeyConfig> copy = new HashMap<>();
+    keys.forEach(
+        (id, key) ->
+            copy.put(
+                id,
+                key == null
+                    ? null
+                    : new KeyConfig()
+                        .setKey(key.getKey())
+                        .setPrivateKey(key.getPrivateKey())
+                        .setAlgorithm(key.getAlgorithm())
+                        .setScope(key.getScope())));
+    return copy;
+  }
+
   @Override
   public void start() {
     if (discoveryBundle == null) {
@@ -231,11 +269,21 @@ public final class DiscoveryPlugin implements Plugin {
     private Config discoveredConfig; // Store the last successfully loaded config
     private JsonNode lastMergedTree;
 
+    private SigningConfig signing;
+
+    /** Keys from the boot configuration, captured before discovery can replace them. */
+    private Map<String, KeyConfig> bootKeys;
+
     private DiscoveryBundle(
         String name, PluginManager manager, ServicePlugin.Service service, List<String> configPath) {
       super(name, "discovery", manager, service, false);
       manager.setDiscoveryStatus(status);
       this.configPath = configPath;
+    }
+
+    private void setSigning(SigningConfig signing, Map<String, KeyConfig> bootKeys) {
+      this.signing = signing;
+      this.bootKeys = bootKeys;
     }
 
     @Override
@@ -259,7 +307,12 @@ public final class DiscoveryPlugin implements Plugin {
     @Override
     protected void activateBundle(byte[] bundleData) {
       try {
-        DiscoveryBundleContent content = parseDiscoveryBundle(bundleData);
+        // Parse only the files verification returns: the payload of a discovery bundle is the
+        // configuration itself, so acting on an unverified one would let whoever served it rewrite
+        // bundle signing settings. Uses the boot keys, never keys from a previously discovered
+        // config, so the trust anchor cannot be moved by the thing being verified.
+        DiscoveryBundleContent content =
+            parseDiscoveryBundle(SignedTarball.verify(bundleData, signing, bootKeys, maxSizeBytes));
 
         // Validate: discovery bundles should not contain Rego
         if (content.hasRegoFiles) {
@@ -274,6 +327,25 @@ public final class DiscoveryPlugin implements Plugin {
         status.downloaded(bundleData.length);
 
         final JsonNode selected = selectConfig(content.data, configPath, System.getenv());
+        // A discovered config may not redefine a boot key, or the discovery service could swap in its
+        // own verification key. As in Go, every discovered key is parsed first, and the check applies
+        // whenever boot keys exist and runs before the merge.
+        final Map<String, KeyConfig> discoveredKeys = discoveredKeys(selected);
+        for (Map.Entry<String, KeyConfig> key : discoveredKeys.entrySet()) {
+          final Set<String> invalid = BundlePlugin.validateKey(key.getValue(), key.getKey());
+          if (!invalid.isEmpty()) {
+            throw new IllegalStateException(String.join(", ", invalid));
+          }
+        }
+        if (bootKeys != null && !bootKeys.isEmpty()) {
+          final String clash = findBootKeyOverride(discoveredKeys);
+          if (clash != null) {
+            throw new IllegalStateException(
+                "Discovered configuration changes key '"
+                    + clash
+                    + "', but updates to keys specified in the boot configuration are not allowed");
+          }
+        }
         final DiscoveryMerge.Result merged =
             DiscoveryMerge.merge(manager.getBootConfigTree(), selected, service);
         final String overridden =
@@ -325,39 +397,65 @@ public final class DiscoveryPlugin implements Plugin {
     }
 
     /**
-     * Parse a discovery bundle and extract configuration data.
+     * Find a key the discovered config redefines with different material, or {@code null} if none.
      *
-     * @param bundleData raw tarball bytes
-     * @return parsed bundle content with config and validation flags
+     * <p>Adding new keys is fine, as is repeating a boot key verbatim; only a <em>changed</em>
+     * definition is rejected. Compared field by field rather than via {@code equals}, which {@link
+     * KeyConfig} deliberately does not define.
      */
-    private DiscoveryBundleContent parseDiscoveryBundle(byte[] bundleData) throws IOException {
-      DiscoveryBundleContent content = new DiscoveryBundleContent();
-
-      try (ByteArrayInputStream byteIn = new ByteArrayInputStream(bundleData);
-          GZIPInputStream gzipIn = new GZIPInputStream(byteIn);
-          TarArchiveInputStream tarIn = new TarArchiveInputStream(gzipIn, true)) {
-
-        TarArchiveEntry entry;
-        while ((entry = tarIn.getNextTarEntry()) != null) {
-          String entryName =
-              entry.getName().startsWith("/") ? entry.getName().substring(1) : entry.getName();
-
-          if (!entry.isDirectory()) {
-            if (entryName.endsWith(".rego")) {
-              content.hasRegoFiles = true;
-              manager
-                  .getLogger()
-                  .warn(
-                      "Discovery '%s': Found .rego file '%s' in discovery bundle", name, entryName);
-            } else if (entryName.equals("data.json")) {
-              content.data = MAPPER.readTree(tarIn.readAllBytes());
-            } else if (entryName.equals(".manifest")) {
-              content.revision = MAPPER.readTree(tarIn.readAllBytes()).path("revision").asString("");
-            }
-          }
+    private String findBootKeyOverride(Map<String, KeyConfig> discovered) {
+      for (Map.Entry<String, KeyConfig> entry : discovered.entrySet()) {
+        KeyConfig boot = bootKeys.get(entry.getKey());
+        if (boot != null && !sameKey(boot, entry.getValue())) {
+          return entry.getKey();
         }
       }
+      return null;
+    }
 
+    /** The {@code keys} of a discovered config, which Go requires to be an object when present. */
+    private static Map<String, KeyConfig> discoveredKeys(JsonNode config) {
+      final JsonNode keys = config.path("keys");
+      if (keys.isMissingNode() || keys.isNull()) {
+        return Map.of();
+      }
+      if (!keys.isObject()) {
+        throw new IllegalStateException("invalid keys configuration: expected an object");
+      }
+      return MAPPER.convertValue(keys, new TypeReference<LinkedHashMap<String, KeyConfig>>() {});
+    }
+
+    /** Go compares the key structs, where an unset field and {@code ""} are the same zero value. */
+    private static boolean sameKey(KeyConfig a, KeyConfig b) {
+      return orEmpty(a.getKey()).equals(orEmpty(b.getKey()))
+          && orEmpty(a.getPrivateKey()).equals(orEmpty(b.getPrivateKey()))
+          && orEmpty(a.getAlgorithm()).equals(orEmpty(b.getAlgorithm()))
+          && orEmpty(a.getScope()).equals(orEmpty(b.getScope()));
+    }
+
+    private static String orEmpty(String value) {
+      return value == null ? "" : value;
+    }
+
+    /**
+     * Extract the configuration data from a discovery bundle's files.
+     *
+     * @param files the bundle's files as {@link SignedTarball#verify} returns them
+     * @return parsed bundle content with config and validation flags
+     */
+    private DiscoveryBundleContent parseDiscoveryBundle(Map<String, byte[]> files) {
+      DiscoveryBundleContent content = new DiscoveryBundleContent();
+      for (Map.Entry<String, byte[]> file : files.entrySet()) {
+        String path = file.getKey();
+        if (path.endsWith(".rego")) {
+          content.hasRegoFiles = true;
+          manager.getLogger().warn("Discovery '%s': Found .rego file '%s' in discovery bundle", name, path);
+        } else if (path.equals("data.json")) {
+          content.data = MAPPER.readTree(file.getValue());
+        } else if (path.equals(".manifest")) {
+          content.revision = MAPPER.readTree(file.getValue()).path("revision").asString("");
+        }
+      }
       return content;
     }
   }
