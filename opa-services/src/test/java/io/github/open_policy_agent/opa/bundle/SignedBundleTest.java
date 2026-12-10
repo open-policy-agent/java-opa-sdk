@@ -1,5 +1,7 @@
 package io.github.open_policy_agent.opa.bundle;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -625,6 +627,18 @@ class SignedBundleTest {
     SignedTarball.verify(stripped, null, keys, 10_000_000L);
   }
 
+  /** SignedTarball returns the files it verified, by bundle path and without the signatures file. */
+  @Test
+  void signedTarballReturnsTheVerifiedFiles() throws IOException {
+    byte[] tarball = resource("signed-hs256.tar.gz");
+
+    Map<String, byte[]> files =
+        SignedTarball.verify(tarball, new SigningConfig().setKeyid("default"), hmacKeys(), 10_000_000L);
+
+    assertEquals(List.of("data.json", "src/policy.rego", "plan.json", ".manifest"), List.copyOf(files.keySet()));
+    assertArrayEquals(entryBytes(tarball, "/data.json"), files.get("data.json"));
+  }
+
   @Test
   void rejectsUnsupportedSignaturePlugin() throws IOException {
     byte[] rewritten =
@@ -899,7 +913,7 @@ class SignedBundleTest {
     assertMultipleSignaturesFiles(() -> new TarballBundleLoader("test", twice).load(new InMem()));
     assertMultipleSignaturesFiles(
         () -> SignedTarball.verify(twice, new SigningConfig().setKeyid("default"), hmacKeys(), 10_000_000L));
-    // With nothing configured SignedTarball only scans for the signatures file, and still reports both.
+    // With nothing configured SignedTarball still reports both.
     assertMultipleSignaturesFiles(() -> SignedTarball.verify(twice, null, null, 10_000_000L));
   }
 

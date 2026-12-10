@@ -502,8 +502,7 @@ The same matrix and the same three checks apply. Two things are specific to disc
   already set is rejected (`updates to keys specified in the boot configuration are not allowed`,
   matching Go-OPA), since that is exactly how a compromised discovery service would install its own
   bundle-signing key. Adding new keys, or repeating a boot key verbatim, is fine. This holds whenever
-  the boot config has `keys`, whether or not `discovery.signing` is set — Go's discovery config always
-  carries a `signing` block, synthesizing one from the keys when the config has none.
+  the boot config has `keys`, whether or not `discovery.signing` is set.
 
 Programmatic use, without the plugin runtime:
 

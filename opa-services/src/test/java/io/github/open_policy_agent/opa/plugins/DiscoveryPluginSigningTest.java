@@ -24,6 +24,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
@@ -181,7 +182,7 @@ class DiscoveryPluginSigningTest {
     config.addKey("default", rsaKey());
 
     assertNull(runDiscovery(), "a discovered config must not be able to replace a boot key");
-    verify(mockLogger, atLeastOnce()).error(anyString(), any(), any());
+    assertFailedWith("updates to keys specified in the boot configuration are not allowed");
   }
 
   /**
@@ -203,12 +204,8 @@ class DiscoveryPluginSigningTest {
   }
 
   /**
-   * The boot-key guard does not depend on {@code discovery.signing} being set. Go's discovery config
-   * always carries a {@code Signing} block — {@code v1/plugins/discovery/config.go} synthesizes one
-   * from the keys when the config has none — so its "updates to keys specified in the boot
-   * configuration are not allowed" check is unconditional, and so is this one. Here the bundle is
-   * verified via bare global keys (the {@code keyid} payload claim selects the HMAC key), and the
-   * config it carries still may not replace the boot config's {@code default} key.
+   * The boot-key guard needs only boot keys, not {@code discovery.signing}. The bundle's {@code keyid}
+   * claim selects the HMAC key it is verified with.
    */
   @Test
   void activation_rejectsBootKeyOverrideWithNoDiscoverySigningBlock(@TempDir Path dir)
@@ -258,6 +255,51 @@ class DiscoveryPluginSigningTest {
     assertTrue(
         loggedErrors().stream().anyMatch(m -> m.contains("updates to keys specified in the boot configuration")),
         "expected the boot-key guard to reject it: " + loggedErrors());
+  }
+
+  /**
+   * A key that one discovered config adds does not verify the next discovery bundle: the trust anchor
+   * stays the boot keys. The second bundle is signed with the added key, and its {@code keyid} claim
+   * names it.
+   */
+  @Test
+  void activation_doesNotVerifyWithAKeyAnEarlierDiscoveredConfigAdded(@TempDir Path dir) throws Exception {
+    serve(dir, discoveryBundle("{\"keys\": {\"hmac\": {\"key\": \"mysecret\", \"algorithm\": \"HS256\"}}}"));
+    configureDiscovery(null);
+    config.getDiscovery().setPolling(new Config.PollingConfig().setMinDelaySeconds(1).setMaxDelaySeconds(1));
+    config.addKey("default", rsaKey());
+
+    PluginManager manager = buildManager();
+    DiscoveryPlugin plugin = (DiscoveryPlugin) new DiscoveryPlugin().initialize(manager);
+    plugin.start();
+    try {
+      awaitOutcome(() -> manager.getConfig().getKeys().containsKey("hmac"));
+      assertTrue(manager.getConfig().getKeys().containsKey("hmac"), () -> "the first config must add the key: " + loggedErrors());
+
+      // Renamed into place, so a poll never reads a partly written file.
+      Path next = dir.resolve("next.tar.gz");
+      Files.write(next, resource("signed-discovery-kid-key-override.tar.gz"));
+      Files.move(next, dir.resolve("discovery.tar.gz"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+      awaitOutcome(() -> false);
+    } finally {
+      plugin.stop();
+    }
+    assertFailedWith("verification key corresponding to ID hmac not found");
+  }
+
+  /**
+   * The boot keys are copied when the plugin is initialized, so changing the boot config's key
+   * objects afterwards does not change what the discovery bundle is verified with.
+   */
+  @Test
+  void activation_verifiesWithTheBootKeysAsInitialized(@TempDir Path dir) throws Exception {
+    serve(dir, resource("signed-discovery-kid-key-override.tar.gz"));
+    configureDiscovery(null);
+    config.addKey("hmac", new KeyConfig().setAlgorithm("HS256").setKey("not-the-secret"));
+    config.addKey("default", rsaKey());
+
+    assertNull(runDiscovery(() -> config.getKeys().get("hmac").setKey("mysecret")));
+    assertFailedWith("the signature is not valid for the configured key");
   }
 
   /**
@@ -332,12 +374,18 @@ class DiscoveryPluginSigningTest {
 
   /** Run discovery to completion and return the config it applied, or {@code null} if it failed. */
   private Config runDiscovery() throws InterruptedException {
+    return runDiscovery(() -> {});
+  }
+
+  /** {@link #runDiscovery()}, running {@code afterInitialize} between initializing and starting. */
+  private Config runDiscovery(Runnable afterInitialize) throws InterruptedException {
     PluginManager manager = buildManager();
     // Written on the download thread, read here.
     java.util.concurrent.atomic.AtomicReference<Config> applied = new java.util.concurrent.atomic.AtomicReference<>();
     manager.registerConfigUpdateListener((oldConfig, newConfig) -> applied.set(newConfig));
 
     DiscoveryPlugin plugin = (DiscoveryPlugin) new DiscoveryPlugin().initialize(manager);
+    afterInitialize.run();
     plugin.start();
     awaitOutcome(() -> applied.get() != null);
     plugin.stop();

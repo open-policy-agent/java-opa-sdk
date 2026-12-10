@@ -1261,7 +1261,8 @@ public class Config {
      * than verifying any single bundle: the discovery payload <em>is</em> the configuration, so an
      * unverified one could rewrite {@code bundles[_].signing} or {@code keys} and undermine bundle
      * signing altogether. When set, the discovery bundle must carry a valid {@code
-     * .signatures.json}, and a discovered config may not change any key from the boot config.
+     * .signatures.json}. Whether or not it is set, a discovered config may not change a key from the
+     * boot config.
      */
     public DiscoveryConfig setSigning(SigningConfig signing) {
       this.signing = signing;

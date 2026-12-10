@@ -5,8 +5,6 @@ import io.github.open_policy_agent.opa.bundle.SignedTarball;
 import io.github.open_policy_agent.opa.bundle.SigningConfig;
 import io.github.open_policy_agent.opa.config.Config;
 import io.github.open_policy_agent.opa.config.EnvInterpolator;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -16,10 +14,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.zip.GZIPInputStream;
-import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
-import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
-import org.apache.commons.compress.archivers.tar.TarConstants;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -83,7 +77,7 @@ public final class DiscoveryPlugin implements Plugin {
     errors.addAll(BundleDownloader.validatePolling(discovery.getPolling(), "Discovery"));
 
     // Discovery verifies its bundle with the boot keys before the bundle plugin validates them, so
-    // check them here, as Go does while parsing the discovery config.
+    // check them here. Go rejects invalid keys when it builds the plugin manager, before discovery.
     Map<String, KeyConfig> keys = manager.getConfig().getKeys();
     errors.addAll(BundlePlugin.validateKeys(keys));
     errors.addAll(BundlePlugin.validateSigning(discovery.getSigning(), keys, "Discovery"));
@@ -313,13 +307,12 @@ public final class DiscoveryPlugin implements Plugin {
     @Override
     protected void activateBundle(byte[] bundleData) {
       try {
-        // Verify before parsing: the payload of a discovery bundle is the configuration itself, so
-        // acting on an unverified one would let whoever served it rewrite bundle signing settings.
-        // Uses the boot keys, never keys from a previously discovered config, so the trust anchor
-        // cannot be moved by the thing being verified.
-        SignedTarball.verify(bundleData, signing, bootKeys, maxSizeBytes);
-
-        DiscoveryBundleContent content = parseDiscoveryBundle(bundleData);
+        // Parse only the files verification returns: the payload of a discovery bundle is the
+        // configuration itself, so acting on an unverified one would let whoever served it rewrite
+        // bundle signing settings. Uses the boot keys, never keys from a previously discovered
+        // config, so the trust anchor cannot be moved by the thing being verified.
+        DiscoveryBundleContent content =
+            parseDiscoveryBundle(SignedTarball.verify(bundleData, signing, bootKeys, maxSizeBytes));
 
         // Validate: discovery bundles should not contain Rego
         if (content.hasRegoFiles) {
@@ -334,16 +327,9 @@ public final class DiscoveryPlugin implements Plugin {
         status.downloaded(bundleData.length);
 
         final JsonNode selected = selectConfig(content.data, configPath, System.getenv());
-        // A discovered config must not redefine a key from the boot config: allowing that would let
-        // the discovery service swap the verification key and then serve bundles signed by itself.
-        // Matches Go's "updates to keys specified in the boot configuration are not allowed".
-        // Checked whenever boot keys exist, not just when discovery.signing is set: Go's discovery
-        // config always carries a Signing block (v1/plugins/discovery/config.go injects one from the
-        // keys when the config has none), so the guard is unconditional there too. Checked before
-        // the boot config is merged over the discovered one, as Go's processBundle does.
-        // Go keeps each discovered section raw and parses only the keys here (keys.ParseKeysConfig),
-        // so an invalid key fails the activation whether or not it collides with a boot key, and
-        // nothing else in the discovered config is read until the merge.
+        // A discovered config may not redefine a boot key, or the discovery service could swap in its
+        // own verification key. As in Go, every discovered key is parsed first, and the check applies
+        // whenever boot keys exist and runs before the merge.
         final Map<String, KeyConfig> discoveredKeys = discoveredKeys(selected);
         for (Map.Entry<String, KeyConfig> key : discoveredKeys.entrySet()) {
           final Set<String> invalid = BundlePlugin.validateKey(key.getValue(), key.getKey());
@@ -452,41 +438,24 @@ public final class DiscoveryPlugin implements Plugin {
     }
 
     /**
-     * Parse a discovery bundle and extract configuration data.
+     * Extract the configuration data from a discovery bundle's files.
      *
-     * @param bundleData raw tarball bytes
+     * @param files the bundle's files as {@link SignedTarball#verify} returns them
      * @return parsed bundle content with config and validation flags
      */
-    private DiscoveryBundleContent parseDiscoveryBundle(byte[] bundleData) throws IOException {
+    private DiscoveryBundleContent parseDiscoveryBundle(Map<String, byte[]> files) {
       DiscoveryBundleContent content = new DiscoveryBundleContent();
-
-      try (ByteArrayInputStream byteIn = new ByteArrayInputStream(bundleData);
-          GZIPInputStream gzipIn = new GZIPInputStream(byteIn);
-          TarArchiveInputStream tarIn = new TarArchiveInputStream(gzipIn, true)) {
-
-        TarArchiveEntry entry;
-        while ((entry = tarIn.getNextEntry()) != null) {
-          String entryName =
-              entry.getName().startsWith("/") ? entry.getName().substring(1) : entry.getName();
-
-          // Only regular files, as OPA reads and SignedTarball verifies.
-          if (!entry.isDirectory()
-              && (entry.getLinkFlag() == TarConstants.LF_NORMAL || entry.getLinkFlag() == TarConstants.LF_OLDNORM)) {
-            if (entryName.endsWith(".rego")) {
-              content.hasRegoFiles = true;
-              manager
-                  .getLogger()
-                  .warn(
-                      "Discovery '%s': Found .rego file '%s' in discovery bundle", name, entryName);
-            } else if (entryName.equals("data.json")) {
-              content.data = MAPPER.readTree(tarIn.readAllBytes());
-            } else if (entryName.equals(".manifest")) {
-              content.revision = MAPPER.readTree(tarIn.readAllBytes()).path("revision").asString("");
-            }
-          }
+      for (Map.Entry<String, byte[]> file : files.entrySet()) {
+        String path = file.getKey();
+        if (path.endsWith(".rego")) {
+          content.hasRegoFiles = true;
+          manager.getLogger().warn("Discovery '%s': Found .rego file '%s' in discovery bundle", name, path);
+        } else if (path.equals("data.json")) {
+          content.data = MAPPER.readTree(file.getValue());
+        } else if (path.equals(".manifest")) {
+          content.revision = MAPPER.readTree(file.getValue()).path("revision").asString("");
         }
       }
-
       return content;
     }
   }
