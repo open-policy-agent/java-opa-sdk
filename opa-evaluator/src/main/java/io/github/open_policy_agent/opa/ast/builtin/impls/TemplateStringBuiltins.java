@@ -3,21 +3,15 @@ package io.github.open_policy_agent.opa.ast.builtin.impls;
 import io.github.open_policy_agent.opa.ast.builtin.OpaBuiltin;
 import io.github.open_policy_agent.opa.ast.builtin.OpaDynamic;
 import io.github.open_policy_agent.opa.ast.builtin.OpaType;
-import io.github.open_policy_agent.opa.ast.builtin.impls.utils.RegoValueFormatter;
 import io.github.open_policy_agent.opa.ast.types.RegoArray;
-import io.github.open_policy_agent.opa.ast.types.RegoBoolean;
-import io.github.open_policy_agent.opa.ast.types.RegoNull;
-import io.github.open_policy_agent.opa.ast.types.RegoNumber;
-import io.github.open_policy_agent.opa.ast.types.RegoSet;
 import io.github.open_policy_agent.opa.ast.types.RegoString;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.ir.EvalConflictError;
-import io.github.open_policy_agent.opa.ir.EvalInternalError;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
 import io.github.open_policy_agent.opa.rego.TypeError;
 
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.BiFunction;
 
 /**
@@ -54,28 +48,15 @@ public class TemplateStringBuiltins {
     final StringBuilder sb = new StringBuilder();
     boolean multipleOutputs = false;
     for (RegoValue part : ((RegoArray) args[0]).getValue()) {
-      if (part instanceof RegoString || part instanceof RegoNumber || part instanceof RegoBoolean || part instanceof RegoNull) {
-        sb.append(format(part));
-      } else if (part instanceof RegoSet) {
-        final Set<RegoValue> values = ((RegoSet) part).getValue();
-        if (values.isEmpty()) {
-          sb.append("<undefined>");
-        } else {
-          multipleOutputs |= values.size() > 1;
-          sb.append(format(values.iterator().next()));
-        }
-      } else {
-        throw new EvalInternalError("illegal argument type: " + part.getTypeName());
-      }
+      final List<String> values = PrintBuiltins.formatOperand(part);
+      multipleOutputs |= values.size() > 1;
+      sb.append(values.get(0));
     }
 
+    // Checked after the loop since Go reports an illegal part before a conflict.
     if (multipleOutputs) {
       throw new EvalConflictError("template-strings must not produce multiple outputs");
     }
     return new RegoString(sb.toString());
-  }
-
-  private static String format(RegoValue value) {
-    return value instanceof RegoString ? ((RegoString) value).getValue() : RegoValueFormatter.format(value);
   }
 }

@@ -4,11 +4,15 @@ import io.github.open_policy_agent.opa.ast.builtin.BuiltinError;
 import io.github.open_policy_agent.opa.ast.builtin.OpaBuiltin;
 import io.github.open_policy_agent.opa.ast.builtin.OpaDynamic;
 import io.github.open_policy_agent.opa.ast.builtin.OpaType;
+import io.github.open_policy_agent.opa.ast.builtin.impls.utils.RegoValueFormatter;
 import io.github.open_policy_agent.opa.ast.types.RegoArray;
 import io.github.open_policy_agent.opa.ast.types.RegoBoolean;
+import io.github.open_policy_agent.opa.ast.types.RegoNull;
+import io.github.open_policy_agent.opa.ast.types.RegoNumber;
 import io.github.open_policy_agent.opa.ast.types.RegoSet;
 import io.github.open_policy_agent.opa.ast.types.RegoString;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
+import io.github.open_policy_agent.opa.ir.EvalInternalError;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
 import io.github.open_policy_agent.opa.rego.PrintHook;
 
@@ -30,10 +34,10 @@ import java.util.function.BiFunction;
  * <ul>
  *   <li>Empty set operand renders as {@code "<undefined>"}
  *   <li>String values are printed without quotes
- *   <li>All other values use their OPA-style string representation
+ *   <li>All other values render as Rego source text
  *   <li>Multiple values in a set produce a cross-product of output lines
  *   <li>If no {@link PrintHook} is configured, print is a silent no-op
- *   <li>Print always succeeds (never causes evaluation failure)
+ *   <li>An operand that is neither a set nor a primitive halts evaluation with an internal error
  * </ul>
  */
 public class PrintBuiltins {
@@ -90,47 +94,36 @@ public class PrintBuiltins {
   }
 
   /**
-   * Format a single operand (expected to be a set from the compiler rewrite).
+   * Formats one compiler-emitted part as every string it can render to, matching Go OPA's
+   * {@code builtinPrintCrossProductOperands}: a primitive renders as itself, a set as each of its
+   * values, and an empty set as {@code <undefined>}. Shared with {@code internal.template_string}.
    *
-   * <p>Matches Go OPA {@code builtinPrintCrossProductOperands} formatting:
-   * <ul>
-   *   <li>Empty set → ["&lt;undefined&gt;"]
-   *   <li>RegoString → raw string value (no quotes)
-   *   <li>All other types → OPA-style string representation
-   * </ul>
+   * @throws EvalInternalError for any other part type
    */
-  private List<String> formatOperand(RegoValue operand) {
-    if (operand instanceof RegoSet) {
-      RegoSet set = (RegoSet) operand;
-      Set<RegoValue> values = set.getValue();
-      if (values.isEmpty()) {
-        return List.of("<undefined>");
-      }
-      List<String> formatted = new ArrayList<>(values.size());
-      for (RegoValue val : values) {
-        formatted.add(formatValue(val));
-      }
-      return formatted;
+  static List<String> formatOperand(RegoValue operand) {
+    if (operand instanceof RegoString || operand instanceof RegoNumber || operand instanceof RegoBoolean || operand instanceof RegoNull) {
+      return List.of(formatValue(operand));
     }
-    // Direct value (not wrapped in set) — format it directly
-    return List.of(formatValue(operand));
+    if (!(operand instanceof RegoSet)) {
+      throw new EvalInternalError("illegal argument type: " + operand.getTypeName());
+    }
+    final Set<RegoValue> values = ((RegoSet) operand).getValue();
+    if (values.isEmpty()) {
+      return List.of("<undefined>");
+    }
+    final List<String> formatted = new ArrayList<>(values.size());
+    for (RegoValue val : values) {
+      formatted.add(formatValue(val));
+    }
+    return formatted;
   }
 
-  /**
-   * Format a single value for print output.
-   * Strings are printed without quotes; all other types use their OPA-style toString representation.
-   */
-  private String formatValue(RegoValue value) {
+  /** Strings render without quotes; everything else as Rego source text, like Go's {@code ast.Value.String()}. */
+  private static String formatValue(RegoValue value) {
     if (value instanceof RegoString) {
       return ((RegoString) value).getValue();
     }
-    if (value == null) {
-      return "null";
-    }
-    // toString() produces OPA-style representations:
-    // RegoNull -> "null", RegoBoolean -> "true"/"false",
-    // RegoObject -> {"key":"val"}, RegoArray -> [1, 2], etc.
-    return value.toString();
+    return RegoValueFormatter.format(value);
   }
 
   /**
