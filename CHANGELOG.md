@@ -5,6 +5,13 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Runtime, SDK, Tooling
+
+- The evaluator allocates far less per statement. It no longer creates an iterator each time it runs a block, wraps a plan's
+  string constants once instead of on every read, and builds builtin arguments without a stream. `RegoInt32` and the frame's
+  data-reference flags are no longer boxed, and `RegoInt32.of(int)` is added and `of(Integer)` is deprecated in its favor. On the inventory benchmark
+  this cuts allocation per evaluation by about 85% and evaluation time by 25 to 33% ([#348](https://github.com/open-policy-agent/java-opa-sdk/pull/348)) authored by @sspaink
+
 ## 0.10.0
 
 This release verifies signed bundles and discovery bundles, and adds `http.send`, Rego template

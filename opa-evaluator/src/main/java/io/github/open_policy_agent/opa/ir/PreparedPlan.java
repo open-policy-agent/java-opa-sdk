@@ -30,6 +30,7 @@ public class PreparedPlan {
   private final Map<String, Func> functionsByPath;
   private final ArrayList<String> staticStrings;
   private final NumberConstants numberConstants;
+  private final StringConstants stringConstants;
   private final Map<String, Func> funcRegistry;
 
   private PreparedPlan(Builder builder) {
@@ -38,6 +39,7 @@ public class PreparedPlan {
     this.functionsByPath = builder.functionsByPath;
     this.staticStrings = builder.staticStrings;
     this.numberConstants = builder.numberConstants;
+    this.stringConstants = builder.stringConstants;
     this.funcRegistry = builder.funcRegistry;
   }
 
@@ -61,6 +63,10 @@ public class PreparedPlan {
     return numberConstants;
   }
 
+  StringConstants getStringConstants() {
+    return stringConstants;
+  }
+
   public Map<String, Func> getFuncRegistry() {
     return funcRegistry;
   }
@@ -71,6 +77,7 @@ public class PreparedPlan {
     private Map<String, Func> functionsByPath;
     private ArrayList<String> staticStrings;
     private NumberConstants numberConstants;
+    private StringConstants stringConstants;
     private Map<String, Func> funcRegistry;
 
     /**
@@ -99,6 +106,7 @@ public class PreparedPlan {
       this.funcRegistry = evaluator.getFuncRegistry();
       this.staticStrings = evaluator.getStaticStrings();
       this.numberConstants = evaluator.getNumberConstants();
+      this.stringConstants = evaluator.getStringConstants();
 
       // Pre-compute functionsByPath map (this is the expensive operation)
       if (this.funcRegistry != null) {

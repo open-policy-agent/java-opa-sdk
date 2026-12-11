@@ -2,17 +2,16 @@ package io.github.open_policy_agent.opa.ir;
 
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 public class Frame {
   int breakTarget = -1;
   private final RegoValue[] locals;
   // Tracks which local indices hold values derived directly from the data document via DotStmt.
   // AssignVarStmt does NOT propagate this flag, matching OPA semantics where integer keys
-  // coerce to string only during direct data-reference traversal.
-  private final Set<Integer> dataLocals = new HashSet<>();
+  // coerce to string only during direct data-reference traversal. Allocated on first use, indexed
+  // like locals.
+  private boolean[] dataLocals;
   // caller holds a reference to the frame that created the current frame; the initial frame that
   // starts the
   // evaluation will not have a caller
@@ -98,11 +97,18 @@ public class Frame {
   }
 
   public void markDataDerived(int local) {
-    dataLocals.add(local);
+    // An index outside the frame can never be read back as a local, so there is nothing to mark.
+    if (local < 0 || local >= locals.length) {
+      return;
+    }
+    if (dataLocals == null) {
+      dataLocals = new boolean[locals.length];
+    }
+    dataLocals[local] = true;
   }
 
   public boolean isDataDerived(int local) {
-    return dataLocals.contains(local);
+    return dataLocals != null && local >= 0 && local < dataLocals.length && dataLocals[local];
   }
 
   public Frame subFrame(RegoValue[] locals) {
