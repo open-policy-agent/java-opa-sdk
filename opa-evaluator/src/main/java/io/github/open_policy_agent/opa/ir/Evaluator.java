@@ -61,6 +61,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import io.github.open_policy_agent.opa.ir.vals.BoolVal;
 import io.github.open_policy_agent.opa.ir.vals.LocalVal;
@@ -75,6 +76,19 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
   private final ArrayList<String> staticStrings;
   private final NumberConstants numberConstants;
   private final BuiltinRegistry builtinRegistry;
+  // Scans whose key no statement reads; their index values are never made.
+  private final Set<ScanStmt> unreadScanKeys;
+
+  // Integer statements mostly hold small values. Nothing in the evaluator changes a number once it
+  // exists, so these are shared; they stay RegoBigInt, which raw results return as BigInteger.
+  private static final int MIN_SHARED_INT = -128;
+  private static final RegoBigInt[] SHARED_INTS = new RegoBigInt[256];
+
+  static {
+    for (int i = 0; i < SHARED_INTS.length; i++) {
+      SHARED_INTS[i] = new RegoBigInt(BigInteger.valueOf(MIN_SHARED_INT + i));
+    }
+  }
 
   // private constructor to enforce the use of the Builder
   private Evaluator(Builder builder) {
@@ -83,6 +97,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
     this.staticStrings = builder.staticStrings;
     this.numberConstants = new NumberConstants(staticStrings.size());
     this.builtinRegistry = builder.builtinRegistry;
+    this.unreadScanKeys = UnreadScanKeys.find(builder.policy);
   }
 
   private void useDefaultRegistry(IREvaluationContext irCtx) {
@@ -519,8 +534,11 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                 if (ra.getValue().isEmpty()) {
                   break;
                 }
+                final boolean setKey = !unreadScanKeys.contains(ss);
                 for (int i = 0; i < ra.getValue().size(); i++) {
-                  frame.setLocal(ss.getKey(), RegoInt32.of(i));
+                  if (setKey) {
+                    frame.setLocal(ss.getKey(), RegoInt32.of(i));
+                  }
                   // objects
                   frame.setLocal(ss.getValue(), ra.getValue().get(i));
                   if (!evaluateBlock(ss.getBlock(), 0, frame, ctx)) {
@@ -578,7 +596,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             }
             case MAKE_NUMBER_INT: {
               MakeNumberIntStmt mnis = (MakeNumberIntStmt) stmt;
-              frame.setLocal(mnis.getTarget(), new RegoBigInt(BigInteger.valueOf(mnis.getValue())));
+              frame.setLocal(mnis.getTarget(), intValue(mnis.getValue()));
               break;
             }
             case MAKE_ARRAY: {
@@ -615,7 +633,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             }
             case ASSIGN_INT: {
               AssignIntStmt ais = (AssignIntStmt) stmt;
-              frame.setLocal(ais.getTarget(), new RegoBigInt(BigInteger.valueOf(ais.getValue())));
+              frame.setLocal(ais.getTarget(), intValue(ais.getValue()));
               break;
             }
             case MAKE_NULL: {
@@ -803,6 +821,14 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
         return intermediate;
       }
     }
+  }
+
+  private static RegoBigInt intValue(long value) {
+    final long index = value - MIN_SHARED_INT;
+    if (index >= 0 && index < SHARED_INTS.length) {
+      return SHARED_INTS[(int) index];
+    }
+    return new RegoBigInt(BigInteger.valueOf(value));
   }
 
   private RegoValue resolveOperand(Operand op, IREvaluationContext ctx, Frame frame) {
