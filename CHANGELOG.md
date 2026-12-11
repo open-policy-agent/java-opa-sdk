@@ -5,6 +5,14 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+## 0.10.0
+
+This release verifies signed bundles and discovery bundles, and adds `http.send`, Rego template
+strings and `glob.quote_meta`, bringing the builtin surface to 163. Decision logs now apply the
+`drop_decision` policy and are uploaded gzip-compressed, and value ordering, number text and
+`print()` output now match OPA. See the breaking changes for the typed `Bundle.manifest`, signed
+tarballs and renamed tracing and metrics methods.
+
 ### Breaking Changes
 
 - `Bundle.manifest` is now a typed, immutable `Manifest` instead of `Map<String, Object>`, and `BundleParser#parseManifest` and
@@ -13,9 +21,23 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - `TarballBundleLoader` rejects a tarball that carries a `.signatures.json` when no verification key is configured, as
   OPA's bundle reader does, rather than loading it unchecked. Call `skipSignatureVerification()` to load such a bundle
   without checking its signature, as `opa eval` and the CLI's `eval` command do ([#39](https://github.com/open-policy-agent/java-opa-sdk/issues/39)) authored by @sspaink
+- `QueryTracer.TraceEvent` is renamed to `traceEvent` and `NoOpMetrics.Instance()` to `instance()`, following Java naming
+  conventions. Custom `QueryTracer` implementations need to rename the method ([#308](https://github.com/open-policy-agent/java-opa-sdk/pull/308)) authored by @williamjennings00
+- Remove the empty `BuiltinContext` class. Builtins get the nd builtin cache and metrics from `EvaluationContext`
+  ([#335](https://github.com/open-policy-agent/java-opa-sdk/pull/335)) authored by @sspaink
 
 ### Runtime, SDK, Tooling
 
+- Implement `http.send` in a new `opa-builtins-http` module, included in `opa-builtins` and built on the JDK `HttpClient`.
+  It follows OPA's `topdown/http.go`: request validation, `raise_error`, timeouts, retries, redirects, TLS options,
+  per-query response caching and the `nd_builtin_cache`. `tls_server_name`, `tls_insecure_skip_verify: true`, reserved
+  headers such as `Host` and `unix://` URLs fail with an error, and as there is no inter-query cache, `cache` and
+  `force_cache` keep a response for the query only ([#140](https://github.com/open-policy-agent/java-opa-sdk/issues/140)) authored by sakshichitnis27
+- Implement `internal.template_string`, which OPA's compiler uses for template strings (`$"hello {input.name}"`), so
+  policies that use them now evaluate. As in OPA, an undefined expression renders as `<undefined>` and one with more
+  than one value is an eval conflict error ([#340](https://github.com/open-policy-agent/java-opa-sdk/pull/340)) authored by @kroekle
+- Implement `glob.quote_meta`, which escapes the metacharacters in a glob pattern. `glob.match` is not implemented yet
+  ([#317](https://github.com/open-policy-agent/java-opa-sdk/pull/317)) authored by @williamjennings00
 - Malformed manifest field types (for example a numeric `revision`) now fail at bundle load instead of surfacing later as
   untyped data ([#69](https://github.com/open-policy-agent/java-opa-sdk/issues/69)) authored by @CD57
 - Status reports and decision logs omit `revision` when it is empty, matching OPA's `omitempty`, and decision provenance lists
@@ -50,10 +72,19 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - Numbers written with a fraction or exponent in a policy, or parsed by `to_number`, keep their text as OPA does: `json.marshal([1.0, 2.50, 1e3])` gives `[1.0,2.50,1e3]`, and the same
   holds for template strings, `print` and numbers nested in `sprintf("%v")`. Arithmetic and `yaml.marshal` print the plain number, as in OPA. Numbers parsed from JSON input, bundle data and `json.unmarshal`
   still print as plain numbers, and so do results returned to Java callers ([#344](https://github.com/open-policy-agent/java-opa-sdk/pull/344)) authored by @kroekle
+- `print()` formats values as OPA does: strings inside arrays, objects and sets are quoted and escaped, objects print as
+  `{"key": "val"}`, and sets as `{"a", "b"}`, or `set()` when empty. A string printed on its own is still unquoted
+  ([#341](https://github.com/open-policy-agent/java-opa-sdk/pull/341)) authored by @kroekle
+- A negated lookup such as `not data.x[k].y` now succeeds when `data.x[k]` exists but has no `y`, as in OPA. It used to
+  fail, because a block left by a `break` was counted as completed rather than undefined ([#338](https://github.com/open-policy-agent/java-opa-sdk/pull/338)) authored by @sspaink
 
 ### Miscellaneous
 
 - Downgrade BouncyCastle from 1.87 to 1.86 ([#321](https://github.com/open-policy-agent/java-opa-sdk/pull/321)) authored by @sspaink
+- Bump OPA to v1.23.0 in the compliance-test generator and regenerate the fixtures ([#332](https://github.com/open-policy-agent/java-opa-sdk/pull/332))
+- Add a JMH benchmark suite in a new, unpublished `benchmarks` module ([#337](https://github.com/open-policy-agent/java-opa-sdk/pull/337)) authored by @sspaink
+- Enforce Google Java Style indentation with Checkstyle ([#329](https://github.com/open-policy-agent/java-opa-sdk/pull/329))
+- Other dependency updates by @dependabot
 
 ## 0.9.0
 
