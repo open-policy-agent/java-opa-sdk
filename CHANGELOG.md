@@ -5,6 +5,13 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Runtime, SDK, Tooling
+
+- A scan whose key nothing uses, which is how OPA plans `some x in xs`, no longer makes an index value for every element.
+  `sprintf` appends the characters of its format as characters instead of one-character strings, and integer statements
+  share small values. On the inventory benchmark this cuts allocation per evaluation by about 70% on top of [#348](https://github.com/open-policy-agent/java-opa-sdk/pull/348),
+  with evaluation time about the same ([#349](https://github.com/open-policy-agent/java-opa-sdk/pull/349)) authored by @sspaink
+
 ## 0.10.0
 
 This release verifies signed bundles and discovery bundles, and adds `http.send`, Rego template

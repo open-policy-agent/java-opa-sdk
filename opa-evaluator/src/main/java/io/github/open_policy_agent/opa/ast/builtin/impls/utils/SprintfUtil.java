@@ -86,7 +86,8 @@ public class SprintfUtil {
       }
 
       if (c != '%') {
-        result.append(c);
+        // The char overload: append(Object) would make a one-character String per character.
+        result.append(c.charValue());
         continue;
       }
 
