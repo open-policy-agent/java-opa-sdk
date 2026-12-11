@@ -56,11 +56,10 @@ import io.github.open_policy_agent.opa.ir.stmts.Stmt;
 import io.github.open_policy_agent.opa.ir.stmts.WithStmt;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import io.github.open_policy_agent.opa.ir.vals.BoolVal;
 import io.github.open_policy_agent.opa.ir.vals.LocalVal;
@@ -74,6 +73,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
   private final Map<String, Func> funcRegistry;
   private final ArrayList<String> staticStrings;
   private final NumberConstants numberConstants;
+  private final StringConstants stringConstants;
   private final BuiltinRegistry builtinRegistry;
 
   // private constructor to enforce the use of the Builder
@@ -82,6 +82,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
     this.funcRegistry = builder.funcRegistry;
     this.staticStrings = builder.staticStrings;
     this.numberConstants = new NumberConstants(staticStrings.size());
+    this.stringConstants = new StringConstants(staticStrings);
     this.builtinRegistry = builder.builtinRegistry;
   }
 
@@ -105,6 +106,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             .withFunctions(this.funcRegistry)
             .withStaticStrings(this.staticStrings)
             .withNumberConstants(this.numberConstants)
+            .withStringConstants(this.stringConstants)
             .build();
     useDefaultRegistry(irCtx);
 
@@ -157,6 +159,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             .withFunctionsByPath(preparedPlan.getFunctionsByPath())
             .withStaticStrings(preparedPlan.getStaticStrings())
             .withNumberConstants(preparedPlan.getNumberConstants())
+            .withStringConstants(preparedPlan.getStringConstants())
             .build();
     useDefaultRegistry(irCtx);
 
@@ -194,10 +197,13 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
     final boolean hooks = ctx.statementHooks();
 
     try {
-      int stmtIndex = 0;
-      for (Stmt stmt : block.getStmts()) {
+      // Indexed loops: an iterator here is allocated on every block run, since the JIT cannot
+      // inline this method to prove it does not escape.
+      final List<Stmt> stmts = block.getStmts();
+      final int stmtCount = stmts.size();
+      for (int stmtIndex = 0; stmtIndex < stmtCount; stmtIndex++) {
+        final Stmt stmt = stmts.get(stmtIndex);
         if (stmt == null) {
-          stmtIndex++;
           continue;
         }
         final long startTime = hooks ? System.nanoTime() : 0L;
@@ -217,8 +223,10 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             case BLOCK: {
               BlockStmt bs = (BlockStmt) stmt;
               if (bs.getBlocks() != null) {
-                int nestedBlockIndex = 0;
-                for (Block b : bs.getBlocks()) {
+                final List<Block> nested = bs.getBlocks();
+                final int nestedCount = nested.size();
+                for (int nestedBlockIndex = 0; nestedBlockIndex < nestedCount; nestedBlockIndex++) {
+                  final Block b = nested.get(nestedBlockIndex);
                   if (b != null) {
                     evaluateBlock(b, nestedBlockIndex, frame, ctx);
                     if (frame.shouldBreak()) {
@@ -230,7 +238,6 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                       return false;
                     }
                   }
-                  nestedBlockIndex++;
                 }
               }
               break;
@@ -261,7 +268,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             }
             case CALL: {
               CallStmt cs = (CallStmt) stmt;
-              Func func = Optional.ofNullable(ctx.functions).orElse(Collections.emptyMap()).get(cs.getFunc());
+              Func func = ctx.functions == null ? null : ctx.functions.get(cs.getFunc());
               if (func != null) {
                 RegoValue[] frameLocals = newLocals(ctx, frame, cs.getArgs(), func);
                 if (!invokeFunction(func, frameLocals, cs.getResult(), ctx, frame)) {
@@ -718,7 +725,6 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             ctx.statementProfiler.stopStatement(stmt, duration);
             ctx.traceExitEvent(stmt, blockIndex, stmtIndex, duration);
           }
-          stmtIndex++;
         }
       }
     } finally {
@@ -811,7 +817,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
       return RegoBoolean.of(bv.isValue());
     } else if (op.getValue() instanceof StringIndexVal) {
       StringIndexVal siv = (StringIndexVal) op.getValue();
-      return new RegoString(ctx.staticStrings.get(siv.getValue()));
+      return ctx.stringConstants.get(siv.getValue());
     } else if (op.getValue() instanceof LocalVal) {
       LocalVal lv = (LocalVal) op.getValue();
       return frame.getLocal(lv.getValue());
@@ -882,14 +888,19 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
       String name, List<Operand> args, int result, IREvaluationContext ctx, Frame frame) {
     RegoValue[] vArgs = null;
     if (args != null) {
-      vArgs = args.stream().map(o -> resolveOperand(o, ctx, frame)).toArray(RegoValue[]::new);
+      final int argCount = args.size();
+      vArgs = new RegoValue[argCount];
+      for (int i = 0; i < argCount; i++) {
+        vArgs[i] = resolveOperand(args.get(i), ctx, frame);
+      }
     }
     // TODO: [ENTERPRISE] [MED] Implement nd_builtin_cache support - non-deterministic builtin
     // caching for time.now_ns(), opa.runtime(), etc.
     final BuiltinRegistry registry = ctx.builtinRegistry();
-    if (registry.hasBuiltIn(name)) {
+    final BiFunction<EvaluationContext, RegoValue[], RegoValue> builtin = registry.getBuiltIn(name);
+    if (builtin != null) {
       try {
-        RegoValue value = registry.getBuiltIn(name).apply(ctx, vArgs);
+        RegoValue value = builtin.apply(ctx, vArgs);
         if (value == null) {
           return false;
         }
@@ -927,6 +938,10 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
 
   NumberConstants getNumberConstants() {
     return numberConstants;
+  }
+
+  StringConstants getStringConstants() {
+    return stringConstants;
   }
 
   public static class Builder {
