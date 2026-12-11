@@ -69,13 +69,11 @@ class RegoValueEqualsHashCodeTest {
   }
 
   @Test
-  @SuppressWarnings("deprecation") // also checks the boxed of(Integer) kept for compatibility
   void int32sEqualAndHashLikeBigInts() {
     int[] values = {0, 20, 21, -1, 1 << 20, Integer.MAX_VALUE, Integer.MIN_VALUE};
     for (int v : values) {
       RegoInt32 small = RegoInt32.of(v);
       RegoBigInt big = new RegoBigInt((long) v);
-      assertEquals(small, RegoInt32.of(Integer.valueOf(v)));
       assertEquals(small, big);
       assertEquals(big, small);
       assertEquals(small.hashCode(), big.hashCode(), "hash of " + v);
