@@ -80,7 +80,7 @@ final class HttpTestSupport {
       return RegoBoolean.of((Boolean) o);
     }
     if (o instanceof Integer) {
-      return RegoInt32.of((Integer) o);
+      return RegoInt32.of((int) o);
     }
     if (o instanceof Long) {
       return new RegoBigInt((Long) o);

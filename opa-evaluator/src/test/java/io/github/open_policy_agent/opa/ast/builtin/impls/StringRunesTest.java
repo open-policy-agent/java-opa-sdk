@@ -88,7 +88,7 @@ class StringRunesTest {
       return new RegoString((String) value);
     }
     if (value instanceof Integer) {
-      return RegoInt32.of((Integer) value);
+      return RegoInt32.of((int) value);
     }
     final List<RegoValue> list = new ArrayList<>();
     for (Object element : (List<?>) value) {

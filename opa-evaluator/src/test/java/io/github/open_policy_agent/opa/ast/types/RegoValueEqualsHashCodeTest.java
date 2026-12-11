@@ -69,6 +69,7 @@ class RegoValueEqualsHashCodeTest {
   }
 
   @Test
+  @SuppressWarnings("deprecation") // also checks the boxed of(Integer) kept for compatibility
   void int32sEqualAndHashLikeBigInts() {
     int[] values = {0, 20, 21, -1, 1 << 20, Integer.MAX_VALUE, Integer.MIN_VALUE};
     for (int v : values) {

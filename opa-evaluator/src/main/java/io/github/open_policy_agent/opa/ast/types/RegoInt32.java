@@ -76,7 +76,12 @@ public class RegoInt32 implements RegoValue, RegoNumber {
     this.sourceText = sourceText;
   }
 
-  /** Same as {@link #of(int)}, kept for callers compiled against the boxed signature. */
+  /**
+   * Same as {@link #of(int)}, kept for callers compiled against the boxed signature.
+   *
+   * @deprecated use {@link #of(int)}, which does not box the value
+   */
+  @Deprecated
   public static RegoInt32 of(Integer i) {
     return of(i.intValue());
   }
