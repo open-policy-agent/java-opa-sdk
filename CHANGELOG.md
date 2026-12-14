@@ -11,6 +11,10 @@ project adheres to [Semantic Versioning](http://semver.org/).
   string constants once instead of on every read, and builds builtin arguments without a stream. `RegoInt32` and the frame's
   data-reference flags are no longer boxed, and `RegoInt32.of(int)` is added and `of(Integer)` is deprecated in its favor. On the inventory benchmark
   this cuts allocation per evaluation by about 85% and evaluation time by 25 to 33% ([#348](https://github.com/open-policy-agent/java-opa-sdk/pull/348)) authored by @sspaink
+- A scan whose key nothing uses, which is how OPA plans `some x in xs`, no longer makes an index value for every element.
+  `sprintf` appends the characters of its format as characters instead of one-character strings, and integer statements
+  share small values. On the inventory benchmark this cuts allocation per evaluation by about 70% on top of [#348](https://github.com/open-policy-agent/java-opa-sdk/pull/348),
+  with evaluation time about the same ([#349](https://github.com/open-policy-agent/java-opa-sdk/pull/349)) authored by @sspaink
 
 ## 0.10.0
 
