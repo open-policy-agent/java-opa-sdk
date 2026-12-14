@@ -145,14 +145,14 @@ public class JsonBuiltins implements BuiltinProvider {
     Map<String, BiFunction<EvaluationContext, RegoValue[], RegoValue>> result =
             new LinkedHashMap<>();
     result.put("json.filter", instance::filter);
-    result.put("json.is_valid", instance::is_valid);
+    result.put("json.is_valid", instance::isValid);
     result.put("json.marshal", instance::marshal);
-    result.put("json.marshal_with_options", instance::marshal_with_options);
-    result.put("json.match_schema", instance::match_schema);
+    result.put("json.marshal_with_options", instance::marshalWithOptions);
+    result.put("json.match_schema", instance::matchSchema);
     result.put("json.patch", instance::patch);
     result.put("json.remove", instance::remove);
     result.put("json.unmarshal", instance::unmarshal);
-    result.put("json.verify_schema", instance::verify_schema);
+    result.put("json.verify_schema", instance::verifySchema);
     result.put("yaml.is_valid", instance::yamlIsValid);
     result.put("yaml.marshal", instance::yamlMarshal);
     result.put("yaml.unmarshal", instance::yamlUnmarshal);
@@ -190,7 +190,7 @@ public class JsonBuiltins implements BuiltinProvider {
             @OpaType(name = "opts", description = "encoding options")
           },
           result = @OpaType(name = "y", description = "the JSON string representation of `x`"))
-  public RegoString marshal_with_options(EvaluationContext ctx, RegoValue[] args) {
+  public RegoString marshalWithOptions(EvaluationContext ctx, RegoValue[] args) {
     RegoValue input = args[0];
     RegoObject options = getArg(args, 1, RegoObject.class);
 
@@ -304,7 +304,7 @@ public class JsonBuiltins implements BuiltinProvider {
           args = {@OpaType(name = "x", description = "a JSON string")},
           result =
           @OpaType(name = "result", description = "`true` if `x` is valid JSON, `false` otherwise"))
-  public RegoBoolean is_valid(EvaluationContext ctx, RegoValue[] args) {
+  public RegoBoolean isValid(EvaluationContext ctx, RegoValue[] args) {
     // Go returns false for a non-string operand rather than raising a type error.
     if (!(args[0] instanceof RegoString)) {
       return RegoBoolean.FALSE;
@@ -1108,7 +1108,7 @@ public class JsonBuiltins implements BuiltinProvider {
                                   + " schema, then `match` is `true`, and `errors` is an empty array."
                                   + " Otherwise, `match` is `false` and `errors` is an array of objects"
                                   + " describing the error(s)."))
-  public RegoValue match_schema(EvaluationContext ctx, RegoValue[] args) {
+  public RegoValue matchSchema(EvaluationContext ctx, RegoValue[] args) {
     RegoValue document = args[0];
     RegoValue schemaInput = args[1];
 
@@ -1212,7 +1212,7 @@ public class JsonBuiltins implements BuiltinProvider {
                           "`result` is of the form `[valid, error]`. If the schema is valid, then `valid`"
                                   + " is `true`, and `error` is an empty string. Otherwise, `valid` is `false`"
                                   + " and `error` is a string describing the error."))
-  public RegoValue verify_schema(EvaluationContext ctx, RegoValue[] args) {
+  public RegoValue verifySchema(EvaluationContext ctx, RegoValue[] args) {
     RegoValue schemaInput = args[0];
 
     try {

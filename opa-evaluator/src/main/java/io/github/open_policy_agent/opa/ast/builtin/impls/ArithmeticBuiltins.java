@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-import static java.lang.Math.abs;
 import static io.github.open_policy_agent.opa.ast.builtin.impls.utils.ArgHelper.getArg;
 
 import java.math.BigDecimal;
@@ -37,10 +36,10 @@ public class ArithmeticBuiltins {
         Map.entry("plus", instance::plus),
         Map.entry("minus", instance::minus),
         Map.entry("rem", instance::rem),
-        Map.entry("abs", instance::abs_f),
-        Map.entry("floor", instance::floor_f),
-        Map.entry("round", instance::round_f),
-        Map.entry("ceil", instance::ceil_f),
+        Map.entry("abs", instance::abs),
+        Map.entry("floor", instance::floor),
+        Map.entry("round", instance::round),
+        Map.entry("ceil", instance::ceil),
         Map.entry("numbers.range", instance::range),
         Map.entry("numbers.range_step", instance::rangeStep),
         Map.entry("rand.intn", instance::rand));
@@ -114,7 +113,7 @@ public class ArithmeticBuiltins {
       args = {@OpaType(type = "number", name = "x", description = "the number to round")},
       result =
           @OpaType(type = "number", name = "y", description = "the result of rounding `x` _up_"))
-  public RegoValue ceil_f(EvaluationContext ctx, RegoValue[] args) {
+  public RegoValue ceil(EvaluationContext ctx, RegoValue[] args) {
     RegoNumber x = getArg(args, 0, RegoNumber.class);
 
     return x.isDecimal() ? roundDecimal(x, RoundingMode.CEILING) : withoutText(x);
@@ -126,7 +125,7 @@ public class ArithmeticBuiltins {
       categories = {"numbers"},
       args = {@OpaType(type = "number", name = "x", description = "the number to round")},
       result = @OpaType(type = "number", description = "the result of rounding x"))
-  public RegoValue round_f(EvaluationContext ctx, RegoValue[] args) {
+  public RegoValue round(EvaluationContext ctx, RegoValue[] args) {
     RegoNumber x = getArg(args, 0, RegoNumber.class);
 
     return x.isDecimal() ? roundDecimal(x, RoundingMode.HALF_UP) : withoutText(x);
@@ -139,7 +138,7 @@ public class ArithmeticBuiltins {
       args = {@OpaType(type = "number", name = "x", description = "the number to round")},
       result =
           @OpaType(type = "number", name = "y", description = "the result of rounding `x` _down_"))
-  public RegoValue floor_f(EvaluationContext ctx, RegoValue[] args) {
+  public RegoValue floor(EvaluationContext ctx, RegoValue[] args) {
     RegoNumber x = getArg(args, 0, RegoNumber.class);
 
     return x.isDecimal() ? roundDecimal(x, RoundingMode.FLOOR) : withoutText(x);
@@ -177,11 +176,11 @@ public class ArithmeticBuiltins {
             description = "the number to take the absolute value of")
       },
       result = @OpaType(type = "number", name = "y", description = "the absolute value of `x`"))
-  public RegoValue abs_f(EvaluationContext ctx, RegoValue[] args) {
+  public RegoValue abs(EvaluationContext ctx, RegoValue[] args) {
     RegoNumber x = getArg(args, 0, RegoNumber.class);
 
     if (x.isDecimal()) {
-      return new RegoDecimal(abs(x.getDecimalValue()));
+      return new RegoDecimal(Math.abs(x.getDecimalValue()));
     } else {
       return integer(x.getBigIntValue().abs());
     }

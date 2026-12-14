@@ -5,6 +5,13 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Breaking Changes
+
+- The builtin methods that used Go-style names are renamed to camelCase: `ArithmeticBuiltins.abs_f`, `ceil_f`, `floor_f` and
+  `round_f` to `abs`, `ceil`, `floor` and `round`, and `JsonBuiltins.is_valid`, `marshal_with_options`, `match_schema` and
+  `verify_schema` to `isValid`, `marshalWithOptions`, `matchSchema` and `verifySchema`. The Rego builtin names are unchanged.
+  Checkstyle's `MethodName` check now fails the build ([#87](https://github.com/open-policy-agent/java-opa-sdk/issues/87)) authored by @sspaink
+
 ### Runtime, SDK, Tooling
 
 - The evaluator allocates far less per statement. It no longer creates an iterator each time it runs a block, wraps a plan's
