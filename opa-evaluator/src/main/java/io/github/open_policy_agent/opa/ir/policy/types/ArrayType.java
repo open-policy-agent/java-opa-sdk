@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 public class ArrayType implements Type {
-  public static final String TypeMarker = "array";
+  public static final String TYPE_MARKER = "array";
 
   // Field is named "staticItems" because "static" is a Java reserved word.
   // Accessors are named getStatic / setStatic so Jackson auto-detects the JSON "static" key.
@@ -21,7 +21,7 @@ public class ArrayType implements Type {
 
   @Override
   public String typeMarker() {
-    return TypeMarker;
+    return TYPE_MARKER;
   }
 
   public List<Type> getStatic() {

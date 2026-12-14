@@ -683,7 +683,7 @@ class HttpBuiltinsTest {
   @DisplayName("is registered as a nondeterministic builtin with OPA's signature")
   void registeredAndNondeterministic() {
     Descriptor descriptor =
-        CapabilitiesGenerator.generateCapabilities(io.github.open_policy_agent.opa.ast.builtin.BuiltinRegistry.AllBuiltIns)
+        CapabilitiesGenerator.generateCapabilities(io.github.open_policy_agent.opa.ast.builtin.BuiltinRegistry.ALL_BUILTINS)
             .builtins
             .stream()
             .filter(d -> "http.send".equals(d.name))

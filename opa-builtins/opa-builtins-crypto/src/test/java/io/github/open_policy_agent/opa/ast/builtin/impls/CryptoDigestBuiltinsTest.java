@@ -77,7 +77,8 @@ class CryptoDigestBuiltinsTest {
         Arguments.of("crypto.hmac.sha512", "\u00E9", "e3505ccbf5343b25c43864d449947c1f3e18a1c8cceb6988f88a04118541621a0b6064567b29ac911f5b670a4fa60ed49bedfa5f6406249995e5e60c6f62bfad"),
         Arguments.of("crypto.hmac.sha512", "\u00FF\u0080", "ff20d2229f89cccf52e86886396e08a46340d28760ca6eda01ebfee566ee29ed034fdffb20970a380f4db68953787105c1187f1798e9ba1ad504da27f32bf58d"),
         Arguments.of("crypto.hmac.sha512", "\uD83D\uDE00", "85bdec61bc6982036ec89da1772bec1a930cb10b838b5c2f0238742643b2441f2cc27fce15d7cb8b5fb9fabf67f42ae6f56e459f8c2c0352a8846f91e72ab3c9"),
-        Arguments.of("crypto.hmac.sha512", "The quick brown fox jumps over the lazy dog", "89054b2e4e1c2eacbf2bf33cd9f87b5ebfb6472d603326a3e96018df720c6a1b3e54ac65c8b467de6d1d69253b1c9ee249311d6c6f5927e21b63e9cbc0799c6b"),
+        Arguments.of("crypto.hmac.sha512", "The quick brown fox jumps over the lazy dog",
+            "89054b2e4e1c2eacbf2bf33cd9f87b5ebfb6472d603326a3e96018df720c6a1b3e54ac65c8b467de6d1d69253b1c9ee249311d6c6f5927e21b63e9cbc0799c6b"),
         Arguments.of("crypto.hmac.sha512", "x".repeat(1000), "50827db3453fc645b3e0155c7382825cede58ceafbbd9f4d07f5bdf223594bb6b52b148697b189a6284b82b75987361b25bbe876dc471c8d202ce84e126d93c2"));
   }
 

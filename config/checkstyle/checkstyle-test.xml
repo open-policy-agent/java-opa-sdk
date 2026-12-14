@@ -5,7 +5,8 @@
 
 <module name="Checker">
     <property name="charset" value="UTF-8"/>
-    <property name="severity" value="warning"/>
+    <!-- Every check is an error, so any violation fails the build. -->
+    <property name="severity" value="error"/>
 
     <module name="FileTabCharacter">
         <property name="eachLine" value="true"/>
@@ -53,10 +54,8 @@
         <module name="RedundantModifier"/>
 
         <!-- Indentation (Google Java Style: 2-space blocks, +4 continuation). Settings mirror
-             Checkstyle's google_checks.xml. Severity is error so violations fail the build;
-             the other checks are warnings, which Gradle does not fail on. -->
+             Checkstyle's google_checks.xml. -->
         <module name="Indentation">
-            <property name="severity" value="error"/>
             <property name="basicOffset" value="2"/>
             <property name="braceAdjustment" value="2"/>
             <property name="caseIndent" value="2"/>
@@ -65,7 +64,6 @@
             <property name="arrayInitIndent" value="2"/>
         </module>
         <module name="CommentsIndentation">
-            <property name="severity" value="error"/>
             <property name="tokens" value="SINGLE_LINE_COMMENT, BLOCK_COMMENT_BEGIN"/>
         </module>
         <!-- From google_checks.xml: skip bare nested blocks, which Indentation misreports

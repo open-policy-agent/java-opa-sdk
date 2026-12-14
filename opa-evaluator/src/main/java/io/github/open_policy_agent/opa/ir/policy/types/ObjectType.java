@@ -6,7 +6,7 @@ import io.github.open_policy_agent.opa.ir.ObjectTypeDynamicProperty;
 import io.github.open_policy_agent.opa.ir.ObjectTypeStaticProperty;
 
 public class ObjectType implements Type {
-  public static final String TypeMarker = "object";
+  public static final String TYPE_MARKER = "object";
 
   // Fields are named "statics" / "dynamics" because "static" / "dynamic" are Java reserved words.
   // Accessors are named getStatic / setStatic / getDynamic / setDynamic so Jackson auto-detects
@@ -24,7 +24,7 @@ public class ObjectType implements Type {
 
   @Override
   public String typeMarker() {
-    return TypeMarker;
+    return TYPE_MARKER;
   }
 
   @Override

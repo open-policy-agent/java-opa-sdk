@@ -19,8 +19,8 @@ class UnitsBuiltinsTest {
 
   @Test
   void registersUnitsBuiltins() {
-    assertTrue(BuiltinRegistry.AllBuiltIns.containsKey("units.parse"));
-    assertTrue(BuiltinRegistry.AllBuiltIns.containsKey("units.parse_bytes"));
+    assertTrue(BuiltinRegistry.ALL_BUILTINS.containsKey("units.parse"));
+    assertTrue(BuiltinRegistry.ALL_BUILTINS.containsKey("units.parse_bytes"));
   }
 
   @Test

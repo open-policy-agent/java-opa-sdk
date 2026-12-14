@@ -21,8 +21,8 @@ class UUIDBuiltinsTest {
 
   @Test
   void registersUuidBuiltins() {
-    assertTrue(BuiltinRegistry.AllBuiltIns.containsKey("uuid.parse"));
-    assertTrue(BuiltinRegistry.AllBuiltIns.containsKey("uuid.rfc4122"));
+    assertTrue(BuiltinRegistry.ALL_BUILTINS.containsKey("uuid.parse"));
+    assertTrue(BuiltinRegistry.ALL_BUILTINS.containsKey("uuid.rfc4122"));
   }
 
   @Test

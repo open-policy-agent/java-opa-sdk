@@ -39,6 +39,7 @@ import io.github.open_policy_agent.opa.rego.TypeError;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
 import tools.jackson.core.util.DefaultIndenter;
 import tools.jackson.core.util.DefaultPrettyPrinter;
 import tools.jackson.core.util.Separators;
@@ -1289,9 +1290,10 @@ public class JsonBuiltins implements BuiltinProvider {
     // Read the whole stream: readTree stops after the first document, missing errors in content
     // that follows it (including later documents), which Go's parser still rejects.
     try (JsonParser parser = YAML_MAPPER.createParser(yamlInput.getValue())) {
-      while (parser.nextToken() != null) {
-        // consume
-      }
+      JsonToken token;
+      do {
+        token = parser.nextToken();
+      } while (token != null);
       return RegoBoolean.TRUE;
     } catch (JacksonException e) {
       return RegoBoolean.FALSE;

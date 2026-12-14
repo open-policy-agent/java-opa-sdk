@@ -57,7 +57,7 @@ public class BuiltinRegistry {
   };
 
   public static final Map<String, BiFunction<EvaluationContext, RegoValue[], RegoValue>>
-      AllBuiltIns = buildAllBuiltins();
+      ALL_BUILTINS = buildAllBuiltins();
 
   /** Build the map of all builtins by merging statically-registered and ServiceLoader-discovered providers */
   private static Map<String, BiFunction<EvaluationContext, RegoValue[], RegoValue>>
@@ -93,7 +93,7 @@ public class BuiltinRegistry {
    * registry contains all implemented builtins with their metadata from annotations.
    */
   public static BuiltinRegistry allCapabilities() {
-    Capabilities capabilities = CapabilitiesGenerator.generateCapabilities(AllBuiltIns);
+    Capabilities capabilities = CapabilitiesGenerator.generateCapabilities(ALL_BUILTINS);
     return fromCapabilities(capabilities);
   }
 
@@ -104,18 +104,18 @@ public class BuiltinRegistry {
 
   /**
    * Create a BuiltinRegistry from a Capabilities object. Only includes builtins that are both in
-   * the capabilities list and implemented in AllBuiltIns.
+   * the capabilities list and implemented in ALL_BUILTINS.
    */
   public static BuiltinRegistry fromCapabilities(Capabilities capabilities) {
     HashMap<String, BiFunction<EvaluationContext, RegoValue[], RegoValue>> builtIns =
         new HashMap<>();
 
     for (Descriptor descriptor : capabilities.builtins) {
-      if (!AllBuiltIns.containsKey(descriptor.name)) {
+      if (!ALL_BUILTINS.containsKey(descriptor.name)) {
         throw new UnsupportedOperationException(
             "Unknown BuiltIn: " + descriptor.name); // TODO: Maybe a custom error type for this?
       }
-      builtIns.put(descriptor.name, AllBuiltIns.get(descriptor.name));
+      builtIns.put(descriptor.name, ALL_BUILTINS.get(descriptor.name));
     }
 
     return new BuiltinRegistry(builtIns);
@@ -128,7 +128,7 @@ public class BuiltinRegistry {
    * Uses @OpaBuiltin annotations where available.
    */
   public static Capabilities generateCapabilities() {
-    return CapabilitiesGenerator.generateCapabilities(AllBuiltIns);
+    return CapabilitiesGenerator.generateCapabilities(ALL_BUILTINS);
   }
 
   public Set<String> registeredBuiltins() {

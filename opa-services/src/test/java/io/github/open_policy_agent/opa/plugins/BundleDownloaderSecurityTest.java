@@ -476,7 +476,9 @@ class BundleDownloaderSecurityTest {
         int b;
         while ((b = in.read()) != -1) {
           req.append((char) b);
-          if (req.toString().endsWith("\r\n\r\n")) break;
+          if (req.toString().endsWith("\r\n\r\n")) {
+            break;
+          }
         }
 
         OutputStream out = conn.getOutputStream();
