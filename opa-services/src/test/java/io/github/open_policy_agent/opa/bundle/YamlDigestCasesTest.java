@@ -10,7 +10,6 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -25,13 +24,6 @@ import tools.jackson.databind.json.JsonMapper;
 class YamlDigestCasesTest {
 
   private static final String CASES = "/bundle/signing/yaml-digest-cases.txt";
-
-  /**
-   * Documents OPA reads that this SDK rejects, failing verification rather than hashing them
-   * differently. go-yaml, like libyaml, takes a tab after a mapping key's {@code :} as whitespace;
-   * snakeyaml-engine only takes spaces there.
-   */
-  private static final Set<String> REJECTED = Set.of("\"a:\\tb\\n\"");
 
   static Stream<Arguments> cases() throws IOException {
     List<Arguments> cases = new ArrayList<>();
@@ -55,7 +47,7 @@ class YamlDigestCasesTest {
         JsonMapper.shared().readValue(quotedDocument, String.class).getBytes(StandardCharsets.UTF_8);
 
     // OPA rewrites explicit !!timestamp scalars in RFC 3339 form, which GoYaml rejects instead.
-    if (expected.equals("ERR") || quotedDocument.contains("!!timestamp") || REJECTED.contains(quotedDocument)) {
+    if (expected.equals("ERR") || quotedDocument.contains("!!timestamp")) {
       assertThrows(
           BundleVerificationException.class,
           () -> SignatureHasher.hash("data.yaml", document, "SHA-256"),
