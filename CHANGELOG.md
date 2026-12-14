@@ -17,7 +17,7 @@ project adheres to [Semantic Versioning](http://semver.org/).
   ([#56](https://github.com/open-policy-agent/java-opa-sdk/issues/56), [#334](https://github.com/open-policy-agent/java-opa-sdk/issues/334)) authored by @c879873067877881111
 - `BuiltinRegistry.AllBuiltIns` is renamed to `ALL_BUILTINS`, and the `TypeMarker` constant on each IR type (`AnyType`,
   `StringType`, ...) to `TYPE_MARKER`, following Java naming conventions. Every Checkstyle check now fails the build, not
-  just indentation and method names authored by @sspaink
+  just indentation and method names ([#353](https://github.com/open-policy-agent/java-opa-sdk/pull/353)) authored by @sspaink
 
 ### Runtime, SDK, Tooling
 
