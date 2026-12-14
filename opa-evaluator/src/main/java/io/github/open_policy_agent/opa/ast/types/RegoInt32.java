@@ -1,10 +1,9 @@
 package io.github.open_policy_agent.opa.ast.types;
 
 import java.math.BigInteger;
-import java.util.Objects;
 
 public class RegoInt32 implements RegoValue, RegoNumber {
-  private Integer value;
+  private int value;
   private String sourceText;
 
   private static final RegoInt32[] INSTANCES =
@@ -32,7 +31,7 @@ public class RegoInt32 implements RegoValue, RegoNumber {
         new RegoInt32(20)
       };
 
-  private RegoInt32(Integer value) {
+  private RegoInt32(int value) {
     this.value = value;
   }
 
@@ -54,7 +53,7 @@ public class RegoInt32 implements RegoValue, RegoNumber {
   }
 
   public Double getDecimalValue() {
-    return value.doubleValue();
+    return (double) value;
   }
 
   public BigInteger getBigIntValue() {
@@ -77,7 +76,18 @@ public class RegoInt32 implements RegoValue, RegoNumber {
     this.sourceText = sourceText;
   }
 
+  /**
+   * Same as {@link #of(int)}, kept for callers compiled against the boxed signature.
+   *
+   * @deprecated use {@link #of(int)}, which does not box the value
+   */
+  @Deprecated
   public static RegoInt32 of(Integer i) {
+    return of(i.intValue());
+  }
+
+  // Takes an int, so a scan over a large array does not box every index on the way in.
+  public static RegoInt32 of(int i) {
     if (i >= 0 && i <= 20) {
       return INSTANCES[i];
     } else {
@@ -96,13 +106,13 @@ public class RegoInt32 implements RegoValue, RegoNumber {
 
     if (o instanceof RegoInt32) {
       RegoInt32 other = (RegoInt32) o;
-      return Objects.equals(value, other.value);
+      return value == other.value;
     } else if (o instanceof RegoBigInt) {
       RegoBigInt other = (RegoBigInt) o;
       return other.getBigIntValue().equals(BigInteger.valueOf(value));
     } else if (o instanceof RegoDecimal) {
       RegoDecimal other = (RegoDecimal) o;
-      return value.doubleValue() == other.getValue();
+      return value == other.getValue();
     }
 
     return false;
@@ -110,11 +120,11 @@ public class RegoInt32 implements RegoValue, RegoNumber {
 
   @Override
   public int hashCode() {
-    return Objects.hashCode(value);
+    return Integer.hashCode(value);
   }
 
   @Override
   public String toString() {
-    return sourceText != null ? sourceText : value == null ? "null" : value.toString();
+    return sourceText != null ? sourceText : Integer.toString(value);
   }
 }

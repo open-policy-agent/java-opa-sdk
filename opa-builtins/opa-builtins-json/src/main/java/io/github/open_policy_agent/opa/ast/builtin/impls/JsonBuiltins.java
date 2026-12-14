@@ -1368,7 +1368,7 @@ public class JsonBuiltins implements BuiltinProvider {
     } else if (obj instanceof Boolean) {
       return RegoBoolean.of((Boolean) obj);
     } else if (obj instanceof Integer) {
-      return RegoInt32.of((Integer) obj);
+      return RegoInt32.of((int) obj);
     } else if (obj instanceof Long) {
       return new RegoBigInt((Long) obj);
     } else if (obj instanceof Double || obj instanceof Float) {

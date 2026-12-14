@@ -81,7 +81,7 @@ public class RegoMapper {
       return RegoBoolean.of((Boolean) obj);
     }
     if (obj instanceof Integer) {
-      return RegoInt32.of((Integer) obj);
+      return RegoInt32.of((int) obj);
     }
     if (obj instanceof Long) {
       return new RegoBigInt((Long) obj);

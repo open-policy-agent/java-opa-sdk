@@ -14,6 +14,7 @@ public class IREvaluationContext extends EvaluationContext {
   Map<String, Func> functionsByPath;
   ArrayList<String> staticStrings;
   NumberConstants numberConstants;
+  StringConstants stringConstants;
   private RegoValue rootInput;
   private RegoValue rootData;
   private Map<Func, RegoValue> ruleResults;
@@ -28,6 +29,10 @@ public class IREvaluationContext extends EvaluationContext {
         builder.numberConstants != null
             ? builder.numberConstants
             : new NumberConstants(builder.staticStrings.size());
+    this.stringConstants =
+        builder.stringConstants != null
+            ? builder.stringConstants
+            : new StringConstants(builder.staticStrings);
   }
 
   /** The input and data this evaluation started with; only calls on exactly these are cached. */
@@ -73,6 +78,7 @@ public class IREvaluationContext extends EvaluationContext {
     private Map<String, Func> functionsByPath = new HashMap<>();
     private ArrayList<String> staticStrings = new ArrayList<>();
     private NumberConstants numberConstants;
+    private StringConstants stringConstants;
 
     public Builder withContext(EvaluationContext evaluationContext) {
       this.evaluationContext = evaluationContext;
@@ -96,6 +102,11 @@ public class IREvaluationContext extends EvaluationContext {
 
     Builder withNumberConstants(NumberConstants numberConstants) {
       this.numberConstants = numberConstants;
+      return this;
+    }
+
+    Builder withStringConstants(StringConstants stringConstants) {
+      this.stringConstants = stringConstants;
       return this;
     }
 
