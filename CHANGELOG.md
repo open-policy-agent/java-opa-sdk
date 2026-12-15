@@ -24,7 +24,7 @@ project adheres to [Semantic Versioning](http://semver.org/).
   with evaluation time about the same ([#349](https://github.com/open-policy-agent/java-opa-sdk/pull/349)) authored by @sspaink
 - The status plugin supports OPA's `status.trigger`. With `periodic`, the default, it now also reports every plugin
   status update straight away, as OPA does, so a bundle becoming ready or failing no longer waits for the next scheduled
-  report; the schedule is unchanged. With `manual`, it reports only when `StatusPlugin.trigger()` is called ([#85](https://github.com/open-policy-agent/java-opa-sdk/issues/85))
+  report; the schedule is unchanged. With `manual`, it reports only when `StatusPlugin.trigger()` is called ([#356](https://github.com/open-policy-agent/java-opa-sdk/pull/356)) authored by @sspaink
 
 ## 0.10.0
 
