@@ -8,12 +8,16 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,9 +45,13 @@ class StatusPluginTest {
   private Config config;
   private HttpServer server;
   private ServicePlugin servicePlugin;
+  private StatusPlugin startedPlugin;
 
   /** One entry per status upload the test server received, in arrival order. */
   private final List<String> uploads = new CopyOnWriteArrayList<>();
+
+  /** How long the test server holds each upload before answering. */
+  private volatile long responseDelayMillis;
 
   @BeforeEach
   void setUp() {
@@ -59,6 +67,9 @@ class StatusPluginTest {
 
   @AfterEach
   void tearDown() {
+    if (startedPlugin != null) {
+      startedPlugin.stop();
+    }
     if (servicePlugin != null) {
       servicePlugin.stop();
     }
@@ -257,6 +268,42 @@ class StatusPluginTest {
   }
 
   @Test
+  void validate_invalidTrigger_returnsError() {
+    config.setStatus(new Config.StatusConfig().setConsole(true).setTrigger("sometimes"));
+
+    Set<String> errors = new StatusPlugin().validate(managerWithConfig());
+
+    assertEquals(Set.of("Status has invalid trigger 'sometimes', expected 'periodic' or 'manual'"), errors);
+  }
+
+  @Test
+  void validate_manualTriggerWithDelays_returnsError() {
+    config.setStatus(
+        new Config.StatusConfig().setConsole(true).setTrigger(Config.TRIGGER_MANUAL).setMinDelaySeconds(10));
+
+    Set<String> errors = new StatusPlugin().validate(managerWithConfig());
+
+    assertEquals(
+        Set.of("Status must not set min_delay_seconds or max_delay_seconds with trigger 'manual'"), errors);
+  }
+
+  @Test
+  void validate_manualTrigger_returnsNoErrors() {
+    config.setStatus(new Config.StatusConfig().setConsole(true).setTrigger(Config.TRIGGER_MANUAL));
+
+    assertEquals(Set.of(), new StatusPlugin().validate(managerWithConfig()));
+  }
+
+  private PluginManager managerWithConfig() {
+    return new PluginManager.Builder()
+        .withId("test-opa")
+        .withStore(store)
+        .withConfig(config)
+        .withLogger(mockLogger)
+        .build();
+  }
+
+  @Test
   void initialize_noStatusConfigured_returnsPlugin() {
     manager =
         new PluginManager.Builder()
@@ -403,6 +450,12 @@ class StatusPluginTest {
 
     assertFalse(status.getConsole());
     assertEquals("/status", status.getResource());
+  }
+
+  @Test
+  void configDefaults_triggerIsPeriodic() {
+    assertEquals(Config.TRIGGER_PERIODIC, new Config.StatusConfig().getTrigger());
+    assertEquals(Config.TRIGGER_PERIODIC, new Config.StatusConfig().setTrigger(null).getTrigger());
   }
 
   @Test
@@ -810,6 +863,195 @@ class StatusPluginTest {
     }
   }
 
+  @Test
+  void periodicTrigger_sendsOneStartupReport() throws Exception {
+    startPluginAgainstServer(new Config.StatusConfig());
+
+    Thread.sleep(300);
+    assertEquals(1, uploads.size(), "one startup report");
+    assertEquals("OK", reportedState(uploads.get(0), "status"));
+  }
+
+  @Test
+  void periodicTrigger_reportsEveryPluginStatusUpdate() throws Exception {
+    startPluginAgainstServer(new Config.StatusConfig());
+
+    manager.updatePluginStatus("custom", PluginManager.Status.OK);
+    awaitUploads(2);
+    // As in OPA, an update that repeats the state is reported too.
+    manager.updatePluginStatus("custom", PluginManager.Status.OK);
+    awaitUploads(3);
+
+    assertEquals("NOT_READY", reportedState(uploads.get(0), "custom"));
+    assertEquals("OK", reportedState(uploads.get(1), "custom"));
+    assertEquals("OK", reportedState(uploads.get(2), "custom"));
+  }
+
+  @Test
+  void periodicTrigger_updatesWhileAReportWaitsShareIt() throws Exception {
+    startPluginAgainstServer(new Config.StatusConfig());
+    responseDelayMillis = 300;
+
+    manager.updatePluginStatus("custom", PluginManager.Status.OK);
+    awaitUploads(2);
+    // That report is being sent, so these wait for the next one, which reads the last state.
+    for (int i = 0; i < 50; i++) {
+      manager.updatePluginStatus(
+          "custom", i % 2 == 0 ? PluginManager.Status.ERROR : PluginManager.Status.WARN);
+    }
+
+    awaitUploads(3);
+    Thread.sleep(800);
+    assertEquals(3, uploads.size(), "the updates made while a report was sent share the next one");
+    assertEquals("WARN", reportedState(uploads.get(2), "custom"));
+  }
+
+  @Test
+  void manualTrigger_reportsOnlyWhenTriggered() throws Exception {
+    StatusPlugin plugin =
+        startPluginAgainstServer(new Config.StatusConfig().setTrigger(Config.TRIGGER_MANUAL));
+
+    manager.updatePluginStatus("custom", PluginManager.Status.OK);
+    Thread.sleep(300);
+    assertEquals(0, uploads.size(), "nothing is sent before trigger()");
+
+    plugin.trigger().get(5, TimeUnit.SECONDS);
+
+    assertEquals(1, uploads.size());
+    assertEquals("OK", reportedState(uploads.get(0), "custom"));
+  }
+
+  @Test
+  void trigger_alsoWorksWithThePeriodicTrigger() throws Exception {
+    StatusPlugin plugin = startPluginAgainstServer(new Config.StatusConfig());
+
+    plugin.trigger().get(5, TimeUnit.SECONDS);
+
+    assertEquals(2, uploads.size(), "the startup report and the triggered one");
+  }
+
+  @Test
+  void trigger_failsWithWhyTheReportWasNotSent() throws Exception {
+    StatusPlugin plugin =
+        startPluginAgainstServer(new Config.StatusConfig().setTrigger(Config.TRIGGER_MANUAL), 400);
+
+    ExecutionException failure =
+        assertThrows(ExecutionException.class, () -> plugin.trigger().get(5, TimeUnit.SECONDS));
+
+    assertInstanceOf(IOException.class, failure.getCause());
+    assertEquals(
+        "Failed to send status to service 'test-service' after 1 attempt(s): HTTP 400",
+        failure.getCause().getMessage());
+  }
+
+  @Test
+  void trigger_withoutStatusConfigured_fails() {
+    config.setStatus(null);
+    manager =
+        new PluginManager.Builder()
+            .withId("test-opa")
+            .withStore(store)
+            .withConfig(config)
+            .withLogger(mockLogger)
+            .build();
+    StatusPlugin plugin = (StatusPlugin) new StatusPlugin().initialize(manager);
+
+    ExecutionException failure =
+        assertThrows(ExecutionException.class, () -> plugin.trigger().get(5, TimeUnit.SECONDS));
+
+    assertInstanceOf(IllegalStateException.class, failure.getCause());
+  }
+
+  @Test
+  void stop_endsUpdateReportsAndFailsLaterTriggers() throws Exception {
+    StatusPlugin plugin = startPluginAgainstServer(new Config.StatusConfig());
+
+    plugin.stop();
+    manager.updatePluginStatus("custom", PluginManager.Status.OK);
+
+    Thread.sleep(300);
+    assertEquals(1, uploads.size(), "only the startup report");
+    ExecutionException failure =
+        assertThrows(ExecutionException.class, () -> plugin.trigger().get(5, TimeUnit.SECONDS));
+    assertInstanceOf(IllegalStateException.class, failure.getCause());
+  }
+
+  @Test
+  void stop_failsATriggerStillQueuedWhenTheSchedulerIsForcedDown() throws Exception {
+    // The first report keeps retrying past stop()'s grace period, so the second never starts.
+    StatusPlugin plugin =
+        startPluginAgainstServer(
+            new Config.StatusConfig().setTrigger(Config.TRIGGER_MANUAL).setMaxRetryAttempts(100), 503);
+    CompletableFuture<Void> retrying = plugin.trigger();
+    awaitUploads(1);
+    CompletableFuture<Void> queued = plugin.trigger();
+
+    plugin.stop();
+
+    ExecutionException failure = assertThrows(ExecutionException.class, () -> queued.get(5, TimeUnit.SECONDS));
+    assertInstanceOf(IllegalStateException.class, failure.getCause());
+    assertThrows(ExecutionException.class, () -> retrying.get(5, TimeUnit.SECONDS));
+  }
+
+  /**
+   * Starts a status plugin that uploads to a local server answering with {@code responseCodes} (200
+   * when none are given), with a {@code custom} plugin that is not ready yet. With the periodic
+   * trigger, scheduled reports are minutes apart and the startup report is awaited, so any other
+   * upload during a test comes from a plugin status update or a trigger.
+   */
+  private StatusPlugin startPluginAgainstServer(Config.StatusConfig statusConfig, int... responseCodes)
+      throws Exception {
+    startServer(responseCodes.length == 0 ? new int[] {200} : responseCodes);
+    config.setServices(
+        Collections.singletonMap(
+            "test-service",
+            new Config.ServiceConfig()
+                .setName("test-service")
+                .setUrl("http://localhost:" + server.getAddress().getPort())));
+    boolean periodic = Config.TRIGGER_PERIODIC.equals(statusConfig.getTrigger());
+    if (periodic) {
+      statusConfig.setMinDelaySeconds(300).setMaxDelaySeconds(300);
+    }
+    config.setStatus(statusConfig.setService("test-service"));
+
+    manager =
+        new PluginManager.Builder()
+            .withId("test-opa")
+            .withStore(store)
+            .withConfig(config)
+            .withLogger(mockLogger)
+            .build();
+
+    servicePlugin = (ServicePlugin) new ServicePlugin().initialize(manager);
+    manager.registerPlugin("services", servicePlugin);
+    servicePlugin.start();
+    manager.registerPlugin("custom", new NoopPlugin());
+    manager.updatePluginStatus("custom", PluginManager.Status.NOT_READY);
+
+    StatusPlugin plugin = new StatusPlugin();
+    assertEquals(Set.of(), plugin.validate(manager));
+    startedPlugin = (StatusPlugin) plugin.initialize(manager);
+    manager.registerPlugin("status", startedPlugin);
+    startedPlugin.start();
+
+    if (periodic) {
+      awaitUploads(1);
+    }
+    return startedPlugin;
+  }
+
+  private void awaitUploads(int count) throws InterruptedException {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    while (uploads.size() < count && System.nanoTime() < deadline) {
+      Thread.sleep(10);
+    }
+    assertTrue(uploads.size() >= count, "expected " + count + " uploads, got " + uploads.size());
+  }
+
+  private static String reportedState(String upload, String plugin) {
+    return JsonMapper.shared().readTree(upload).path("plugins").path(plugin).path("state").asText();
+  }
+
   private ObjectNode buildStatusReport(StatusPlugin plugin) throws Exception {
     return buildStatusReport(getStatusReporter(plugin));
   }
@@ -861,6 +1103,13 @@ class StatusPluginTest {
         "/status",
         exchange -> {
           uploads.add(new String(exchange.getRequestBody().readAllBytes(), UTF_8));
+          if (responseDelayMillis > 0) {
+            try {
+              Thread.sleep(responseDelayMillis);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+          }
           int index = Math.min(nextResponse.getAndIncrement(), responseCodes.length - 1);
           exchange.sendResponseHeaders(responseCodes[index], -1);
           exchange.close();

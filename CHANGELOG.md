@@ -22,6 +22,9 @@ project adheres to [Semantic Versioning](http://semver.org/).
   `sprintf` appends the characters of its format as characters instead of one-character strings, and integer statements
   share small values. On the inventory benchmark this cuts allocation per evaluation by about 70% on top of [#348](https://github.com/open-policy-agent/java-opa-sdk/pull/348),
   with evaluation time about the same ([#349](https://github.com/open-policy-agent/java-opa-sdk/pull/349)) authored by @sspaink
+- The status plugin supports OPA's `status.trigger`. With `periodic`, the default, it now also reports every plugin
+  status update straight away, as OPA does, so a bundle becoming ready or failing no longer waits for the next scheduled
+  report; the schedule is unchanged. With `manual`, it reports only when `StatusPlugin.trigger()` is called ([#85](https://github.com/open-policy-agent/java-opa-sdk/issues/85))
 
 ## 0.10.0
 

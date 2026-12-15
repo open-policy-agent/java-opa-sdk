@@ -426,4 +426,15 @@ class ConfigTest {
 
     assertEquals(Config.TRIGGER_MANUAL, config.getBundles().get("authz").getTrigger());
   }
+
+  @Test
+  void config_statusTriggerIsParsed() throws Exception {
+    ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
+
+    Config unset = mapper.readValue(new StringReader("status:\n  console: true\n"), Config.class);
+    Config manual = mapper.readValue(new StringReader("status:\n  trigger: manual\n"), Config.class);
+
+    assertEquals(Config.TRIGGER_PERIODIC, unset.getStatus().getTrigger());
+    assertEquals(Config.TRIGGER_MANUAL, manual.getStatus().getTrigger());
+  }
 }
