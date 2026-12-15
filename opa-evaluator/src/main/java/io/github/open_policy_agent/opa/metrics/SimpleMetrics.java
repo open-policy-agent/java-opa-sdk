@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public class SimpleMetrics implements Metrics {
 
-  private final Map<String, Timer> timers = new TreeMap<>();
+  private final Map<String, Timer> timers = new ConcurrentHashMap<>();
   private final Map<String, Counter> counters = new ConcurrentHashMap<>();
   private final Map<String, Histogram> histograms = new ConcurrentHashMap<>();
 
@@ -23,29 +23,7 @@ public class SimpleMetrics implements Metrics {
 
   @Override
   public Timer timer(String name) {
-    if (!timers.containsKey(name)) {
-      timers.put(
-          name,
-          new Timer() {
-            long start;
-            long end;
-
-            public void start() {
-              start = System.nanoTime();
-            }
-
-            @Override
-            public void stop() {
-              end = System.nanoTime();
-            }
-
-            @Override
-            public Duration value() {
-              return Duration.ofNanos(end - start);
-            }
-          });
-    }
-    return timers.get(name);
+    return timers.computeIfAbsent(name, key -> new SimpleTimer());
   }
 
   @Override
@@ -72,6 +50,37 @@ public class SimpleMetrics implements Metrics {
     timers.clear();
     counters.clear();
     histograms.clear();
+  }
+
+  /**
+   * Timer that adds each start/stop interval to a running total, as OPA's Go timer does, so a timer
+   * used more than once reports the total time. {@code stop()} without a running {@code start()}
+   * does nothing, and {@code value()} returns the total of the intervals stopped so far.
+   */
+  private static class SimpleTimer implements Timer {
+
+    private long start;
+    private boolean running;
+    private long total;
+
+    @Override
+    public synchronized void start() {
+      start = System.nanoTime();
+      running = true;
+    }
+
+    @Override
+    public synchronized void stop() {
+      if (running) {
+        total += System.nanoTime() - start;
+        running = false;
+      }
+    }
+
+    @Override
+    public synchronized Duration value() {
+      return Duration.ofNanos(total);
+    }
   }
 
   private static class SimpleCounter implements Counter {

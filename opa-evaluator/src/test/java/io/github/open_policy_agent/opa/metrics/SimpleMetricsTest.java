@@ -9,7 +9,10 @@ import io.github.open_policy_agent.opa.metrics.Metrics.Counter;
 import io.github.open_policy_agent.opa.metrics.Metrics.Histogram;
 import io.github.open_policy_agent.opa.metrics.Metrics.Metric;
 import io.github.open_policy_agent.opa.metrics.Metrics.Timer;
+import java.time.Duration;
 import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import org.junit.jupiter.api.Test;
 
 class SimpleMetricsTest {
@@ -26,6 +29,87 @@ class SimpleMetricsTest {
     counter.incr();
     counter.add(41);
     assertEquals(42, counter.value());
+  }
+
+  @Test
+  void timer_addsUpEveryInterval() throws InterruptedException {
+    Timer timer = new SimpleMetrics().timer("eval");
+
+    timer.start();
+    Thread.sleep(20);
+    timer.stop();
+    timer.start();
+    timer.stop();
+
+    // The first interval alone is at least 20ms; keeping only the last one would report far less.
+    assertTrue(timer.value().compareTo(Duration.ofMillis(20)) >= 0, timer.value().toString());
+  }
+
+  @Test
+  void timer_stopWithoutStart_doesNothing() throws InterruptedException {
+    Timer timer = new SimpleMetrics().timer("eval");
+
+    timer.stop();
+    assertEquals(Duration.ZERO, timer.value());
+
+    timer.start();
+    timer.stop();
+    Duration total = timer.value();
+    Thread.sleep(20);
+    timer.stop();
+    assertEquals(total, timer.value(), "a second stop() must not add time");
+  }
+
+  @Test
+  void timer_valueWhileRunning_returnsTotalSoFar() {
+    Timer timer = new SimpleMetrics().timer("eval");
+    timer.start();
+    timer.stop();
+    Duration total = timer.value();
+
+    timer.start();
+
+    assertEquals(total, timer.value(), "the running interval must not count until stop()");
+  }
+
+  @Test
+  void timer_sharedAcrossThreads_neverReportsNegativeDuration() throws InterruptedException {
+    SimpleMetrics metrics = new SimpleMetrics();
+    int numThreads = 8;
+    int iterations = 500;
+    Timer[] timers = new Timer[numThreads];
+    Queue<Duration> negatives = new ConcurrentLinkedQueue<>();
+
+    Thread[] threads = new Thread[numThreads];
+    for (int i = 0; i < numThreads; i++) {
+      final int threadId = i;
+      threads[i] =
+          new Thread(
+              () -> {
+                for (int j = 0; j < iterations; j++) {
+                  Timer timer = metrics.timer("shared");
+                  timer.start();
+                  timer.stop();
+                  Duration value = timer.value();
+                  if (value.isNegative()) {
+                    negatives.add(value);
+                  }
+                  timers[threadId] = timer;
+                }
+              });
+    }
+    for (Thread thread : threads) {
+      thread.start();
+    }
+    for (Thread thread : threads) {
+      thread.join();
+    }
+
+    // Assert here rather than in the threads, where a failed assertion would not fail the test.
+    assertTrue(negatives.isEmpty(), "timer reported a negative duration: " + negatives);
+    for (Timer timer : timers) {
+      assertSame(timers[0], timer, "every thread must get the same timer");
+    }
   }
 
   @Test

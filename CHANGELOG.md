@@ -5,6 +5,13 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Breaking Changes
+
+- `SimpleMetrics` timers add up every `start()`/`stop()` interval, as OPA's do, instead of keeping only the last one, so a
+  timer used more than once reports the total time. `stop()` without a running `start()` does nothing, `value()` no longer
+  goes negative while a timer is running, and timers are safe to share between threads
+  ([#56](https://github.com/open-policy-agent/java-opa-sdk/issues/56), [#334](https://github.com/open-policy-agent/java-opa-sdk/issues/334)) authored by @c879873067877881111
+
 ### Runtime, SDK, Tooling
 
 - The evaluator allocates far less per statement. It no longer creates an iterator each time it runs a block, wraps a plan's
