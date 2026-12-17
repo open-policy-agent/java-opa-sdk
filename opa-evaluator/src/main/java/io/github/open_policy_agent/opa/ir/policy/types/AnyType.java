@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 public class AnyType implements Type {
-  public static final String TypeMarker = "any";
+  public static final String TYPE_MARKER = "any";
 
   private List<Type> of;
 
@@ -16,7 +16,7 @@ public class AnyType implements Type {
 
   @Override
   public String typeMarker() {
-    return TypeMarker;
+    return TYPE_MARKER;
   }
 
   public List<Type> getOf() {

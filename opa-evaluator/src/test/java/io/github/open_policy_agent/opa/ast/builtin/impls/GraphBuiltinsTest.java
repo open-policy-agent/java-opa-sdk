@@ -185,7 +185,7 @@ class GraphBuiltinsTest {
 
   private static RegoValue call(String name, RegoValue... args) {
     BiFunction<EvaluationContext, RegoValue[], RegoValue> builtin =
-        BuiltinRegistry.AllBuiltIns.get(name);
+        BuiltinRegistry.ALL_BUILTINS.get(name);
     assertNotNull(builtin, name + " should be registered");
     return builtin.apply(CONTEXT, args);
   }

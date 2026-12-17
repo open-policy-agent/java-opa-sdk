@@ -24,15 +24,15 @@ class TypeDeserializer extends ValueDeserializer<Type> {
   private static final Map<String, Class<? extends Type>> TYPE_REGISTRY =
       new HashMap<>() {
         {
-          put(NullType.TypeMarker,     NullType.class);
-          put(BooleanType.TypeMarker,  BooleanType.class);
-          put(NumberType.TypeMarker,   NumberType.class);
-          put(StringType.TypeMarker,   StringType.class);
-          put(ArrayType.TypeMarker,    ArrayType.class);
-          put(ObjectType.TypeMarker,   ObjectType.class);
-          put(SetType.TypeMarker,      SetType.class);
-          put(AnyType.TypeMarker,      AnyType.class);
-          put(FunctionType.TypeMarker, FunctionType.class);
+          put(NullType.TYPE_MARKER,     NullType.class);
+          put(BooleanType.TYPE_MARKER,  BooleanType.class);
+          put(NumberType.TYPE_MARKER,   NumberType.class);
+          put(StringType.TYPE_MARKER,   StringType.class);
+          put(ArrayType.TYPE_MARKER,    ArrayType.class);
+          put(ObjectType.TYPE_MARKER,   ObjectType.class);
+          put(SetType.TYPE_MARKER,      SetType.class);
+          put(AnyType.TYPE_MARKER,      AnyType.class);
+          put(FunctionType.TYPE_MARKER, FunctionType.class);
         }
       };
 

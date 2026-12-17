@@ -37,7 +37,9 @@ public class OpaBuiltins {
               type = "object",
               name = "output",
               description =
-                  "includes a `config` key if OPA was started with a configuration file; an `env` key containing the environment variables that the OPA process was started with; includes `version` and `commit` keys containing the version and build commit of OPA.",
+                  "includes a `config` key if OPA was started with a configuration file; an `env` key containing the environment "
+                      + "variables that the OPA process was started with; includes `version` and `commit` keys containing the "
+                      + "version and build commit of OPA.",
               dynamic = @OpaDynamic(keyType = "string", valueType = "any")),
       nondeterministic = true)
   public RegoValue runtime(EvaluationContext ctx, RegoValue[] args) {

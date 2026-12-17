@@ -3,7 +3,7 @@ package io.github.open_policy_agent.opa.ir.policy.types;
 import java.util.Objects;
 
 public class SetType implements Type {
-  public static final String TypeMarker = "set";
+  public static final String TYPE_MARKER = "set";
 
   private Type of;
 
@@ -15,7 +15,7 @@ public class SetType implements Type {
 
   @Override
   public String typeMarker() {
-    return TypeMarker;
+    return TYPE_MARKER;
   }
 
   public Type getOf() {
