@@ -21,6 +21,9 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Runtime, SDK, Tooling
 
+- Implement `strings.split_n`, which returns the first `n` parts of a split string, or the last `abs(n)` parts when `n` is
+  negative. As in OPA, `n` may be written as a whole number with a fraction, such as `2.0`, but not with an exponent
+  ([#366](https://github.com/open-policy-agent/java-opa-sdk/pull/366)) authored by @sspaink
 - The evaluator allocates far less per statement. It no longer creates an iterator each time it runs a block, wraps a plan's
   string constants once instead of on every read, and builds builtin arguments without a stream. `RegoInt32` and the frame's
   data-reference flags are no longer boxed, and `RegoInt32.of(int)` is added and `of(Integer)` is deprecated in its favor. On the inventory benchmark
