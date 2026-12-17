@@ -2,6 +2,7 @@ package io.github.open_policy_agent.opa.ast.builtin.impls;
 
 import static io.github.open_policy_agent.opa.ast.builtin.impls.utils.ArgHelper.assertArgType;
 import static io.github.open_policy_agent.opa.ast.builtin.impls.utils.ArgHelper.getArg;
+import static io.github.open_policy_agent.opa.ast.builtin.impls.utils.ArgHelper.getInt64Arg;
 import static io.github.open_policy_agent.opa.ast.builtin.impls.utils.ArgHelper.getIntArg;
 
 import io.github.open_policy_agent.opa.ast.builtin.BuiltinError;
@@ -24,7 +25,6 @@ import io.github.open_policy_agent.opa.rego.TypeError;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -33,7 +33,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.IntUnaryOperator;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class StringBuiltins {
@@ -52,6 +51,7 @@ public class StringBuiltins {
             Map.entry("concat", instance::concat),
             Map.entry("sprintf", instance::sprintf),
             Map.entry("split", instance::split),
+            Map.entry("strings.split_n", instance::splitN),
             Map.entry("replace", instance::replace),
             Map.entry("startswith", instance::startsWith),
             Map.entry("endswith", instance::endsWith),
@@ -515,22 +515,70 @@ public class StringBuiltins {
   public RegoValue split(EvaluationContext ctx, RegoValue[] args) {
     String x = getArg(args, 0, RegoString.class).getValue();
     String delimiter = (getArg(args, 1, RegoString.class)).getValue();
+    return new RegoArray(splitParts(x, delimiter, Long.MAX_VALUE));
+  }
 
+  @OpaBuiltin(
+      name = "strings.split_n",
+      description =
+          "Returns an array of at most `n` parts of `x` split on `delimiter`. If `n` is positive, returns the first `n` parts. If `n` is negative, returns the last `abs(n)` parts. "
+              + "If `n` is zero, returns an empty array. If `abs(n)` exceeds the number of parts, all parts are returned.",
+      categories = {"strings"},
+      args = {
+        @OpaType(type = "string", name = "x", description = "string that is split"),
+        @OpaType(type = "string", name = "delimiter", description = "delimiter used for splitting"),
+        @OpaType(
+            type = "number",
+            name = "n",
+            description = "number of parts to return; positive selects from the left, negative from the right, zero returns an empty array")
+      },
+      result =
+          @OpaType(
+              type = "array",
+              name = "ys",
+              description = "split parts",
+              dynamic = @OpaDynamic(type = "string")))
+  public RegoValue splitN(EvaluationContext ctx, RegoValue[] args) {
+    String x = getArg(args, 0, RegoString.class).getValue();
+    String delimiter = getArg(args, 1, RegoString.class).getValue();
+    long n = getInt64Arg(args, 2);
+
+    if (n >= 0) {
+      return new RegoArray(splitParts(x, delimiter, n));
+    }
+    // Parts are still found left to right, so "aaa" split on "aa" ends in "a", as in Go
+    List<RegoValue> parts = splitParts(x, delimiter, Long.MAX_VALUE);
+    int start = (int) Math.max(parts.size() + n, 0);
+    return new RegoArray(new ArrayList<>(parts.subList(start, parts.size())));
+  }
+
+  /**
+   * Splits {@code x} on {@code delimiter} as Go's {@code strings.Split} does, keeping only the first
+   * {@code max} parts. An empty delimiter splits {@code x} into its code points.
+   */
+  private static List<RegoValue> splitParts(String x, String delimiter, long max) {
+    List<RegoValue> parts = new ArrayList<>();
     if (delimiter.isEmpty()) {
-      if (x.isEmpty()) {
-        return new RegoArray(List.of());
+      int i = 0;
+      while (i < x.length() && parts.size() < max) {
+        int end = x.offsetByCodePoints(i, 1);
+        parts.add(new RegoString(x.substring(i, end)));
+        i = end;
       }
-      List<RegoValue> chars = new ArrayList<>();
-      x.codePoints()
-          .forEach(cp -> chars.add(new RegoString(new String(Character.toChars(cp)))));
-      return new RegoArray(chars);
+      return parts;
     }
 
-    List<RegoValue> myResult =
-        Arrays.stream(x.split(Pattern.quote(delimiter), -1))
-            .map(s -> (RegoValue) new RegoString(s))
-            .collect(Collectors.toList());
-    return new RegoArray(myResult);
+    int start = 0;
+    while (parts.size() < max) {
+      int index = x.indexOf(delimiter, start);
+      if (index < 0) {
+        parts.add(new RegoString(x.substring(start)));
+        break;
+      }
+      parts.add(new RegoString(x.substring(start, index)));
+      start = index + delimiter.length();
+    }
+    return parts;
   }
 
   @OpaBuiltin(
