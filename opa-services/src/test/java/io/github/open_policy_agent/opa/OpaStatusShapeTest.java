@@ -273,10 +273,13 @@ class OpaStatusShapeTest {
   void pollsAdvanceTheRequestAndSuccessTimestamps() throws Exception {
     final JsonNode first = startWithBundleA("rev-1");
 
+    // A report can be taken while a poll is in flight, after it set last_request but before it
+    // recorded its successes, so wait for activation, the last thing a poll records.
     final JsonNode later =
-        awaitBundle("a", b -> activated(b) && time(b, "last_request").isAfter(time(first, "last_request")));
+        awaitBundle(
+            "a", b -> activated(b) && time(b, "last_successful_activation").isAfter(time(first, "last_successful_activation")));
 
-    for (String field : SUCCESS_TIMES) {
+    for (String field : ALL_TIMES) {
       assertTrue(time(later, field).isAfter(time(first, field)), field + ": " + first + " -> " + later);
     }
   }
