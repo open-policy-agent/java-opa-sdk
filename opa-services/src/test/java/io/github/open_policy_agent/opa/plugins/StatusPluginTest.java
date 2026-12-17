@@ -1049,7 +1049,7 @@ class StatusPluginTest {
   }
 
   private static String reportedState(String upload, String plugin) {
-    return JsonMapper.shared().readTree(upload).path("plugins").path(plugin).path("state").asText();
+    return JsonMapper.shared().readTree(upload).path("plugins").path(plugin).path("state").asString();
   }
 
   private ObjectNode buildStatusReport(StatusPlugin plugin) throws Exception {
