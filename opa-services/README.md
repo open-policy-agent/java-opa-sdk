@@ -533,6 +533,13 @@ variable. Unlike in the boot configuration, a reference to an undefined variable
 | `discovery.name` | `string` | No | Deprecated: use `discovery.resource` and `discovery.decision` instead. Name of the discovery configuration to download. If `discovery.decision` is unset, it defaults to this value. |
 | `discovery.polling.min_delay_seconds` | `int64` | No (default: `60`) | Minimum amount of time to wait between configuration downloads. |
 | `discovery.polling.max_delay_seconds` | `int64` | No (default: `120`) | Maximum amount of time to wait between configuration downloads. |
+| `discovery.signing.keyid` | `string` | No | Name of the key in the boot configuration's `keys` to verify the discovery bundle's signature with. If unset, the key is chosen by the JWS `kid` header. |
+| `discovery.signing.scope` | `string` | No | Required `scope` claim of the signature. Takes precedence over the key's `scope`. |
+| `discovery.signing.exclude_files` | `array` | No | Discovery bundle paths to skip during verification. |
+
+A `discovery.signing` block, even an empty one, makes a signature mandatory for the discovery bundle
+and requires top-level `keys` in the boot configuration. See
+[Signed discovery bundles](../README.md#signed-discovery-bundles).
 
 ### Limitations
 
@@ -552,8 +559,8 @@ configuration: ...".
 The following are not supported:
 
 - Rego files in the discovery bundle. A bundle that contains them is rejected.
-- `discovery.signing` and `discovery.persist`. Unsupported keys in the `discovery` section are
-  ignored and a warning is logged.
+- `discovery.persist`. Unsupported keys in the `discovery` section are ignored and a warning is
+  logged.
 - Services that are only defined in the discovered configuration. Services must be defined in the
   boot configuration, because the HTTP clients are created before discovery runs.
 - Reconfiguring running plugins. The discovered configuration is applied at startup; later changes
