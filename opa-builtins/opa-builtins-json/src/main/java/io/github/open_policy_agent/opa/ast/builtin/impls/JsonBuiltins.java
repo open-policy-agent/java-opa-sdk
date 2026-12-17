@@ -151,6 +151,7 @@ public class JsonBuiltins implements BuiltinProvider {
     result.put("json.marshal_with_options", instance::marshalWithOptions);
     result.put("json.match_schema", instance::matchSchema);
     result.put("json.patch", instance::patch);
+    result.put("json.pointer_escape", instance::pointerEscape);
     result.put("json.remove", instance::remove);
     result.put("json.unmarshal", instance::unmarshal);
     result.put("json.verify_schema", instance::verifySchema);
@@ -318,6 +319,24 @@ public class JsonBuiltins implements BuiltinProvider {
     } catch (JacksonException e) {
       return RegoBoolean.FALSE;
     }
+  }
+
+  @OpaBuiltin(
+          name = "json.pointer_escape",
+          description = "Escapes a string for use as a JSON Pointer reference token.",
+          categories = {"encoding"},
+          args = {
+            @OpaType(type = "string", name = "x", description = "the string to escape")
+          },
+          result =
+          @OpaType(
+                  type = "string",
+                  name = "y",
+                  description = "`x` with `~` and `/` escaped as `~0` and `~1`"))
+  public RegoString pointerEscape(EvaluationContext ctx, RegoValue[] args) {
+    // RFC 6901: "~" must be escaped before "/", or the "~" introduced by "~1" would
+    // itself be escaped. escapePointerSegment already applies them in that order.
+    return new RegoString(escapePointerSegment(getArg(args, 0, RegoString.class).getValue()));
   }
 
   @OpaBuiltin(

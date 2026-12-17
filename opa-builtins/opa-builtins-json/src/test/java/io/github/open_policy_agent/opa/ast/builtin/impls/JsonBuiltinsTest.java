@@ -46,6 +46,20 @@ class JsonBuiltinsTest {
   }
 
   @Test
+  void pointerEscapeEscapesTildeAndSlashPerRfc6901() {
+    assertEquals(new RegoString(""), builtins.pointerEscape(null, new RegoValue[] {new RegoString("")}));
+    assertEquals(
+        new RegoString("abc"), builtins.pointerEscape(null, new RegoValue[] {new RegoString("abc")}));
+    assertEquals(
+        new RegoString("a~1b~0c"),
+        builtins.pointerEscape(null, new RegoValue[] {new RegoString("a/b~c")}));
+    // Already-escaped input is escaped again: "~1" is data here, not an escape sequence.
+    assertEquals(
+        new RegoString("~01"), builtins.pointerEscape(null, new RegoValue[] {new RegoString("~1")}));
+    assertTrue(builtins.builtins().containsKey("json.pointer_escape"));
+  }
+
+  @Test
   void isValidReturnsFalseForEmptyAndBlankInput() {
     assertEquals(RegoBoolean.FALSE, builtins.isValid(null, new RegoValue[] {new RegoString("")}));
     assertEquals(RegoBoolean.FALSE, builtins.isValid(null, new RegoValue[] {new RegoString("  ")}));
