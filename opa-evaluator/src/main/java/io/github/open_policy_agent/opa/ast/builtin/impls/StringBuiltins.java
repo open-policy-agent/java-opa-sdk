@@ -515,7 +515,7 @@ public class StringBuiltins {
   public RegoValue split(EvaluationContext ctx, RegoValue[] args) {
     String x = getArg(args, 0, RegoString.class).getValue();
     String delimiter = (getArg(args, 1, RegoString.class)).getValue();
-    return new RegoArray(splitParts(x, delimiter, Long.MAX_VALUE));
+    return new RegoArray(splitParts(x, delimiter, Integer.MAX_VALUE));
   }
 
   @OpaBuiltin(
@@ -544,10 +544,11 @@ public class StringBuiltins {
     long n = getInt64Arg(args, 2);
 
     if (n >= 0) {
-      return new RegoArray(splitParts(x, delimiter, n));
+      // A string has at most length + 1 parts, so clamping n to an int drops none
+      return new RegoArray(splitParts(x, delimiter, (int) Math.min(n, Integer.MAX_VALUE)));
     }
     // Parts are still found left to right, so "aaa" split on "aa" ends in "a", as in Go
-    List<RegoValue> parts = splitParts(x, delimiter, Long.MAX_VALUE);
+    List<RegoValue> parts = splitParts(x, delimiter, Integer.MAX_VALUE);
     int start = (int) Math.max(parts.size() + n, 0);
     return new RegoArray(new ArrayList<>(parts.subList(start, parts.size())));
   }
@@ -556,7 +557,7 @@ public class StringBuiltins {
    * Splits {@code x} on {@code delimiter} as Go's {@code strings.Split} does, keeping only the first
    * {@code max} parts. An empty delimiter splits {@code x} into its code points.
    */
-  private static List<RegoValue> splitParts(String x, String delimiter, long max) {
+  private static List<RegoValue> splitParts(String x, String delimiter, int max) {
     List<RegoValue> parts = new ArrayList<>();
     if (delimiter.isEmpty()) {
       int i = 0;
