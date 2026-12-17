@@ -29,7 +29,11 @@
         <module name="ConstantName"/>
         <module name="LocalVariableName"/>
         <module name="MemberName"/>
-        <module name="MethodName"/>
+        <!-- Error, not warning, so a non-camelCase method name fails the build. A builtin's
+             Rego name lives in @OpaBuiltin and the builtins() map, not the method name. -->
+        <module name="MethodName">
+            <property name="severity" value="error"/>
+        </module>
         <module name="PackageName"/>
         <module name="ParameterName"/>
         <module name="TypeName"/>
@@ -51,7 +55,7 @@
 
         <!-- Indentation (Google Java Style: 2-space blocks, +4 continuation). Settings mirror
              Checkstyle's google_checks.xml. Severity is error so violations fail the build;
-             the other checks are warnings, which Gradle does not fail on. -->
+             apart from MethodName, the other checks are warnings, which Gradle does not fail on. -->
         <module name="Indentation">
             <property name="severity" value="error"/>
             <property name="basicOffset" value="2"/>

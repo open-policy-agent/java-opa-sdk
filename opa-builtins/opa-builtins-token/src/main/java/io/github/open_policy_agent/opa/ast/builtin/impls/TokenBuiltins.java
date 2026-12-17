@@ -334,7 +334,7 @@ public class TokenBuiltins implements BuiltinProvider {
     }
   }
 
-  private RegoBoolean _verifyECDSA(String jwt, String cert, boolean strict, String algorithm) {
+  private RegoBoolean verifyWithECDSA(String jwt, String cert, boolean strict, String algorithm) {
     try {
       PublicKey publicKey = getPublicKey(cert);
 
@@ -361,7 +361,7 @@ public class TokenBuiltins implements BuiltinProvider {
     }
   }
 
-  private RegoBoolean _verifyEdDSA(String jwt, String cert, boolean strict) {
+  private RegoBoolean verifyWithEdDSA(String jwt, String cert, boolean strict) {
     try {
       PublicKey publicKey = getPublicKey(cert);
       SignedJWT signedJWT = SignedJWT.parse(jwt);
@@ -383,7 +383,7 @@ public class TokenBuiltins implements BuiltinProvider {
     }
   }
 
-  private RegoBoolean _verifyRSASSA(String jwt, String cert, boolean strict, String algorithm) {
+  private RegoBoolean verifyWithRSASSA(String jwt, String cert, boolean strict, String algorithm) {
     try {
       preValidateJWT(jwt, false);
       // Check if cert is a JWK Set, try all keys
@@ -445,7 +445,7 @@ public class TokenBuiltins implements BuiltinProvider {
     }
   }
 
-  private RegoBoolean _verifyHMAC(String jwt, String secret, boolean strict, String algorithm) {
+  private RegoBoolean verifyWithHMAC(String jwt, String secret, boolean strict, String algorithm) {
     preValidateJWT(jwt, false);
     try {
       if (secret == null) {
@@ -850,7 +850,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyES256(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString cert = getArg(args, 1, RegoString.class);
-    return _verifyECDSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "ES256");
+    return verifyWithECDSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "ES256");
   }
 
   @OpaBuiltin(
@@ -875,7 +875,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyES384(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString cert = getArg(args, 1, RegoString.class);
-    return _verifyECDSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "ES384");
+    return verifyWithECDSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "ES384");
   }
 
   @OpaBuiltin(
@@ -900,7 +900,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyES512(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString cert = getArg(args, 1, RegoString.class);
-    return _verifyECDSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "ES512");
+    return verifyWithECDSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "ES512");
   }
 
   @OpaBuiltin(
@@ -925,7 +925,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyEdDSA(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString cert = getArg(args, 1, RegoString.class);
-    return _verifyEdDSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors());
+    return verifyWithEdDSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors());
   }
 
   @OpaBuiltin(
@@ -950,7 +950,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyRS256(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString cert = getArg(args, 1, RegoString.class);
-    return _verifyRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "RS256");
+    return verifyWithRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "RS256");
   }
 
   @OpaBuiltin(
@@ -975,7 +975,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyRS384(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString cert = getArg(args, 1, RegoString.class);
-    return _verifyRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "RS384");
+    return verifyWithRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "RS384");
   }
 
   @OpaBuiltin(
@@ -1000,7 +1000,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyRS512(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString cert = getArg(args, 1, RegoString.class);
-    return _verifyRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "RS512");
+    return verifyWithRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "RS512");
   }
 
   @OpaBuiltin(
@@ -1025,7 +1025,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyPS256(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString cert = getArg(args, 1, RegoString.class);
-    return _verifyRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "PS256");
+    return verifyWithRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "PS256");
   }
 
   @OpaBuiltin(
@@ -1050,7 +1050,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyPS384(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString cert = getArg(args, 1, RegoString.class);
-    return _verifyRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "PS384");
+    return verifyWithRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "PS384");
   }
 
   @OpaBuiltin(
@@ -1075,7 +1075,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyPS512(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString cert = getArg(args, 1, RegoString.class);
-    return _verifyRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "PS512");
+    return verifyWithRSASSA(jwt.getValue(), cert.getValue(), ctx.isStrictBuiltinErrors(), "PS512");
   }
 
   @OpaBuiltin(
@@ -1099,7 +1099,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyHS256(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString secret = getArg(args, 1, RegoString.class);
-    return _verifyHMAC(jwt.getValue(), secret.getValue(), ctx.isStrictBuiltinErrors(), "HS256");
+    return verifyWithHMAC(jwt.getValue(), secret.getValue(), ctx.isStrictBuiltinErrors(), "HS256");
   }
 
   @OpaBuiltin(
@@ -1123,7 +1123,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyHS384(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = getArg(args, 0, RegoString.class);
     RegoString secret = getArg(args, 1, RegoString.class);
-    return _verifyHMAC(jwt.getValue(), secret.getValue(), ctx.isStrictBuiltinErrors(), "HS384");
+    return verifyWithHMAC(jwt.getValue(), secret.getValue(), ctx.isStrictBuiltinErrors(), "HS384");
   }
 
   @OpaBuiltin(
@@ -1147,7 +1147,7 @@ public class TokenBuiltins implements BuiltinProvider {
   public RegoBoolean verifyHS512(EvaluationContext ctx, RegoValue[] args) {
     RegoString jwt = (RegoString) args[0];
     RegoString secret = (RegoString) args[1];
-    return _verifyHMAC(jwt.getValue(), secret.getValue(), ctx.isStrictBuiltinErrors(), "HS512");
+    return verifyWithHMAC(jwt.getValue(), secret.getValue(), ctx.isStrictBuiltinErrors(), "HS512");
   }
 
   @OpaBuiltin(
@@ -1247,17 +1247,17 @@ public class TokenBuiltins implements BuiltinProvider {
         case "PS256":
         case "PS384":
         case "PS512":
-          return _verifyRSASSA(jwt, cert, strict, algorithm);
+          return verifyWithRSASSA(jwt, cert, strict, algorithm);
         case "HS256":
         case "HS384":
         case "HS512":
-          return _verifyHMAC(jwt, secret, strict, algorithm);
+          return verifyWithHMAC(jwt, secret, strict, algorithm);
         case "ES256":
         case "ES384":
         case "ES512":
-          return _verifyECDSA(jwt, cert, strict, algorithm);
+          return verifyWithECDSA(jwt, cert, strict, algorithm);
         case "EdDSA":
-          return _verifyEdDSA(jwt, cert, strict);
+          return verifyWithEdDSA(jwt, cert, strict);
         default:
           throw new BuiltinError("Unsupported algorithm: " + algorithm)
               .withContext("alg", algorithm);

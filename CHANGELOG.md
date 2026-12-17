@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Breaking Changes
 
+- The builtin methods that used Go-style names are renamed to camelCase: `ArithmeticBuiltins.abs_f`, `ceil_f`, `floor_f` and
+  `round_f` to `abs`, `ceil`, `floor` and `round`, and `JsonBuiltins.is_valid`, `marshal_with_options`, `match_schema` and
+  `verify_schema` to `isValid`, `marshalWithOptions`, `matchSchema` and `verifySchema`. The Rego builtin names are unchanged.
+  Checkstyle's `MethodName` check now fails the build ([#87](https://github.com/open-policy-agent/java-opa-sdk/issues/87)) authored by @sspaink
 - `SimpleMetrics` timers add up every `start()`/`stop()` interval, as OPA's do, instead of keeping only the last one, so a
   timer used more than once reports the total time. `stop()` without a running `start()` does nothing, `value()` no longer
   goes negative while a timer is running, and timers are safe to share between threads

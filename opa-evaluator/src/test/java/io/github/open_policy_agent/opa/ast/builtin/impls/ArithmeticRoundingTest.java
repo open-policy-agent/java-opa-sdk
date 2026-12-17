@@ -34,7 +34,7 @@ class ArithmeticRoundingTest {
         "-2.5|2.5"
       })
   void absReturnsTheExactMagnitude(String input, String expected) {
-    assertEquals(expected, show(builtins.abs_f(null, new RegoValue[] {number(input)})));
+    assertEquals(expected, show(builtins.abs(null, new RegoValue[] {number(input)})));
   }
 
   @ParameterizedTest
@@ -59,7 +59,7 @@ class ArithmeticRoundingTest {
         "9007199254740993|9007199254740993"
       })
   void roundRoundsHalvesAwayFromZero(String input, String expected) {
-    assertIntegerResult(expected, builtins.round_f(null, new RegoValue[] {number(input)}));
+    assertIntegerResult(expected, builtins.round(null, new RegoValue[] {number(input)}));
   }
 
   @ParameterizedTest
@@ -74,7 +74,7 @@ class ArithmeticRoundingTest {
         "9223372036854775808.5|9223372036854775808"
       })
   void ceilReturnsTheExactIntegerBeyondLong(String input, String expected) {
-    assertIntegerResult(expected, builtins.ceil_f(null, new RegoValue[] {number(input)}));
+    assertIntegerResult(expected, builtins.ceil(null, new RegoValue[] {number(input)}));
   }
 
   @ParameterizedTest
@@ -89,7 +89,7 @@ class ArithmeticRoundingTest {
         "9223372036854775808.5|9223372036854775808"
       })
   void floorReturnsTheExactIntegerBeyondLong(String input, String expected) {
-    assertIntegerResult(expected, builtins.floor_f(null, new RegoValue[] {number(input)}));
+    assertIntegerResult(expected, builtins.floor(null, new RegoValue[] {number(input)}));
   }
 
   @Test
@@ -98,26 +98,26 @@ class ArithmeticRoundingTest {
     final RegoValue[] over = {new RegoDecimal(2147483647.5)};
     final RegoValue[] under = {new RegoDecimal(-2147483648.5)};
 
-    assertInstanceOf(RegoInt32.class, builtins.round_f(null, ok));
-    assertEquals("2147483648", show(builtins.round_f(null, over)));
-    assertInstanceOf(RegoBigInt.class, builtins.round_f(null, over));
-    assertEquals("-2147483649", show(builtins.floor_f(null, under)));
-    assertEquals("2147483648", show(builtins.ceil_f(null, new RegoValue[] {new RegoDecimal(2147483647.2)})));
+    assertInstanceOf(RegoInt32.class, builtins.round(null, ok));
+    assertEquals("2147483648", show(builtins.round(null, over)));
+    assertInstanceOf(RegoBigInt.class, builtins.round(null, over));
+    assertEquals("-2147483649", show(builtins.floor(null, under)));
+    assertEquals("2147483648", show(builtins.ceil(null, new RegoValue[] {new RegoDecimal(2147483647.2)})));
   }
 
   @Test
   void absOfASmallIntegerStaysInt32() {
-    assertInstanceOf(RegoInt32.class, builtins.abs_f(null, new RegoValue[] {RegoInt32.of(-5)}));
-    assertEquals("5", show(builtins.abs_f(null, new RegoValue[] {RegoInt32.of(-5)})));
+    assertInstanceOf(RegoInt32.class, builtins.abs(null, new RegoValue[] {RegoInt32.of(-5)}));
+    assertEquals("5", show(builtins.abs(null, new RegoValue[] {RegoInt32.of(-5)})));
   }
 
   @Test
   void integersPassThroughRoundCeilAndFloor() {
     final RegoValue[] args = {RegoInt32.of(7)};
 
-    assertSame(args[0], builtins.round_f(null, args));
-    assertSame(args[0], builtins.ceil_f(null, args));
-    assertSame(args[0], builtins.floor_f(null, args));
+    assertSame(args[0], builtins.round(null, args));
+    assertSame(args[0], builtins.ceil(null, args));
+    assertSame(args[0], builtins.floor(null, args));
   }
 
   @Test
@@ -125,9 +125,9 @@ class ArithmeticRoundingTest {
     final RegoValue infinity = new RegoDecimal(Double.POSITIVE_INFINITY);
     final RegoValue[] args = {infinity};
 
-    assertSame(infinity, builtins.round_f(null, args));
-    assertSame(infinity, builtins.ceil_f(null, args));
-    assertSame(infinity, builtins.floor_f(null, args));
+    assertSame(infinity, builtins.round(null, args));
+    assertSame(infinity, builtins.ceil(null, args));
+    assertSame(infinity, builtins.floor(null, args));
   }
 
   private static RegoValue number(String text) {
