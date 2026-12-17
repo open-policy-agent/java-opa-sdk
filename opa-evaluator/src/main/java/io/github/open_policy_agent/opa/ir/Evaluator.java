@@ -126,6 +126,8 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             .withStaticStrings(this.staticStrings)
             .withNumberConstants(this.numberConstants)
             .withStringConstants(this.stringConstants)
+            .withUnreadScanKeys(this.unreadScanKeys)
+            .withNoEffectBlocks(this.noEffectBlocks)
             .build();
     useDefaultRegistry(irCtx);
 
@@ -179,6 +181,8 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             .withStaticStrings(preparedPlan.getStaticStrings())
             .withNumberConstants(preparedPlan.getNumberConstants())
             .withStringConstants(preparedPlan.getStringConstants())
+            .withUnreadScanKeys(preparedPlan.getUnreadScanKeys())
+            .withNoEffectBlocks(preparedPlan.getNoEffectBlocks())
             .build();
     useDefaultRegistry(irCtx);
 
@@ -242,7 +246,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             case BLOCK: {
               BlockStmt bs = (BlockStmt) stmt;
               // Only with no break pending, as the analysis assumes; a scan or with body can leave one.
-              if (!hooks && !frame.shouldBreak() && noEffectBlocks.contains(bs)) {
+              if (!hooks && !frame.shouldBreak() && ctx.noEffectBlocks.contains(bs)) {
                 break;
               }
               if (bs.getBlocks() != null) {
@@ -554,7 +558,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                 if (ra.getValue().isEmpty()) {
                   break;
                 }
-                final boolean setKey = !unreadScanKeys.contains(ss);
+                final boolean setKey = !ctx.unreadScanKeys.contains(ss);
                 for (int i = 0; i < ra.getValue().size(); i++) {
                   if (setKey) {
                     frame.setLocal(ss.getKey(), RegoInt32.of(i));
@@ -980,6 +984,14 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
 
   StringConstants getStringConstants() {
     return stringConstants;
+  }
+
+  Set<ScanStmt> getUnreadScanKeys() {
+    return unreadScanKeys;
+  }
+
+  Set<BlockStmt> getNoEffectBlocks() {
+    return noEffectBlocks;
   }
 
   public static class Builder {

@@ -190,6 +190,22 @@ class NoEffectBlocksTest {
     assertEquals(1, results.length);
   }
 
+  @Test
+  void aPreparedPlanKeepsTheAnalysisOfThePolicyItWasPreparedFrom() {
+    // Analysed while empty, then given an effect: the append is missing only if the block is skipped.
+    List<Stmt> body = new ArrayList<>();
+    Policy policy = plan(block(new MakeArrayStmt(0, OUT), blockStmt(new Block(body)), new ResultSetAddStmt(OUT)));
+    PreparedPlan prepared = new PreparedPlan.Builder().warmUp("p", new Evaluator.Builder().withPolicy(policy).build()).build();
+    body.add(new ArrayAppendStmt(local(INPUT), OUT));
+    // As after Engine.refresh(): the evaluator of another policy runs the plan prepared before it.
+    Evaluator refreshed = new Evaluator.Builder().withPolicy(plan(block())).build();
+
+    RegoValue[] results = refreshed.evaluate(prepared, evalContext(), new RegoString("x"), new RegoObject());
+
+    assertEquals(1, results.length);
+    assertEquals(List.of(), ((RegoArray) results[0]).getValues());
+  }
+
   private static EvaluationContext evalContext() {
     return new EvaluationContext.Builder().withEntrypoint("p").build();
   }
