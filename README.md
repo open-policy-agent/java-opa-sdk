@@ -363,13 +363,21 @@ values such as an HMAC secret: a multi-line PEM taken from an environment variab
 | `min_delay_seconds` | int | 30 | Minimum delay between reports |
 | `max_delay_seconds` | int | 2x min | Maximum delay between reports |
 | `max_retry_attempts` | int | 3 | Retries after a failed upload (0 disables) |
+| `trigger` | string | `periodic` | `periodic` reports on every plugin status update and on a schedule; `manual` reports only when `StatusPlugin.trigger()` is called (`min_delay_seconds` and `max_delay_seconds` are rejected) |
 
 A failed status upload is retried with an exponential backoff. Server errors (5xx), `408`, and
 `429` are treated as transient; any other `4xx` is not retried, since resending the same report
-would fail identically. The whole retry sequence is capped at `min_delay_seconds`, so retries
-never run into the next scheduled report. Status reports are periodic snapshots, so a report
-that still fails after the last attempt is logged and dropped rather than buffered — the next
-tick sends a fresh one.
+would fail identically. The whole retry sequence is capped at `min_delay_seconds` (30 seconds with
+`trigger: manual`), so retries never run into the next scheduled report. Status reports are
+periodic snapshots, so a report that still fails after the last attempt is logged and dropped
+rather than buffered — the next tick sends a fresh one.
+
+As in OPA, the `periodic` trigger also reports every plugin status update straight away, such as
+the bundle plugin becoming ready or failing, and the startup report is the status plugin's own
+update. These reports do not move the schedule. Reports are sent one at a time, and updates made
+while one waits to be sent share it. With `trigger: manual`, nothing is reported until
+`StatusPlugin.trigger()` is called; its future completes once the report is sent, or exceptionally
+with why it was not.
 
 #### Discovery
 
