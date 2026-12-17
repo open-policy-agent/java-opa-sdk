@@ -169,7 +169,7 @@ class NoEffectBlocksTest {
 
     assertEquals(ELEMENTS, scanAndCollect(ctx, someInBlock(), new ArrayAppendStmt(local(VALUE), OUT)));
     // Per element: the outer and inner block statements, and the inner break.
-    assertEquals(2 * ELEMENTS.size(), started.stream().filter("BlockStmt"::equals).count());
+    assertEquals(2L * ELEMENTS.size(), started.stream().filter("BlockStmt"::equals).count());
     assertEquals(ELEMENTS.size(), started.stream().filter("BreakStmt"::equals).count());
   }
 
