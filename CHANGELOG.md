@@ -29,6 +29,9 @@ project adheres to [Semantic Versioning](http://semver.org/).
   `sprintf` appends the characters of its format as characters instead of one-character strings, and integer statements
   share small values. On the inventory benchmark this cuts allocation per evaluation by about 70% on top of [#348](https://github.com/open-policy-agent/java-opa-sdk/pull/348),
   with evaluation time about the same ([#349](https://github.com/open-policy-agent/java-opa-sdk/pull/349)) authored by @sspaink
+- The evaluator skips block statements that change nothing, such as the pair of nested blocks OPA plans for every
+  `some x in xs`, unless a tracer or profiler is attached, and looks a present key up in an object once instead of three
+  times. This cuts evaluation time by about 30% on both the rbac and inventory benchmarks ([#354](https://github.com/open-policy-agent/java-opa-sdk/pull/354)) authored by @sspaink
 
 ## 0.10.0
 
