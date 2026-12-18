@@ -102,6 +102,21 @@ Map<String, Object> metadata = manifest.getMetadata();
 `asMap()`. Annotation objects remain immutable maps; their individual fields
 are not validated by this model.
 
+## Bitwise builtins
+
+The core registry now includes `bits.and`, `bits.or`, `bits.xor`, `bits.negate`,
+`bits.lsh`, and `bits.rsh`, allowing plans using these previously missing builtins
+to run without a custom provider. Values use arbitrary-precision signed integer
+operations. Whole numbers such as `2.0` are accepted; fractional values and
+negative shift counts produce a type error (undefined unless strict builtin
+errors are enabled).
+
+Shift counts use their low 64 bits, matching OPA on 64-bit platforms. A left
+shift whose result exceeds Java's `BigInteger` magnitude limit produces a
+builtin error; very large representable results still depend on available heap.
+Coverage includes the upstream bitwise compliance fixtures and regression tests
+for decimal operands, large integers, shift boundaries, and error handling.
+
 ## Extension Points
 
 ### BuiltinProvider SPI
