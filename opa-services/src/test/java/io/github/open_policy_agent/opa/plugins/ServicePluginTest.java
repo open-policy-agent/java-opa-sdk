@@ -3,6 +3,11 @@ package io.github.open_policy_agent.opa.plugins;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -10,6 +15,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -454,5 +460,120 @@ class ServicePluginTest {
     plugin.stop();
 
     assertTrue(scheduler.isShutdown(), "scheduler must be shut down after stop()");
+  }
+  private PluginManager buildManagerForServices(Config config) {
+    return new PluginManager.Builder()
+        .withId("test-opa")
+        .withStore(store)
+        .withConfig(config)
+        .withLogger(mockLogger)
+        .build();
+  }
+
+  private static Config.ServiceConfig bearerService(Config.BearerConfig bearer) {
+    return new Config.ServiceConfig()
+        .setName("test-service")
+        .setUrl("https://example.com")
+        .setCredentials(new Config.CredentialsConfig().setBearer(bearer));
+  }
+
+  @Test
+  void validate_bearerTokenAndTokenPath_returnsError() {
+    Config.ServiceConfig service =
+        bearerService(new Config.BearerConfig().setToken("abc").setTokenPath("/var/run/token"));
+    config.setServices(Collections.singletonMap("test-service", service));
+
+    manager = buildManagerForServices(config);
+
+    Set<String> errors = new ServicePlugin().validate(manager);
+    assertEquals(1, errors.size(), "expected one error, got: " + errors);
+    assertTrue(
+        errors.iterator().next().contains("specify a value for either the \"token\" or"),
+        "unexpected error: " + errors);
+  }
+
+  @Test
+  void validate_bearerTokenPathOnly_returnsNoErrors() {
+    Config.ServiceConfig service =
+        bearerService(
+            new Config.BearerConfig().setTokenPath("/var/run/token").setScheme("Token"));
+    config.setServices(Collections.singletonMap("test-service", service));
+
+    manager = buildManagerForServices(config);
+
+    Set<String> errors = new ServicePlugin().validate(manager);
+    assertTrue(errors.isEmpty(), "expected no errors, got: " + errors);
+  }
+
+  @Test
+  void initialize_bearerTokenPath_readsFilePerRequest(@TempDir Path tempDir) throws Exception {
+    Path tokenFile = tempDir.resolve("token");
+    Files.writeString(tokenFile, "  first-token \n");
+    Config.ServiceConfig service =
+        bearerService(
+            new Config.BearerConfig()
+                .setTokenPath(tokenFile.toString())
+                .setScheme("Token"));
+    config.setServices(Collections.singletonMap("test-service", service));
+
+    manager = buildManagerForServices(config);
+    ServicePlugin plugin = (ServicePlugin) new ServicePlugin().initialize(manager);
+    ServicePlugin.Service svc = plugin.getService("test-service");
+    assertNotNull(svc);
+
+    HttpRequest first =
+        svc.applyCredentials(HttpRequest.newBuilder(URI.create("https://example.com")))
+            .GET()
+            .build();
+    assertEquals("Token first-token", first.headers().firstValue("Authorization").orElse(null));
+
+    Files.writeString(tokenFile, "second-token\n");
+    HttpRequest second =
+        svc.applyCredentials(HttpRequest.newBuilder(URI.create("https://example.com")))
+            .GET()
+            .build();
+    assertEquals("Token second-token", second.headers().firstValue("Authorization").orElse(null));
+  }
+
+  @Test
+  void initialize_bearerTokenPathWithoutScheme_defaultsToBearer(@TempDir Path tempDir)
+      throws Exception {
+    Path tokenFile = tempDir.resolve("token");
+    Files.writeString(tokenFile, "tok");
+    Config.ServiceConfig service =
+        bearerService(new Config.BearerConfig().setTokenPath(tokenFile.toString()));
+    config.setServices(Collections.singletonMap("test-service", service));
+
+    manager = buildManagerForServices(config);
+    ServicePlugin plugin = (ServicePlugin) new ServicePlugin().initialize(manager);
+    ServicePlugin.Service svc = plugin.getService("test-service");
+    assertNotNull(svc);
+
+    HttpRequest request =
+        svc.applyCredentials(HttpRequest.newBuilder(URI.create("https://example.com")))
+            .GET()
+            .build();
+    assertEquals("Bearer tok", request.headers().firstValue("Authorization").orElse(null));
+  }
+
+  @Test
+  void initialize_bearerTokenPathMissingFile_throwsOnRequest(@TempDir Path tempDir) {
+    Path missing = tempDir.resolve("missing-token");
+    Config.ServiceConfig service =
+        bearerService(new Config.BearerConfig().setTokenPath(missing.toString()));
+    config.setServices(Collections.singletonMap("test-service", service));
+
+    manager = buildManagerForServices(config);
+    ServicePlugin plugin = (ServicePlugin) new ServicePlugin().initialize(manager);
+    ServicePlugin.Service svc = plugin.getService("test-service");
+    assertNotNull(svc);
+
+    UncheckedIOException ex =
+        assertThrows(
+            UncheckedIOException.class,
+            () ->
+                svc.applyCredentials(
+                    HttpRequest.newBuilder(URI.create("https://example.com"))));
+    assertTrue(ex.getMessage().contains("token_path"), "unexpected message: " + ex.getMessage());
   }
 }

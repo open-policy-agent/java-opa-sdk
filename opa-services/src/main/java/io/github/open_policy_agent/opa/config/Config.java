@@ -1154,6 +1154,11 @@ public class Config {
   public static class BearerConfig {
     private String token;
 
+    @JsonProperty("token_path")
+    private String tokenPath;
+
+    private String scheme;
+
     public String getToken() {
       return token;
     }
@@ -1163,9 +1168,33 @@ public class Config {
       return this;
     }
 
+    public String getTokenPath() {
+      return tokenPath;
+    }
+
+    public BearerConfig setTokenPath(String tokenPath) {
+      this.tokenPath = tokenPath;
+      return this;
+    }
+
+    public String getScheme() {
+      return scheme;
+    }
+
+    public BearerConfig setScheme(String scheme) {
+      this.scheme = scheme;
+      return this;
+    }
+
     @Override
     public String toString() {
-      return "BearerConfig{token=" + (token == null ? "null" : "<redacted>") + '}';
+      return "BearerConfig{token="
+          + (token == null ? "null" : "<redacted>")
+          + ", tokenPath="
+          + (tokenPath == null ? "null" : "'" + tokenPath + "'")
+          + ", scheme="
+          + (scheme == null ? "null" : "'" + scheme + "'")
+          + '}';
     }
   }
 
