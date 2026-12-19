@@ -437,4 +437,35 @@ class ConfigTest {
     assertEquals(Config.TRIGGER_PERIODIC, unset.getStatus().getTrigger());
     assertEquals(Config.TRIGGER_MANUAL, manual.getStatus().getTrigger());
   }
+
+  @Test
+  void config_bearerTokenPathAndScheme_loadsFromJson() throws Exception {
+    String jsonConfig =
+        "{\"services\": {\"acmecorp\": {\"url\": \"https://example.com\","
+            + " \"credentials\": {\"bearer\": {\"token_path\": \"/var/run/opa/token\","
+            + " \"scheme\": \"Token\"}}}}}";
+
+    Config config = new ObjectMapper().readValue(new StringReader(jsonConfig), Config.class);
+
+    Config.BearerConfig bearer = config.getService("acmecorp").getCredentials().getBearer();
+    assertEquals("/var/run/opa/token", bearer.getTokenPath());
+    assertEquals("Token", bearer.getScheme());
+    assertNull(bearer.getToken());
+  }
+
+  @Test
+  void config_bearerToString_redactsToken() {
+    Config.BearerConfig bearer =
+        new Config.BearerConfig()
+            .setToken("super-secret")
+            .setTokenPath("/var/run/opa/token")
+            .setScheme("Token");
+
+    String text = bearer.toString();
+
+    assertFalse(text.contains("super-secret"));
+    assertTrue(text.contains("<redacted>"));
+    assertTrue(text.contains("/var/run/opa/token"));
+    assertTrue(text.contains("Token"));
+  }
 }
