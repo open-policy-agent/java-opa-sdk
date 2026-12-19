@@ -47,13 +47,122 @@
       }
     }
   }, {
-    "name" : "array.concat"
+    "name" : "array.concat",
+    "description" : "Concatenates two arrays.",
+    "decl" : {
+      "type" : "function",
+      "args" : [ {
+        "type" : "array",
+        "name" : "x",
+        "description" : "the first array",
+        "dynamic" : {
+          "type" : "any"
+        }
+      }, {
+        "type" : "array",
+        "name" : "y",
+        "description" : "the second array",
+        "dynamic" : {
+          "type" : "any"
+        }
+      } ],
+      "result" : {
+        "type" : "array",
+        "name" : "z",
+        "description" : "the concatenation of `x` and `y`",
+        "dynamic" : {
+          "type" : "any"
+        }
+      }
+    }
   }, {
-    "name" : "array.flatten"
+    "name" : "array.flatten",
+    "description" : "Flattens one level of a given array.",
+    "decl" : {
+      "type" : "function",
+      "args" : [ {
+        "type" : "array",
+        "name" : "arr",
+        "description" : "the array to be flattened",
+        "dynamic" : {
+          "type" : "any"
+        }
+      } ],
+      "result" : {
+        "type" : "array",
+        "name" : "flattened",
+        "description" : "array flattened one level",
+        "dynamic" : {
+          "type" : "any"
+        }
+      }
+    }
   }, {
-    "name" : "array.reverse"
+    "name" : "array.reverse",
+    "description" : "Returns the reverse of a given array.",
+    "decl" : {
+      "type" : "function",
+      "args" : [ {
+        "type" : "array",
+        "name" : "arr",
+        "description" : "the array to be reversed",
+        "dynamic" : {
+          "type" : "any"
+        }
+      } ],
+      "result" : {
+        "type" : "array",
+        "name" : "rev",
+        "description" : "an array containing the elements of `arr` in reverse order",
+        "dynamic" : {
+          "type" : "any"
+        }
+      }
+    }
   }, {
-    "name" : "array.slice"
+    "name" : "array.slice",
+    "description" : "Returns a slice of a given array. If `start` is greater or equal than `stop`, `slice` is `[]`.",
+    "decl" : {
+      "type" : "function",
+      "args" : [ {
+        "type" : "array",
+        "name" : "arr",
+        "description" : "the array to be sliced",
+        "dynamic" : {
+          "type" : "any"
+        }
+      }, {
+        "type" : "number",
+        "name" : "start",
+        "description" : "the start index of the returned slice; if less than zero, it's clamped to 0"
+      }, {
+        "type" : "number",
+        "name" : "stop",
+        "description" : "the stop index of the returned slice; if larger than `count(arr)`, it's clamped to `count(arr)`"
+      } ],
+      "result" : {
+        "type" : "array",
+        "name" : "slice",
+        "description" : "the subslice of `array`, from `start` to `end`, including `arr[start]`, but excluding `arr[end]`",
+        "dynamic" : {
+          "type" : "any"
+        }
+      }
+    }
+  }, {
+    "name" : "assign",
+    "decl" : {
+      "type" : "function",
+      "args" : [ {
+        "type" : "any"
+      }, {
+        "type" : "any"
+      } ],
+      "result" : {
+        "type" : "boolean"
+      }
+    },
+    "infix" : ":="
   }, {
     "name" : "base64.decode",
     "description" : "Deserializes the base64 encoded input string.",
@@ -225,9 +334,15 @@
         "name" : "collection",
         "description" : "collection to count elements of",
         "of" : [ {
-          "type" : "array[any]"
+          "type" : "array",
+          "dynamic" : {
+            "type" : "any"
+          }
         }, {
-          "type" : "set[any]"
+          "type" : "set",
+          "dynamic" : {
+            "type" : "any"
+          }
         }, {
           "type" : "object"
         }, {
@@ -476,6 +591,20 @@
         "description" : "result of the suffix check"
       }
     }
+  }, {
+    "name" : "eq",
+    "decl" : {
+      "type" : "function",
+      "args" : [ {
+        "type" : "any"
+      }, {
+        "type" : "any"
+      } ],
+      "result" : {
+        "type" : "boolean"
+      }
+    },
+    "infix" : "="
   }, {
     "name" : "equal",
     "categories" : [ "comparison" ],
@@ -1582,9 +1711,15 @@
         "name" : "collection",
         "description" : "the set or array to be searched",
         "of" : [ {
-          "type" : "array[any]"
+          "type" : "array",
+          "dynamic" : {
+            "type" : "any"
+          }
         }, {
-          "type" : "set[any]"
+          "type" : "set",
+          "dynamic" : {
+            "type" : "any"
+          }
         } ]
       } ],
       "result" : {
@@ -1603,9 +1738,15 @@
         "name" : "collection",
         "description" : "the set or array to be searched",
         "of" : [ {
-          "type" : "array[any]"
+          "type" : "array",
+          "dynamic" : {
+            "type" : "any"
+          }
         }, {
-          "type" : "set[any]"
+          "type" : "set",
+          "dynamic" : {
+            "type" : "any"
+          }
         } ]
       } ],
       "result" : {
@@ -1885,9 +2026,14 @@
           }
         }
       }, {
-        "type" : "set|array",
+        "type" : "any",
         "name" : "keys",
         "description" : "set of keys to filter from `object`",
+        "of" : [ {
+          "type" : "set"
+        }, {
+          "type" : "array"
+        } ],
         "dynamic" : {
           "type" : "any"
         }
@@ -1982,9 +2128,14 @@
           }
         }
       }, {
-        "type" : "set|array",
+        "type" : "any",
         "name" : "keys",
         "description" : "set of keys to remove from `object`",
+        "of" : [ {
+          "type" : "set"
+        }, {
+          "type" : "array"
+        } ],
         "dynamic" : {
           "type" : "any"
         }
@@ -2009,9 +2160,16 @@
     "decl" : {
       "type" : "function",
       "args" : [ {
-        "type" : "object|set|array",
+        "type" : "any",
         "name" : "super",
         "description" : "object to check `sub` against",
+        "of" : [ {
+          "type" : "object"
+        }, {
+          "type" : "set"
+        }, {
+          "type" : "array"
+        } ],
         "dynamic" : {
           "key" : {
             "type" : "any"
@@ -2021,9 +2179,16 @@
           }
         }
       }, {
-        "type" : "object|set|array",
+        "type" : "any",
         "name" : "sub",
         "description" : "object to check `super` against",
+        "of" : [ {
+          "type" : "object"
+        }, {
+          "type" : "set"
+        }, {
+          "type" : "array"
+        } ],
         "dynamic" : {
           "key" : {
             "type" : "any"
@@ -2096,20 +2261,28 @@
         "name" : "objects",
         "description" : "array of objects to merge",
         "dynamic" : {
+          "type" : "object",
+          "dynamic" : {
+            "key" : {
+              "type" : "any"
+            },
+            "value" : {
+              "type" : "any"
+            }
+          }
+        }
+      } ],
+      "result" : {
+        "type" : "object",
+        "name" : "output",
+        "description" : "object containing all key/value pairs from the supplied objects",
+        "dynamic" : {
           "key" : {
             "type" : "any"
           },
           "value" : {
             "type" : "any"
           }
-        }
-      } ],
-      "result" : {
-        "type" : "set",
-        "name" : "output",
-        "description" : "set of keys in `object`",
-        "dynamic" : {
-          "type" : "any"
         }
       }
     }
@@ -2186,6 +2359,14 @@
     },
     "infix" : "+"
   }, {
+    "name" : "print",
+    "decl" : {
+      "type" : "function",
+      "variadic" : {
+        "type" : "any"
+      }
+    }
+  }, {
     "name" : "product",
     "description" : "Multiplies elements of an array or set of numbers",
     "categories" : [ "aggregates" ],
@@ -2196,9 +2377,15 @@
         "name" : "collection",
         "description" : "the set or array of numbers to multiply",
         "of" : [ {
-          "type" : "array[number]"
+          "type" : "array",
+          "dynamic" : {
+            "type" : "number"
+          }
         }, {
-          "type" : "set[number]"
+          "type" : "set",
+          "dynamic" : {
+            "type" : "number"
+          }
         } ]
       } ],
       "result" : {
@@ -2429,6 +2616,25 @@
       }
     }
   }, {
+    "name" : "rego.metadata.chain",
+    "decl" : {
+      "type" : "function",
+      "result" : {
+        "type" : "array",
+        "dynamic" : {
+          "type" : "any"
+        }
+      }
+    }
+  }, {
+    "name" : "rego.metadata.rule",
+    "decl" : {
+      "type" : "function",
+      "result" : {
+        "type" : "any"
+      }
+    }
+  }, {
     "name" : "rem",
     "description" : "Returns the remainder for of x divided by y, for y != 0",
     "categories" : [ "numbers" ],
@@ -2538,9 +2744,15 @@
         "name" : "collection",
         "description" : "the array or set to be sorted",
         "of" : [ {
-          "type" : "array[any]"
+          "type" : "array",
+          "dynamic" : {
+            "type" : "any"
+          }
         }, {
-          "type" : "set[any]"
+          "type" : "set",
+          "dynamic" : {
+            "type" : "any"
+          }
         } ]
       } ],
       "result" : {
@@ -2753,9 +2965,15 @@
         "name" : "collection",
         "description" : "the set or array of numbers to sum",
         "of" : [ {
-          "type" : "array[number]"
+          "type" : "array",
+          "dynamic" : {
+            "type" : "number"
+          }
         }, {
-          "type" : "set[number]"
+          "type" : "set",
+          "dynamic" : {
+            "type" : "number"
+          }
         } ]
       } ],
       "result" : {
@@ -3318,5 +3536,6 @@
         "description" : "the term deserialized from `x`"
       }
     }
-  } ]
+  } ],
+  "features" : [ "rego_v1" ]
 }
