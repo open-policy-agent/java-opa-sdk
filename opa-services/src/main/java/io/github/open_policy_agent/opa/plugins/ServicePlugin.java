@@ -1,11 +1,14 @@
 package io.github.open_policy_agent.opa.plugins;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.Builder;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -51,7 +54,26 @@ public final class ServicePlugin implements Plugin {
         errors.add("Service '" + serviceName + "' has unsupported credential type");
       }
 
+      errors.addAll(validateBearerCredentials(serviceName, service));
       errors.addAll(validateTls(serviceName, service));
+    }
+    return errors;
+  }
+
+  private Set<String> validateBearerCredentials(String serviceName, Config.ServiceConfig service) {
+    Set<String> errors = new HashSet<>();
+    if (service.getCredentials() == null || service.getCredentials().getBearer() == null) {
+      return errors;
+    }
+    Config.BearerConfig bearer = service.getCredentials().getBearer();
+    boolean hasToken = bearer.getToken() != null && !bearer.getToken().isEmpty();
+    boolean hasTokenPath = bearer.getTokenPath() != null && !bearer.getTokenPath().isEmpty();
+    if (hasToken && hasTokenPath) {
+      errors.add(
+          "Service '"
+              + serviceName
+              + "' has invalid bearer credentials: specify a value for either the \"token\" or"
+              + " the \"token_path\" field");
     }
     return errors;
   }
@@ -272,7 +294,11 @@ public final class ServicePlugin implements Plugin {
     }
 
     if (service.getCredentials().getBearer() != null) {
-      return new BearerCredential().setToken(service.getCredentials().getBearer().getToken());
+      Config.BearerConfig bearer = service.getCredentials().getBearer();
+      return new BearerCredential()
+          .setToken(bearer.getToken())
+          .setTokenPath(bearer.getTokenPath())
+          .setScheme(bearer.getScheme());
     }
     // client_tls is handled at the SSLContext layer (not a per-request modifier), so it maps
     // to no-op credentials at the HTTP level.
@@ -541,8 +567,17 @@ public final class ServicePlugin implements Plugin {
 
     @Override
     public Builder modifyRequest(Builder builder) {
-      if (token != null) {
-        builder.header("Authorization", scheme + " " + token);
+      String effectiveToken = token;
+      if (tokenPath != null && !tokenPath.isEmpty()) {
+        try {
+          effectiveToken = Files.readString(Path.of(tokenPath)).strip();
+        } catch (IOException e) {
+          throw new UncheckedIOException(
+              "Failed to read bearer token from token_path '" + tokenPath + "'", e);
+        }
+      }
+      if (effectiveToken != null) {
+        builder.header("Authorization", scheme + " " + effectiveToken);
       }
       return builder;
     }
@@ -570,7 +605,7 @@ public final class ServicePlugin implements Plugin {
     }
 
     public BearerCredential setScheme(String scheme) {
-      this.scheme = scheme;
+      this.scheme = (scheme == null || scheme.isEmpty()) ? "Bearer" : scheme;
       return this;
     }
   }
