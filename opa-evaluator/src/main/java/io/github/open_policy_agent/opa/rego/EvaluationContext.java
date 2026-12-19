@@ -10,6 +10,7 @@ import io.github.open_policy_agent.opa.logging.Logger;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.cache.NdBuiltinCache;
 import io.github.open_policy_agent.opa.ir.BlockEvent;
+import io.github.open_policy_agent.opa.ir.Location;
 import io.github.open_policy_agent.opa.ir.StatementEvent;
 import io.github.open_policy_agent.opa.ir.policy.Policy;
 import io.github.open_policy_agent.opa.ir.stmts.Stmt;
@@ -34,6 +35,8 @@ public class EvaluationContext {
   public final Metrics metrics;
   public final StatementProfiler statementProfiler;
   private final QueryTracer tracer;
+  /** Source location of the statement currently being evaluated, used by the trace builtin. */
+  private Location currentLocation;
   private final long evalStartTime = System.currentTimeMillis();
   private final List<Profiler> profilers;
   private final boolean ruleResultCache;
@@ -59,6 +62,7 @@ public class EvaluationContext {
     this.store = other.store;
     this.builtinRegistry = other.builtinRegistry;
     this.tracer = other.tracer;
+    this.currentLocation = other.currentLocation;
     this.metrics = other.metrics;
     this.statementProfiler = other.statementProfiler;
     this.profilers = other.profilers;
@@ -140,6 +144,7 @@ public class EvaluationContext {
   }
 
   public void traceEnterEvent(Stmt stmt, int blockIndex, int stmtIndex) {
+    this.currentLocation = stmt.getLocation();
     if (this.tracer != null) {
       String stmtKind = stmt.getClass().getSimpleName();
       this.tracer.traceEvent(
@@ -178,6 +183,16 @@ public class EvaluationContext {
   public void traceBreak() {
     if (tracer != null) {
       tracer.traceEvent(new Event(Operation.BREAK, null));
+    }
+  }
+
+  /**
+   * Emits a {@code Note} tracing event carrying {@code message} at the statement currently being
+   * evaluated, matching Go OPA's {@code trace} builtin. No event is recorded without a tracer.
+   */
+  public void traceNote(String message) {
+    if (tracer != null) {
+      tracer.traceEvent(new Event(Operation.NOTE, currentLocation, message));
     }
   }
 

@@ -3,7 +3,8 @@ package io.github.open_policy_agent.opa.tracing;
 public enum Operation {
   ENTER("EnterStmt"),
   EXIT("ExitStmt"),
-  BREAK("BreakStmt");
+  BREAK("BreakStmt"),
+  NOTE("Note");
 
   private final String value;
 

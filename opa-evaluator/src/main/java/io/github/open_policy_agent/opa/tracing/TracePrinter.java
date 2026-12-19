@@ -25,6 +25,12 @@ public class TracePrinter {
         level.decrementAndGet();
       } else if ((op.equals(Operation.BREAK.getValue()))) {
         writer.append(indent).append("break\n");
+      } else if (op.equals(Operation.NOTE.getValue())) {
+        String message = e.getMessage();
+        writer.append(indent)
+            .append("Note")
+            .append(message != null ? " \"" + message + "\"" : "")
+            .append("\n");
       }
     });
 
