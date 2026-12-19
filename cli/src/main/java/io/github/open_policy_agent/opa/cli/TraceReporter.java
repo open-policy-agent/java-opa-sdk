@@ -5,6 +5,7 @@ import io.github.open_policy_agent.opa.tracing.Event;
 import io.github.open_policy_agent.opa.tracing.QueryTracer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class TraceReporter {
 
@@ -42,6 +43,9 @@ public class TraceReporter {
         nestingLevel = Math.max(0, nestingLevel - count);
         indent = "| ".repeat(nestingLevel);
         operationText = "Exit";
+      } else if (opValue.equals("Note")) {
+        String message = event.getMessage();
+        operationText = message == null ? "Note" : "Note \"" + message + "\"";
       } else {
         operationText = opValue;
       }
@@ -76,7 +80,8 @@ public class TraceReporter {
             || nextLocation == null
             || currentLocation.getFile() != nextLocation.getFile()
             || currentLocation.getRow() != nextLocation.getRow()
-            || !currentOp.equals(nextEvent.getOp().getValue())) {
+            || !currentOp.equals(nextEvent.getOp().getValue())
+            || !Objects.equals(currentEvent.getMessage(), nextEvent.getMessage())) {
           break;
         }
         j++;
