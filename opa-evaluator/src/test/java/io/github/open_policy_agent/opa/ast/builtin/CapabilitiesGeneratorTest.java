@@ -152,4 +152,99 @@ public class CapabilitiesGeneratorTest {
     assertNotNull(deserialized);
     assertEquals(capabilities.builtins.size(), deserialized.builtins.size());
   }
+
+  @Test
+  public void testFeaturesAndCompilerBuiltinsAreAdvertised() {
+    Capabilities capabilities = BuiltinRegistry.generateCapabilities();
+
+    assertNotNull(capabilities.features, "Capabilities must declare supported features");
+    assertTrue(
+        capabilities.features.contains("rego_v1"),
+        "Capabilities must declare rego_v1 so OPA accepts v1 Rego");
+
+    List<String> names =
+        capabilities.builtins.stream().map(d -> d.name).collect(Collectors.toList());
+    for (String name :
+        List.of("assign", "eq", "print", "rego.metadata.chain", "rego.metadata.rule")) {
+      assertTrue(names.contains(name), "Capabilities must list compiler builtin: " + name);
+    }
+  }
+
+  @Test
+  public void testTypeStringsAreConvertedToOpaTypeObjects() throws IOException {
+    Capabilities capabilities = BuiltinRegistry.generateCapabilities();
+    String json = io.github.open_policy_agent.opa.jackson.JacksonCapabilities.toJson(capabilities);
+
+    assertFalse(json.contains("array[any]"), "Generic array type must be an object, not a string");
+    assertFalse(json.contains("array[number]"));
+    assertFalse(json.contains("set[any]"));
+    assertFalse(json.contains("set[number]"));
+    assertFalse(json.contains("object|set|array"), "Union type must be an 'of' list, not a string");
+    assertFalse(json.contains("set|array"));
+
+    // count's argument is a union of array[any] and set[any] and must serialize as type objects.
+    Descriptor count =
+        capabilities.builtins.stream().filter(d -> d.name.equals("count")).findFirst().orElse(null);
+    assertNotNull(count);
+    Descriptor.Argument arg = count.decl.args.get(0);
+    assertEquals("any", arg.type);
+    assertNotNull(arg.of);
+    assertTrue(
+        arg.of.stream()
+            .anyMatch(o -> "array".equals(o.type) && o.dynamic != null && "any".equals(o.dynamic.type)),
+        "array[any] union member must carry a dynamic type");
+    assertTrue(
+        arg.of.stream()
+            .anyMatch(o -> "set".equals(o.type) && o.dynamic != null && "any".equals(o.dynamic.type)),
+        "set[any] union member must carry a dynamic type");
+
+    // json.object_keys-style union ("object|set|array") must become an 'of' list with bare types.
+    Descriptor objectKeys =
+        capabilities.builtins.stream()
+            .filter(d -> d.name.equals("object.subset"))
+            .findFirst()
+            .orElse(null);
+    assertNotNull(objectKeys);
+    Descriptor.Argument keysArg = objectKeys.decl.args.get(0);
+    assertEquals("any", keysArg.type);
+    assertNotNull(keysArg.of);
+    assertTrue(keysArg.of.stream().anyMatch(o -> "object".equals(o.type)));
+    assertTrue(keysArg.of.stream().anyMatch(o -> "set".equals(o.type)));
+    assertTrue(keysArg.of.stream().anyMatch(o -> "array".equals(o.type)));
+
+    // array of objects (object.union_n) must serialize as an array whose dynamic is an object
+    // type with key/value dynamic fields, not as key/value directly on the array.
+    Descriptor unionN =
+        capabilities.builtins.stream()
+            .filter(d -> d.name.equals("object.union_n"))
+            .findFirst()
+            .orElse(null);
+    assertNotNull(unionN);
+    Descriptor.Argument objectsArg = unionN.decl.args.get(0);
+    assertEquals("array", objectsArg.type);
+    assertNotNull(objectsArg.dynamic);
+    assertEquals("object", objectsArg.dynamic.type);
+    assertNotNull(objectsArg.dynamic.dynamic, "array of objects must nest key/value dynamic");
+    assertNotNull(objectsArg.dynamic.dynamic.key);
+    assertNotNull(objectsArg.dynamic.dynamic.value);
+    Descriptor.Argument unionResult = unionN.decl.result;
+    assertEquals("object", unionResult.type);
+    assertNotNull(unionResult.dynamic);
+    assertNotNull(unionResult.dynamic.key);
+    assertNotNull(unionResult.dynamic.value);
+    assertTrue(
+        json.replaceAll("\\s", "")
+            .contains(
+                "\"dynamic\":{\"type\":\"object\",\"dynamic\":{\"key\":{\"type\":\"any\"},\"value\":{\"type\":\"any\"}}}"),
+        "object.union_n argument must serialize as an array of objects");
+
+    // Serialized JSON must round-trip including features, and load back into the registry
+    // without choking on compiler builtins the SDK does not implement.
+    Capabilities deserialized =
+        io.github.open_policy_agent.opa.jackson.JacksonCapabilities.fromJson(json);
+    assertEquals(capabilities.features, deserialized.features);
+    BuiltinRegistry registry = BuiltinRegistry.fromCapabilities(deserialized);
+    assertFalse(registry.registeredBuiltins().contains("eq"));
+    assertTrue(registry.registeredBuiltins().contains("count"));
+  }
 }

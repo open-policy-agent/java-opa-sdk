@@ -34,6 +34,8 @@ public class Descriptor {
 
     public Argument result;
 
+    public Argument variadic;
+
     public Declaration() {}
 
     public Declaration(List<Argument> args, Argument result) {
@@ -79,10 +81,17 @@ public class Descriptor {
 
     public Argument value;
 
+    public Dynamic dynamic;
+
     public Dynamic() {}
 
     public Dynamic(String type) {
       this.type = type;
+    }
+
+    public Dynamic(String type, Dynamic dynamic) {
+      this.type = type;
+      this.dynamic = dynamic;
     }
 
     public Dynamic(Argument key, Argument value) {

@@ -13,6 +13,9 @@ public class Capabilities {
 
   public List<Descriptor> builtins = new ArrayList<>();
 
+  /** Features supported by this SDK, e.g. "rego_v1". */
+  public List<String> features;
+
   public Capabilities() {}
 
   public Capabilities(List<Descriptor> builtins) {

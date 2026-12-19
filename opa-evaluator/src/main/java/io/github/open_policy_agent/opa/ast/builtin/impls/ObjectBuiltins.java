@@ -54,10 +54,10 @@ public class ObjectBuiltins {
       },
       result =
           @OpaType(
-              type = "set",
+              type = "object",
               name = "output",
-              description = "set of keys in `object`",
-              dynamic = @OpaDynamic(type = "any")))
+              description = "object containing all key/value pairs from the supplied objects",
+              dynamic = @OpaDynamic(keyType = "any", valueType = "any")))
   public RegoObject unionN(EvaluationContext ctx, RegoValue[] args) {
     RegoArray objectsArg = getArg(args, 0, RegoArray.class);
 
