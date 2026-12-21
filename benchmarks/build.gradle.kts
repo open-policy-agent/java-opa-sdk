@@ -25,7 +25,7 @@ dependencies {
 
     // Jackson reads the fixtures' input.json and writes the generated inventory data. Keep the BOM
     // version in step with opa-jackson's so the benchmarks run against the Jackson the SDK ships.
-    jmh(platform("tools.jackson:jackson-bom:3.1.9"))
+    jmh(platform("tools.jackson:jackson-bom:3.1.10"))
     jmh("tools.jackson.core:jackson-databind")
 
     // Declared (rather than left to the plugin) so the version lives in the catalog, where
