@@ -41,6 +41,7 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - `Opa.Builder.build()` stops the plugins it initialized when it fails, so a failed build no longer leaves their scheduler threads (`opa-status-scheduler` and the like) running. The original exception is rethrown unchanged ([#357](https://github.com/open-policy-agent/java-opa-sdk/pull/357)) authored by @kroekle
 - Indexing an array with anything but a whole number inside it is now undefined, as in OPA, instead of throwing or returning the wrong element. A key written as `1e0` in JSON input still finds the element, because the parser drops the text ([#377](https://github.com/open-policy-agent/java-opa-sdk/pull/377)) authored by @kroekle
 - Integer arguments and array indexes are read as OPA reads them: whole numbers such as `1.0` or a division result, up to 64 bits. `object.get` returns its default instead of a wrapped or truncated element for a path index such as `4294967296` or `1.5`, the three-argument `in` matches a `1.0` key, and `substring` and `array.slice` accept `1.0` and bounds beyond an int ([#378](https://github.com/open-policy-agent/java-opa-sdk/pull/378)) authored by @kroekle
+- A string key that reads like a whole number, such as `data.arr["1"]` or `"01"`, now selects that element of an array read straight from data, as in OPA. An array copied to a variable, and a value a `with` supplies, are not data, so the same keys give undefined there ([#380](https://github.com/open-policy-agent/java-opa-sdk/pull/380)) authored by @kroekle
 
 ## 0.10.0
 

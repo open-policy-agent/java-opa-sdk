@@ -7,6 +7,8 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import io.github.open_policy_agent.opa.ast.types.RegoArray;
+import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.ir.policy.Func;
 import io.github.open_policy_agent.opa.ir.stmts.BlockStmt;
@@ -25,6 +27,8 @@ public class IREvaluationContext extends EvaluationContext {
   private RegoValue rootInput;
   private RegoValue rootData;
   private Map<Func, RegoValue> ruleResults;
+  // Arrays and objects that a `with` supplies; they are the policy's own values, not data, even when read through data.
+  private final Set<RegoValue> withValues = Collections.newSetFromMap(new IdentityHashMap<>());
 
   // private constructor to enforce the use of the Builder
   private IREvaluationContext(Builder builder) {
@@ -44,6 +48,32 @@ public class IREvaluationContext extends EvaluationContext {
         builder.unreadScanKeys != null ? builder.unreadScanKeys : Collections.emptySet();
     this.noEffectBlocks =
         builder.noEffectBlocks != null ? builder.noEffectBlocks : Collections.emptySet();
+  }
+
+  /**
+   * Registers a copy of an array or object a `with` supplies, so the copy never shares identity with live data the value may come from.
+   *
+   * @return the value to use in place of the supplied one
+   */
+  RegoValue registerWithValue(RegoValue value) {
+    final RegoValue copy;
+    if (value instanceof RegoArray) {
+      copy = new RegoArray(new ArrayList<>(((RegoArray) value).getValues()));
+    } else if (value instanceof RegoObject) {
+      copy = new RegoObject(((RegoObject) value).getProperties());
+    } else {
+      return value;
+    }
+    withValues.add(copy);
+    return copy;
+  }
+
+  void removeWithValue(RegoValue value) {
+    withValues.remove(value);
+  }
+
+  boolean isWithValue(RegoValue value) {
+    return !withValues.isEmpty() && withValues.contains(value);
   }
 
   /** The input and data this evaluation started with; only calls on exactly these are cached. */
