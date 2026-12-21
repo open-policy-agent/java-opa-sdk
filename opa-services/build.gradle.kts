@@ -9,7 +9,7 @@ repositories {
 dependencies {
     api(project(":opa-evaluator"))
 
-    implementation(platform("tools.jackson:jackson-bom:3.1.9"))
+    implementation(platform("tools.jackson:jackson-bom:3.1.10"))
     implementation("tools.jackson.core:jackson-databind")
     implementation("tools.jackson.dataformat:jackson-dataformat-yaml")
     // GoYaml reads data.yaml from snakeyaml-engine's event stream, so its version is part of the
