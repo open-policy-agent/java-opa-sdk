@@ -2,10 +2,13 @@ package io.github.open_policy_agent.opa.ir;
 
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import io.github.open_policy_agent.opa.ir.policy.Func;
 import io.github.open_policy_agent.opa.ir.policy.Plan;
 import io.github.open_policy_agent.opa.ir.policy.Policy;
+import io.github.open_policy_agent.opa.ir.stmts.BlockStmt;
+import io.github.open_policy_agent.opa.ir.stmts.ScanStmt;
 
 /**
  * Pre-computed plan data for optimized evaluation.
@@ -22,6 +25,8 @@ import io.github.open_policy_agent.opa.ir.policy.Policy;
  *   <li>Functions-by-path map (eliminates stream processing)
  *   <li>Static strings reference
  *   <li>Function registry reference
+ *   <li>Policy analysis (unread scan keys, no-effect blocks), which an evaluator refreshed with
+ *       another policy has none of
  * </ul>
  */
 public class PreparedPlan {
@@ -32,6 +37,8 @@ public class PreparedPlan {
   private final NumberConstants numberConstants;
   private final StringConstants stringConstants;
   private final Map<String, Func> funcRegistry;
+  private final Set<ScanStmt> unreadScanKeys;
+  private final Set<BlockStmt> noEffectBlocks;
 
   private PreparedPlan(Builder builder) {
     this.plan = builder.plan;
@@ -41,6 +48,8 @@ public class PreparedPlan {
     this.numberConstants = builder.numberConstants;
     this.stringConstants = builder.stringConstants;
     this.funcRegistry = builder.funcRegistry;
+    this.unreadScanKeys = builder.unreadScanKeys;
+    this.noEffectBlocks = builder.noEffectBlocks;
   }
 
   public Plan getPlan() {
@@ -71,6 +80,14 @@ public class PreparedPlan {
     return funcRegistry;
   }
 
+  Set<ScanStmt> getUnreadScanKeys() {
+    return unreadScanKeys;
+  }
+
+  Set<BlockStmt> getNoEffectBlocks() {
+    return noEffectBlocks;
+  }
+
   public static class Builder {
     private Plan plan;
     private int frameCapacity;
@@ -79,6 +96,8 @@ public class PreparedPlan {
     private NumberConstants numberConstants;
     private StringConstants stringConstants;
     private Map<String, Func> funcRegistry;
+    private Set<ScanStmt> unreadScanKeys;
+    private Set<BlockStmt> noEffectBlocks;
 
     /**
      * Warm up the plan for the specified entrypoint using data from the evaluator.
@@ -107,6 +126,8 @@ public class PreparedPlan {
       this.staticStrings = evaluator.getStaticStrings();
       this.numberConstants = evaluator.getNumberConstants();
       this.stringConstants = evaluator.getStringConstants();
+      this.unreadScanKeys = evaluator.getUnreadScanKeys();
+      this.noEffectBlocks = evaluator.getNoEffectBlocks();
 
       // Pre-compute functionsByPath map (this is the expensive operation)
       if (this.funcRegistry != null) {
