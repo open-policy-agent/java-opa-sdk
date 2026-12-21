@@ -35,6 +35,7 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - The evaluator skips block statements that change nothing, such as the pair of nested blocks OPA plans for every
   `some x in xs`, unless a tracer or profiler is attached, and looks a present key up in an object once instead of three
   times. This cuts evaluation time by about 30% on both the rbac and inventory benchmarks ([#354](https://github.com/open-policy-agent/java-opa-sdk/pull/354)) authored by @sspaink
+- `Opa.Builder.build()` stops the plugins it initialized when it fails, so a failed build no longer leaves their scheduler threads (`opa-status-scheduler` and the like) running. The original exception is rethrown unchanged ([#357](https://github.com/open-policy-agent/java-opa-sdk/pull/357)) authored by @kroekle
 
 ## 0.10.0
 

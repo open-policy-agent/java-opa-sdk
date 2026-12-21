@@ -736,6 +736,14 @@ public class Opa {
       return this;
     }
 
+    /**
+     * Builds the instance, starting its plugins.
+     *
+     * <p>If this fails, the plugins it initialized are stopped and the original exception is
+     * rethrown.
+     *
+     * @return the running instance
+     */
     public Opa build() {
       if (logger == null) {
         logger = new Logger.StandardLogger();
@@ -782,17 +790,26 @@ public class Opa {
               .withLogger(logger)
               .build();
 
-      if (config.getDiscovery() != null) {
-        initializeWithDiscovery();
-      } else {
-        initializeWithoutDiscovery();
-      }
+      try {
+        if (config.getDiscovery() != null) {
+          initializeWithDiscovery();
+        } else {
+          initializeWithoutDiscovery();
+        }
 
-      if (defaultEntrypoint == null) {
-        defaultEntrypoint = store.getDefaultEntrypoint();
-      }
+        if (defaultEntrypoint == null) {
+          defaultEntrypoint = store.getDefaultEntrypoint();
+        }
 
-      return new Opa(this, defaultEntrypoint);
+        return new Opa(this, defaultEntrypoint);
+      } catch (Throwable e) {
+        try {
+          manager.stopAllPlugins();
+        } catch (Throwable stopFailure) {
+          e.addSuppressed(stopFailure);
+        }
+        throw e;
+      }
     }
 
     private void initializeWithDiscovery() {
