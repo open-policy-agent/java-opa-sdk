@@ -50,9 +50,3 @@ rego.parse_module
 
 strings.render_template
 strings.split_n
-
-
-urlquery.decode
-urlquery.decode_object
-urlquery.encode
-urlquery.encode_object

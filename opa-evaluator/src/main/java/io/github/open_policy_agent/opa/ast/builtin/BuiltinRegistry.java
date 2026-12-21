@@ -27,6 +27,7 @@ import io.github.open_policy_agent.opa.ast.builtin.impls.TypeBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.UUIDBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.UnitsBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.UriBuiltins;
+import io.github.open_policy_agent.opa.ast.builtin.impls.UrlQueryBuiltins;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.rego.Capabilities;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
@@ -44,6 +45,7 @@ public class BuiltinRegistry {
     ArithmeticBuiltins.class,
     ArrayBuiltins.class,
     EncodingBuiltins.class,
+    UrlQueryBuiltins.class,
     GraphBuiltins.class,
     HexBuiltins.class,
     UriBuiltins.class,
