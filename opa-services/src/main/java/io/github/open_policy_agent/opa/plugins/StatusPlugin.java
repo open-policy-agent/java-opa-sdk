@@ -7,16 +7,21 @@ import io.github.open_policy_agent.opa.logging.Logger;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Plugin that reports OPA runtime status periodically.
+ * Plugin that reports OPA runtime status. As in OPA, {@code trigger: periodic} (the default) reports
+ * on every plugin status update, and this SDK also reports on a jittered schedule; {@code trigger:
+ * manual} reports only when {@link #trigger()} is called.
  *
  * <p>StatusPlugin collects status information about the OPA instance and reports it to a configured
  * service or console. Status includes:
@@ -36,6 +41,13 @@ public final class StatusPlugin implements Plugin {
   private Status status;
   private PluginManager manager;
   private ScheduledExecutorService scheduler;
+  private boolean manualTrigger;
+  private PluginManager.PluginStatusListener statusListener;
+  // Off while the listener is first called with the statuses plugins already have.
+  private volatile boolean listening;
+  private final AtomicBoolean reportQueued = new AtomicBoolean();
+  // Triggered reports not sent yet, which stopping the plugin fails instead of leaving pending.
+  private final Set<CompletableFuture<Void>> pendingTriggers = ConcurrentHashMap.newKeySet();
 
   public StatusPlugin() {}
 
@@ -77,6 +89,13 @@ public final class StatusPlugin implements Plugin {
       errors.add("Status max_retry_attempts must be >= 0");
     }
 
+    String trigger = statusConfig.getTrigger();
+    if (!Config.TRIGGER_PERIODIC.equals(trigger) && !Config.TRIGGER_MANUAL.equals(trigger)) {
+      errors.add("Status has invalid trigger '" + trigger + "', expected 'periodic' or 'manual'");
+    } else if (Config.TRIGGER_MANUAL.equals(trigger) && (min != null || max != null)) {
+      errors.add("Status must not set min_delay_seconds or max_delay_seconds with trigger 'manual'");
+    }
+
     return errors;
   }
 
@@ -96,6 +115,7 @@ public final class StatusPlugin implements Plugin {
               .setMinDelaySeconds(statusConfig.getMinDelaySeconds())
               .setMaxDelaySeconds(statusConfig.getMaxDelaySeconds())
               .setMaxRetryAttempts(statusConfig.getMaxRetryAttempts());
+      plugin.manualTrigger = Config.TRIGGER_MANUAL.equals(statusConfig.getTrigger());
     }
 
     return plugin;
@@ -103,21 +123,71 @@ public final class StatusPlugin implements Plugin {
 
   @Override
   public void start() {
-    if (status == null) {
+    if (status == null || manualTrigger) {
+      // With trigger: manual, as in OPA, only trigger() sends a report.
       manager.updatePluginStatus("status", PluginManager.Status.OK);
       return;
     }
 
     ReportInterval interval =
         ReportInterval.of(status.getMinDelaySeconds(), status.getMaxDelaySeconds());
-
-    // Report immediately on startup (matches previous behavior), then continue with a jittered
-    // chained schedule for subsequent reports - mirrors BundleDownloader.startPolling(), which
-    // downloads immediately before starting its own chained poll.
-    scheduler.schedule(() -> status.reportStatus(), 0, TimeUnit.SECONDS);
     scheduleNextReport(interval.min, interval.max);
 
+    // As in OPA, every plugin status update is reported, starting with this plugin's own, which
+    // sends the startup report.
+    statusListener = (pluginName, state) -> reportUpdate();
+    manager.registerPluginStatusListener(statusListener);
+    listening = true;
     manager.updatePluginStatus("status", PluginManager.Status.OK);
+  }
+
+  /**
+   * Sends a status report now, as OPA's {@code Trigger} does. With {@code trigger: manual} it is the
+   * only way a report is sent; it works with {@code periodic} too. Reports are sent one at a time.
+   *
+   * @return a future that completes once the report is sent, or completes exceptionally with why it
+   *     could not be sent, after any retries
+   */
+  public CompletableFuture<Void> trigger() {
+    if (status == null) {
+      return CompletableFuture.failedFuture(
+          new IllegalStateException("Status reporting is not configured"));
+    }
+    final CompletableFuture<Void> sent = new CompletableFuture<>();
+    pendingTriggers.add(sent);
+    sent.whenComplete((result, error) -> pendingTriggers.remove(sent));
+    try {
+      scheduler.execute(
+          () -> {
+            final String failure = status.reportStatus();
+            if (failure == null) {
+              sent.complete(null);
+            } else {
+              sent.completeExceptionally(new IOException(failure));
+            }
+          });
+    } catch (RejectedExecutionException stopped) {
+      sent.completeExceptionally(new IllegalStateException("Status plugin is stopped"));
+    }
+    return sent;
+  }
+
+  // Reports run on the scheduler one at a time and read the statuses when they start, so an update
+  // that arrives while a report waits to start is covered by it. OPA sends a report per update,
+  // blocking the plugin that made it until the report before has been sent.
+  private void reportUpdate() {
+    if (!listening || !reportQueued.compareAndSet(false, true)) {
+      return;
+    }
+    try {
+      scheduler.execute(
+          () -> {
+            reportQueued.set(false);
+            status.reportStatus();
+          });
+    } catch (RejectedExecutionException stopped) {
+      // Scheduler was shut down; there is nothing left to report to.
+    }
   }
 
   /**
@@ -183,6 +253,9 @@ public final class StatusPlugin implements Plugin {
 
   @Override
   public void stop() {
+    if (statusListener != null) {
+      manager.deregisterPluginStatusListener(statusListener);
+    }
     if (scheduler != null) {
       manager.getLogger().info("Stopping status plugin...");
       scheduler.shutdown();
@@ -196,6 +269,10 @@ public final class StatusPlugin implements Plugin {
         scheduler.shutdownNow();
         Thread.currentThread().interrupt();
       }
+    }
+    // Forcing the scheduler down drops the tasks still queued, so their triggers would never finish.
+    for (CompletableFuture<Void> pending : pendingTriggers) {
+      pending.completeExceptionally(new IllegalStateException("Status plugin is stopped"));
     }
   }
 
@@ -276,8 +353,8 @@ public final class StatusPlugin implements Plugin {
       return this;
     }
 
-    /** Collect and report current status. */
-    void reportStatus() {
+    /** Collect and report current status, returning why it was not sent, or null once it was. */
+    String reportStatus() {
       try {
         ObjectNode statusReport = buildStatusReport();
 
@@ -288,11 +365,12 @@ public final class StatusPlugin implements Plugin {
 
         // Send to service if configured
         if (service != null && !service.isEmpty()) {
-          sendToService(statusReport);
+          return sendToService(statusReport);
         }
-
+        return null;
       } catch (Exception e) {
         logger.error("Failed to report status: %s", e.getMessage());
+        return "Failed to report status: " + describe(e);
       }
     }
 
@@ -364,13 +442,15 @@ public final class StatusPlugin implements Plugin {
      * final failure - the report is dropped and the next tick sends a fresh one. Retries run on the
      * calling scheduler thread, which only re-arms the next report once this returns, and the whole
      * sequence is capped at the shortest interval that report could be scheduled with.
+     *
+     * @return why the report was not sent, or null once it was
      */
-    private void sendToService(ObjectNode statusReport) {
+    private String sendToService(ObjectNode statusReport) {
       // Get ServicePlugin from manager
       Plugin plugin = manager.getPlugin("services");
       if (!(plugin instanceof ServicePlugin)) {
         logger.error("ServicePlugin not found or not initialized");
-        return;
+        return "ServicePlugin not found or not initialized";
       }
 
       ServicePlugin servicePlugin = (ServicePlugin) plugin;
@@ -378,7 +458,7 @@ public final class StatusPlugin implements Plugin {
 
       if (svc == null) {
         logger.error("Service '%s' not found for status reporting", service);
-        return;
+        return "Service '" + service + "' not found for status reporting";
       }
 
       // Determine resource path (default: /status)
@@ -397,14 +477,14 @@ public final class StatusPlugin implements Plugin {
         Attempt result = postOnce(svc, path, body);
         if (result.succeeded) {
           logger.debug("Status report sent to service '%s'", service);
-          return;
+          return null;
         }
 
         if (!result.retryable || attempt > maxRetryAttempts) {
           logger.error(
               "Failed to send status to service '%s' after %d attempt(s): %s",
               service, attempt, result.detail);
-          return;
+          return failure(attempt, result.detail);
         }
 
         long sleepMillis = Math.min(jitter(backoffMillis), remainingMillis(deadlineNanos));
@@ -412,7 +492,7 @@ public final class StatusPlugin implements Plugin {
           logger.error(
               "Failed to send status to service '%s' after %d attempt(s), retry budget exhausted: %s",
               service, attempt, result.detail);
-          return;
+          return failure(attempt, result.detail);
         }
 
         logger.debug(
@@ -424,11 +504,15 @@ public final class StatusPlugin implements Plugin {
           // Plugin shutdown interrupts the scheduler thread: stop retrying and let it unwind.
           Thread.currentThread().interrupt();
           logger.warn("Interrupted while retrying status report to service '%s'", service);
-          return;
+          return failure(attempt, "interrupted");
         }
 
         backoffMillis = Math.min(backoffMillis * 2, MAX_BACKOFF_MILLIS);
       }
+    }
+
+    private String failure(int attempts, String detail) {
+      return "Failed to send status to service '" + service + "' after " + attempts + " attempt(s): " + detail;
     }
 
     private Attempt postOnce(ServicePlugin.Service svc, String path, String body) {

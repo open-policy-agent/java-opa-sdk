@@ -584,6 +584,8 @@ public class Config {
     @JsonProperty("max_retry_attempts")
     private int maxRetryAttempts = 3;
 
+    private String trigger = TRIGGER_PERIODIC;
+
     public Boolean getConsole() {
       return console;
     }
@@ -638,6 +640,20 @@ public class Config {
       return this;
     }
 
+    /**
+     * Either {@link Config#TRIGGER_PERIODIC}, which reports on a schedule and on every plugin status
+     * update, or {@link Config#TRIGGER_MANUAL}, which reports only when {@code StatusPlugin.trigger()}
+     * is called; an unset (null) trigger is treated as periodic.
+     */
+    public String getTrigger() {
+      return trigger == null ? TRIGGER_PERIODIC : trigger;
+    }
+
+    public StatusConfig setTrigger(String trigger) {
+      this.trigger = trigger;
+      return this;
+    }
+
     @Override
     public String toString() {
       return "StatusConfig{"
@@ -655,6 +671,9 @@ public class Config {
           + maxDelaySeconds
           + ", maxRetryAttempts="
           + maxRetryAttempts
+          + ", trigger='"
+          + trigger
+          + '\''
           + '}';
     }
   }
