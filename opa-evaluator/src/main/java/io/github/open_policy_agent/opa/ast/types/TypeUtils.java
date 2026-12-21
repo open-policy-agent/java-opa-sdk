@@ -31,6 +31,75 @@ public final class TypeUtils {
           RegoString.class, "string"
   );
 
+  /**
+   * Reads whole-number text the way OPA's {@code util.Atoi64} does: an optional sign, at most 19 more characters, and a single '.' that may
+   * only be followed by zeros, so {@code 1.0} and {@code .} read but {@code 1e0}, {@code 1.5} and {@code 1.000000000000000000} do not.
+   *
+   * @param text the text
+   * @return the value, or null when the text is not whole-number text in the range of a long
+   */
+  public static Long atoi64(String text) {
+    int start = 0;
+    final int length = text.length();
+    if (length == 0) {
+      return null;
+    }
+    final boolean negative = text.charAt(0) == '-';
+    if (negative || text.charAt(0) == '+') {
+      start = 1;
+    }
+    if (length == start || length - start > 19) {
+      return null;
+    }
+    boolean pastDecimal = false;
+    long n = 0;
+    for (int i = start; i < length; i++) {
+      final char c = text.charAt(i);
+      if (c == '.') {
+        if (pastDecimal) {
+          return null;
+        }
+        pastDecimal = true;
+      } else if (pastDecimal) {
+        if (c != '0') {
+          return null;
+        }
+      } else if (c < '0' || c > '9') {
+        return null;
+      } else {
+        n = n * 10 + (c - '0');
+      }
+    }
+    if (negative) {
+      n = -n;
+      return n > 0 ? null : n;
+    }
+    return n < 0 ? null : n;
+  }
+
+  /**
+   * The value of a number OPA would accept as an integer operand or array index: by its text when it keeps one, otherwise by its value.
+   *
+   * @param number the number
+   * @return the value, or null when the number is not a whole number in the range of a long
+   */
+  public static Long wholeNumber(RegoNumber number) {
+    final String text = number.getSourceText();
+    if (text != null) {
+      return atoi64(text);
+    }
+    if (number instanceof RegoInt32) {
+      return ((RegoInt32) number).getValue().longValue();
+    } else if (number instanceof RegoBigInt) {
+      final BigInteger value = ((RegoBigInt) number).getValue();
+      return value.bitLength() < Long.SIZE ? value.longValue() : null;
+    } else if (number instanceof RegoDecimal) {
+      final double value = ((RegoDecimal) number).getValue();
+      return value == Math.floor(value) && value >= -0x1p63 && value < 0x1p63 ? Long.valueOf((long) value) : null;
+    }
+    return null;
+  }
+
   public static String getRegoTypeName(Class<?> clazz) {
     String name = TYPES.get(clazz);
     if (name == null) {

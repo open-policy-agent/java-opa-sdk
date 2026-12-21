@@ -13,7 +13,6 @@ import io.github.open_policy_agent.opa.ast.builtin.OpaType;
 import io.github.open_policy_agent.opa.ast.types.RegoArray;
 import io.github.open_policy_agent.opa.ast.types.RegoBoolean;
 import io.github.open_policy_agent.opa.ast.types.RegoCollection;
-import io.github.open_policy_agent.opa.ast.types.RegoNumber;
 import io.github.open_policy_agent.opa.ast.types.RegoObject;
 import io.github.open_policy_agent.opa.ast.types.RegoSet;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
@@ -398,11 +397,8 @@ public class ObjectBuiltins {
           current = obj.getProperty(segment);
         } else if (current instanceof RegoArray) {
           RegoArray arr = (RegoArray) current;
-          if (!(segment instanceof RegoNumber)) {
-            return defaultValue;
-          }
-          int idx = ((RegoNumber) segment).getBigIntValue().intValue();
-          if (idx < 0 || idx >= arr.length()) {
+          final int idx = arr.elementIndex(segment);
+          if (idx < 0) {
             return defaultValue;
           }
           current = arr.getValues().get(idx);

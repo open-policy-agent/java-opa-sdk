@@ -102,6 +102,14 @@ public class AggregateBuiltinsTest {
   }
 
   @Test
+  public void member3WithAWholeDecimalKeyMatchesTheElement() {
+    final RegoArray arr = new RegoArray(List.of(new RegoString("one"), new RegoString("two")));
+
+    assertEquals(RegoBoolean.TRUE, aggregateBuiltins.member3(ctx, new RegoValue[] {new RegoDecimal(1.0), new RegoString("two"), arr}));
+    assertEquals(RegoBoolean.TRUE, aggregateBuiltins.member3(ctx, new RegoValue[] {new RegoDecimal(0.0), new RegoString("one"), arr}));
+  }
+
+  @Test
   public void testMember3Set() {
     RegoSet set = new RegoSet(false);
     set.addValue(new RegoString("x"));

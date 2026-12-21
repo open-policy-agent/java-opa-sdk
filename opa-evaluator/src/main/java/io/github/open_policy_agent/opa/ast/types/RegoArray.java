@@ -34,6 +34,34 @@ public class RegoArray implements RegoValue, RegoCollection {
     }
   }
 
+  /**
+   * The index of the element a key selects, as OPA resolves {@code arr[key]}: a whole number inside the array, judged as OPA does
+   * ({@link TypeUtils#wholeNumber}), so a number written with an exponent such as {@code 1e0} selects nothing.
+   *
+   * @param key the key
+   * @return the index, or -1 when the key selects no element
+   */
+  public int elementIndex(RegoValue key) {
+    // The common case, kept apart so the array lookup on the evaluator's hot path allocates nothing.
+    if (key instanceof RegoInt32 && ((RegoInt32) key).getSourceText() == null) {
+      return elementIndex(((RegoInt32) key).getValue().longValue());
+    } else if (!(key instanceof RegoNumber)) {
+      return -1;
+    }
+    final Long index = TypeUtils.wholeNumber((RegoNumber) key);
+    return index == null ? -1 : elementIndex(index.longValue());
+  }
+
+  /**
+   * The index when it is inside the array.
+   *
+   * @param index the index
+   * @return the index as an int, or -1 when it is outside the array
+   */
+  public int elementIndex(long index) {
+    return index >= 0 && index < values.size() ? (int) index : -1;
+  }
+
   public List<RegoValue> getValue() {
     return values;
   }
