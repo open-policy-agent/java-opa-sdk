@@ -5,7 +5,7 @@ import java.util.Objects;
 
 /** Function represents a function type. */
 public class FunctionType implements Type {
-  public static final String TypeMarker = "function";
+  public static final String TYPE_MARKER = "function";
 
   private List<Type> args;
 
@@ -28,7 +28,7 @@ public class FunctionType implements Type {
 
   @Override
   public String typeMarker() {
-    return TypeMarker;
+    return TYPE_MARKER;
   }
 
   public List<Type> getArgs() {

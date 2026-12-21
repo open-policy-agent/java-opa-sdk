@@ -65,6 +65,7 @@ import java.util.stream.Collectors;
 import io.github.open_policy_agent.opa.ir.vals.BoolVal;
 import io.github.open_policy_agent.opa.ir.vals.LocalVal;
 import io.github.open_policy_agent.opa.ir.vals.StringIndexVal;
+import io.github.open_policy_agent.opa.ir.vals.Val;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
 import io.github.open_policy_agent.opa.rego.TypeError;
 
@@ -78,6 +79,8 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
   private final BuiltinRegistry builtinRegistry;
   // Scans whose key no statement reads; their index values are never made.
   private final Set<ScanStmt> unreadScanKeys;
+  // Block statements that change nothing; skipped unless a hook would observe them.
+  private final Set<BlockStmt> noEffectBlocks;
 
   // Integer statements mostly hold small values. Nothing in the evaluator changes a number once it
   // exists, so these are shared; they stay RegoBigInt, which raw results return as BigInteger.
@@ -99,6 +102,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
     this.stringConstants = new StringConstants(staticStrings);
     this.builtinRegistry = builder.builtinRegistry;
     this.unreadScanKeys = UnreadScanKeys.find(builder.policy);
+    this.noEffectBlocks = NoEffectBlocks.find(builder.policy);
   }
 
   private void useDefaultRegistry(IREvaluationContext irCtx) {
@@ -122,6 +126,8 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             .withStaticStrings(this.staticStrings)
             .withNumberConstants(this.numberConstants)
             .withStringConstants(this.stringConstants)
+            .withUnreadScanKeys(this.unreadScanKeys)
+            .withNoEffectBlocks(this.noEffectBlocks)
             .build();
     useDefaultRegistry(irCtx);
 
@@ -175,6 +181,8 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             .withStaticStrings(preparedPlan.getStaticStrings())
             .withNumberConstants(preparedPlan.getNumberConstants())
             .withStringConstants(preparedPlan.getStringConstants())
+            .withUnreadScanKeys(preparedPlan.getUnreadScanKeys())
+            .withNoEffectBlocks(preparedPlan.getNoEffectBlocks())
             .build();
     useDefaultRegistry(irCtx);
 
@@ -237,6 +245,10 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
             }
             case BLOCK: {
               BlockStmt bs = (BlockStmt) stmt;
+              // Only with no break pending, as the analysis assumes; a scan or with body can leave one.
+              if (!hooks && !frame.shouldBreak() && ctx.noEffectBlocks.contains(bs)) {
+                break;
+              }
               if (bs.getBlocks() != null) {
                 final List<Block> nested = bs.getBlocks();
                 final int nestedCount = nested.size();
@@ -373,19 +385,24 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                 }
               } else if (source instanceof RegoObject) {
                 RegoObject ro = (RegoObject) source;
-                RegoValue effectiveKey = key;
-                // For data-derived objects, coerce numeric keys to their string representation.
-                // This matches OPA semantics: JSON data has string keys, and integer refs like
-                // data.foo[2] are coerced to "2" during traversal. However, when an object is
-                // bound to a Rego variable via AssignVarStmt, the data-derived flag is cleared,
-                // so obj[2] (where obj := data.foo) performs strict typed lookup and fails.
-                if (!ro.hasProperty(key) && srcDataDerived && key instanceof RegoNumber) {
-                  effectiveKey = new RegoString(key.toString());
+                // One lookup when the key is present; a value may be null, so only a miss on null
+                // checks whether the key is there at all.
+                RegoValue value = ro.getProperty(key);
+                if (value == null && !ro.hasProperty(key)) {
+                  // For data-derived objects, coerce numeric keys to their string representation.
+                  // This matches OPA semantics: JSON data has string keys, and integer refs like
+                  // data.foo[2] are coerced to "2" during traversal. However, when an object is
+                  // bound to a Rego variable via AssignVarStmt, the data-derived flag is cleared,
+                  // so obj[2] (where obj := data.foo) performs strict typed lookup and fails.
+                  if (!srcDataDerived || !(key instanceof RegoNumber)) {
+                    return false;
+                  }
+                  final RegoString stringKey = new RegoString(key.toString());
+                  value = ro.getProperty(stringKey);
+                  if (value == null && !ro.hasProperty(stringKey)) {
+                    return false;
+                  }
                 }
-                if (!ro.hasProperty(effectiveKey)) {
-                  return false;
-                }
-                RegoValue value = ro.getProperty(effectiveKey);
                 if (value == null) {
                   value = RegoNull.INSTANCE;
                 }
@@ -541,7 +558,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                 if (ra.getValue().isEmpty()) {
                   break;
                 }
-                final boolean setKey = !unreadScanKeys.contains(ss);
+                final boolean setKey = !ctx.unreadScanKeys.contains(ss);
                 for (int i = 0; i < ra.getValue().size(); i++) {
                   if (setKey) {
                     frame.setLocal(ss.getKey(), RegoInt32.of(i));
@@ -837,18 +854,17 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
     return new RegoBigInt(BigInteger.valueOf(value));
   }
 
+  // Locals first: most operands read one.
   private RegoValue resolveOperand(Operand op, IREvaluationContext ctx, Frame frame) {
-    if (op.getValue() instanceof BoolVal) {
-      BoolVal bv = (BoolVal) op.getValue();
-      return RegoBoolean.of(bv.isValue());
-    } else if (op.getValue() instanceof StringIndexVal) {
-      StringIndexVal siv = (StringIndexVal) op.getValue();
-      return ctx.stringConstants.get(siv.getValue());
-    } else if (op.getValue() instanceof LocalVal) {
-      LocalVal lv = (LocalVal) op.getValue();
-      return frame.getLocal(lv.getValue());
+    final Val value = op.getValue();
+    if (value instanceof LocalVal) {
+      return frame.getLocal(((LocalVal) value).getValue());
+    } else if (value instanceof StringIndexVal) {
+      return ctx.stringConstants.get(((StringIndexVal) value).getValue());
+    } else if (value instanceof BoolVal) {
+      return RegoBoolean.of(((BoolVal) value).isValue());
     } else {
-      throw new EvaluationException("Unexpected value: " + op.getValue());
+      throw new EvaluationException("Unexpected value: " + value);
     }
   }
 
@@ -968,6 +984,14 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
 
   StringConstants getStringConstants() {
     return stringConstants;
+  }
+
+  Set<ScanStmt> getUnreadScanKeys() {
+    return unreadScanKeys;
+  }
+
+  Set<BlockStmt> getNoEffectBlocks() {
+    return noEffectBlocks;
   }
 
   public static class Builder {

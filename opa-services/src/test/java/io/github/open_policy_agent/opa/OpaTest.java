@@ -17,7 +17,7 @@ import io.github.open_policy_agent.opa.plugins.PluginManager;
 import io.github.open_policy_agent.opa.tracing.DurationProfiler;
 
 class OpaTest {
-  private static final ObjectMapper objectMapper = new ObjectMapper();
+  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
   @Test
   void opa_builder_requiresConfigFile() {
@@ -188,7 +188,7 @@ class OpaTest {
 
   @Test
   void decisionOptions_builder_setsAllFields() {
-    JsonNode input = objectMapper.createObjectNode().put("user", "bob");
+    JsonNode input = OBJECT_MAPPER.createObjectNode().put("user", "bob");
     String entrypoint = "test/allow";
 
     Opa.DecisionOptions options =

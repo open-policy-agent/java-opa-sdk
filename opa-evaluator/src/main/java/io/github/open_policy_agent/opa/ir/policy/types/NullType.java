@@ -3,13 +3,13 @@ package io.github.open_policy_agent.opa.ir.policy.types;
 import java.util.Objects;
 
 public class NullType implements Type {
-  public static final String TypeMarker = "null";
+  public static final String TYPE_MARKER = "null";
 
   public NullType() {}
 
   @Override
   public String typeMarker() {
-    return TypeMarker;
+    return TYPE_MARKER;
   }
 
   @Override
@@ -21,12 +21,12 @@ public class NullType implements Type {
       return false;
     }
     NullType that = (NullType) o;
-    return Objects.equals(that.typeMarker(), TypeMarker);
+    return Objects.equals(that.typeMarker(), TYPE_MARKER);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(TypeMarker);
+    return Objects.hash(TYPE_MARKER);
   }
 
   @Override

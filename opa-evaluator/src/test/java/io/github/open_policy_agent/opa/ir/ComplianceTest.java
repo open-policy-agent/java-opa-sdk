@@ -46,7 +46,6 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
@@ -73,13 +72,13 @@ public class ComplianceTest {
    * skipped; a case calling any other unresolved builtin fails, so an unimplemented builtin can no
    * longer make its fixtures pass silently.
    */
-  private static final Set<String> knownMissingBuiltins = loadKnownMissingBuiltins();
+  private static final Set<String> KNOWN_MISSING_BUILTINS = loadKnownMissingBuiltins();
 
-  /** Builtins from {@link #knownMissingBuiltins} actually hit during this run. */
-  private static final Set<String> missingFunctions = ConcurrentHashMap.newKeySet();
+  /** Builtins from {@link #KNOWN_MISSING_BUILTINS} actually hit during this run. */
+  private static final Set<String> MISSING_FUNCTIONS = ConcurrentHashMap.newKeySet();
 
-  private static final AtomicInteger casesExecuted = new AtomicInteger();
-  private static final AtomicInteger casesDiscovered = new AtomicInteger();
+  private static final AtomicInteger CASES_EXECUTED = new AtomicInteger();
+  private static final AtomicInteger CASES_DISCOVERED = new AtomicInteger();
 
   /**
    * Alternate acceptable error message substrings for tests where the Java IR evaluator produces a
@@ -116,17 +115,17 @@ public class ComplianceTest {
 
   @AfterAll
   public static void reportMissingFunctions() {
-    if (!missingFunctions.isEmpty()) {
+    if (!MISSING_FUNCTIONS.isEmpty()) {
       System.err.println(buildMissingFunctionsReport());
     }
     // A filtered run (e.g. --tests "...ComplianceTest$some case") only reaches a subset of the
     // fixtures, so entries could look stale when they are simply not exercised. Only ratchet when
     // every discovered case ran.
-    if (casesExecuted.get() != casesDiscovered.get()) {
+    if (CASES_EXECUTED.get() != CASES_DISCOVERED.get()) {
       return;
     }
-    Set<String> stale = new TreeSet<>(knownMissingBuiltins);
-    stale.removeAll(missingFunctions);
+    Set<String> stale = new TreeSet<>(KNOWN_MISSING_BUILTINS);
+    stale.removeAll(MISSING_FUNCTIONS);
     if (!stale.isEmpty()) {
       fail(
           "These builtins are listed in "
@@ -166,8 +165,8 @@ public class ComplianceTest {
     sb.append("Cases skipped for builtins listed in ")
         .append(KNOWN_MISSING_RESOURCE)
         .append(":\n");
-    sb.append("Total missing builtins: ").append(missingFunctions.size()).append("\n");
-    missingFunctions.stream().sorted().forEach(fn -> sb.append("  - ").append(fn).append("\n"));
+    sb.append("Total missing builtins: ").append(MISSING_FUNCTIONS.size()).append("\n");
+    MISSING_FUNCTIONS.stream().sorted().forEach(fn -> sb.append("  - ").append(fn).append("\n"));
     sb.append("================================\n");
     return sb.toString();
   }
@@ -183,7 +182,7 @@ public class ComplianceTest {
                   JsonNode root = mapper.readTree(f);
                   List<JsonNode> cases = new ArrayList<>();
                   root.get("cases").forEach(cases::add);
-                  casesDiscovered.addAndGet(cases.size());
+                  CASES_DISCOVERED.addAndGet(cases.size());
                   return cases.stream()
                           .map(c -> new Object[]{
                                     c.get("note").asString("unknown"), c
@@ -441,7 +440,7 @@ public class ComplianceTest {
   }
 
   private void evaluateCase(String caseName, JsonNode root, boolean ruleResultCache) {
-    casesExecuted.incrementAndGet();
+    CASES_EXECUTED.incrementAndGet();
     try {
       ObjectMapper mapper = JsonMapper.builder().addModule(new io.github.open_policy_agent.opa.jackson.RegoValueModule()).build();
 
@@ -556,7 +555,7 @@ public class ComplianceTest {
         // builtin is a known gap, so that an unlisted one fails instead of passing silently.
         if (re instanceof FunctionNotFoundError) {
           String functionName = (String) re.getContext().get("name");
-          if (functionName == null || !knownMissingBuiltins.contains(functionName)) {
+          if (functionName == null || !KNOWN_MISSING_BUILTINS.contains(functionName)) {
             fail(
                 "builtin '"
                     + functionName
@@ -565,7 +564,7 @@ public class ComplianceTest {
                     + KNOWN_MISSING_RESOURCE
                     + " with a reason.");
           }
-          missingFunctions.add(functionName);
+          MISSING_FUNCTIONS.add(functionName);
           return;
         }
 

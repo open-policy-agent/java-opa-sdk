@@ -30,7 +30,7 @@ public abstract class BaseStmt implements Stmt {
     this.row = row;
     this.endCol = endCol;
     this.endRow = endRow;
-    this.cachedLocation = new Location(file, col, row, endCol, endRow);;
+    this.cachedLocation = new Location(file, col, row, endCol, endRow);
   }
 
   @Override

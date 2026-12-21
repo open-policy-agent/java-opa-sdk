@@ -49,7 +49,7 @@ Note: String builtins (`contains`, `concat`, `split`, `sprintf`, `trim`, etc.) a
 | `substring`, `trim`, `trim_left`, `trim_right`, `trim_space` | Yes |
 | `trim_prefix`, `trim_suffix` | Yes |
 | `strings.any_prefix_match`, `strings.any_suffix_match` | Yes |
-| `strings.count`, `strings.replace_n`, `strings.reverse` | Yes |
+| `strings.count`, `strings.replace_n`, `strings.reverse`, `strings.split_n` | Yes |
 | `strings.render_template` | No |
 | **Regex** (opa-builtins-regex) | |
 | `regex.is_valid`, `regex.match`, `regex.split` | Yes |

@@ -7,13 +7,23 @@ project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Breaking Changes
 
+- The builtin methods that used Go-style names are renamed to camelCase: `ArithmeticBuiltins.abs_f`, `ceil_f`, `floor_f` and
+  `round_f` to `abs`, `ceil`, `floor` and `round`, and `JsonBuiltins.is_valid`, `marshal_with_options`, `match_schema` and
+  `verify_schema` to `isValid`, `marshalWithOptions`, `matchSchema` and `verifySchema`. The Rego builtin names are unchanged.
+  Checkstyle's `MethodName` check now fails the build ([#87](https://github.com/open-policy-agent/java-opa-sdk/issues/87)) authored by @sspaink
 - `SimpleMetrics` timers add up every `start()`/`stop()` interval, as OPA's do, instead of keeping only the last one, so a
   timer used more than once reports the total time. `stop()` without a running `start()` does nothing, `value()` no longer
   goes negative while a timer is running, and timers are safe to share between threads
   ([#56](https://github.com/open-policy-agent/java-opa-sdk/issues/56), [#334](https://github.com/open-policy-agent/java-opa-sdk/issues/334)) authored by @c879873067877881111
+- `BuiltinRegistry.AllBuiltIns` is renamed to `ALL_BUILTINS`, and the `TypeMarker` constant on each IR type (`AnyType`,
+  `StringType`, ...) to `TYPE_MARKER`, following Java naming conventions. Every Checkstyle check now fails the build, not
+  just indentation and method names ([#353](https://github.com/open-policy-agent/java-opa-sdk/pull/353)) authored by @sspaink
 
 ### Runtime, SDK, Tooling
 
+- Implement `strings.split_n`, which returns the first `n` parts of a split string, or the last `abs(n)` parts when `n` is
+  negative. As in OPA, `n` may be written as a whole number with a fraction, such as `2.0`, but not with an exponent
+  ([#366](https://github.com/open-policy-agent/java-opa-sdk/pull/366)) authored by @sspaink
 - The evaluator allocates far less per statement. It no longer creates an iterator each time it runs a block, wraps a plan's
   string constants once instead of on every read, and builds builtin arguments without a stream. `RegoInt32` and the frame's
   data-reference flags are no longer boxed, and `RegoInt32.of(int)` is added and `of(Integer)` is deprecated in its favor. On the inventory benchmark
@@ -25,6 +35,9 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - The status plugin supports OPA's `status.trigger`. With `periodic`, the default, it now also reports every plugin
   status update straight away, as OPA does, so a bundle becoming ready or failing no longer waits for the next scheduled
   report; the schedule is unchanged. With `manual`, it reports only when `StatusPlugin.trigger()` is called ([#356](https://github.com/open-policy-agent/java-opa-sdk/pull/356)) authored by @sspaink
+- The evaluator skips block statements that change nothing, such as the pair of nested blocks OPA plans for every
+  `some x in xs`, unless a tracer or profiler is attached, and looks a present key up in an object once instead of three
+  times. This cuts evaluation time by about 30% on both the rbac and inventory benchmarks ([#354](https://github.com/open-policy-agent/java-opa-sdk/pull/354)) authored by @sspaink
 
 ## 0.10.0
 

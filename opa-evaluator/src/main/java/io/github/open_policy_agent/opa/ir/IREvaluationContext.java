@@ -1,12 +1,16 @@
 package io.github.open_policy_agent.opa.ir;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.ir.policy.Func;
+import io.github.open_policy_agent.opa.ir.stmts.BlockStmt;
+import io.github.open_policy_agent.opa.ir.stmts.ScanStmt;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
 
 public class IREvaluationContext extends EvaluationContext {
@@ -15,6 +19,9 @@ public class IREvaluationContext extends EvaluationContext {
   ArrayList<String> staticStrings;
   NumberConstants numberConstants;
   StringConstants stringConstants;
+  // The analysis of the policy being run, which a prepared plan keeps across engine refreshes.
+  Set<ScanStmt> unreadScanKeys;
+  Set<BlockStmt> noEffectBlocks;
   private RegoValue rootInput;
   private RegoValue rootData;
   private Map<Func, RegoValue> ruleResults;
@@ -33,6 +40,10 @@ public class IREvaluationContext extends EvaluationContext {
         builder.stringConstants != null
             ? builder.stringConstants
             : new StringConstants(builder.staticStrings);
+    this.unreadScanKeys =
+        builder.unreadScanKeys != null ? builder.unreadScanKeys : Collections.emptySet();
+    this.noEffectBlocks =
+        builder.noEffectBlocks != null ? builder.noEffectBlocks : Collections.emptySet();
   }
 
   /** The input and data this evaluation started with; only calls on exactly these are cached. */
@@ -79,6 +90,8 @@ public class IREvaluationContext extends EvaluationContext {
     private ArrayList<String> staticStrings = new ArrayList<>();
     private NumberConstants numberConstants;
     private StringConstants stringConstants;
+    private Set<ScanStmt> unreadScanKeys;
+    private Set<BlockStmt> noEffectBlocks;
 
     public Builder withContext(EvaluationContext evaluationContext) {
       this.evaluationContext = evaluationContext;
@@ -107,6 +120,16 @@ public class IREvaluationContext extends EvaluationContext {
 
     Builder withStringConstants(StringConstants stringConstants) {
       this.stringConstants = stringConstants;
+      return this;
+    }
+
+    Builder withUnreadScanKeys(Set<ScanStmt> unreadScanKeys) {
+      this.unreadScanKeys = unreadScanKeys;
+      return this;
+    }
+
+    Builder withNoEffectBlocks(Set<BlockStmt> noEffectBlocks) {
+      this.noEffectBlocks = noEffectBlocks;
       return this;
     }
 

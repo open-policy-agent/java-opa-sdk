@@ -47,14 +47,14 @@ class JsonBuiltinsTest {
 
   @Test
   void isValidReturnsFalseForEmptyAndBlankInput() {
-    assertEquals(RegoBoolean.FALSE, builtins.is_valid(null, new RegoValue[] {new RegoString("")}));
-    assertEquals(RegoBoolean.FALSE, builtins.is_valid(null, new RegoValue[] {new RegoString("  ")}));
+    assertEquals(RegoBoolean.FALSE, builtins.isValid(null, new RegoValue[] {new RegoString("")}));
+    assertEquals(RegoBoolean.FALSE, builtins.isValid(null, new RegoValue[] {new RegoString("  ")}));
   }
 
   @Test
   void isValidReturnsTrueForValidJson() {
-    assertEquals(RegoBoolean.TRUE, builtins.is_valid(null, new RegoValue[] {new RegoString("{\"a\": 1}")}));
-    assertEquals(RegoBoolean.TRUE, builtins.is_valid(null, new RegoValue[] {new RegoString("null")}));
+    assertEquals(RegoBoolean.TRUE, builtins.isValid(null, new RegoValue[] {new RegoString("{\"a\": 1}")}));
+    assertEquals(RegoBoolean.TRUE, builtins.isValid(null, new RegoValue[] {new RegoString("null")}));
   }
 
   @Test
