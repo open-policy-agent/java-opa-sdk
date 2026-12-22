@@ -1416,6 +1416,25 @@ public class JsonBuiltins implements BuiltinProvider {
     return TypeUtils.decodedString(str);
   }
 
+  /**
+   * Joins the segments of an array path, or returns null when one is not a string. OPA never matches a number
+   * segment against a key or an index, so such a path names nothing. For json.filter OPA still keeps the containers
+   * on the way to it ({"a": []} for ["a", 1]) where this keeps nothing.
+   */
+  private static String joinSegments(RegoArray path) {
+    final StringBuilder joined = new StringBuilder();
+    for (RegoValue segment : path.getValues()) {
+      if (!(segment instanceof RegoString)) {
+        return null;
+      }
+      if (joined.length() > 0) {
+        joined.append("/");
+      }
+      joined.append(((RegoString) segment).getValue());
+    }
+    return joined.toString();
+  }
+
   /** Extracts paths from a RegoArray or RegoSet. */
   private Set<String> extractPaths(RegoValue pathsArg, boolean sortedSets) {
     Set<String> paths = sortedSets ? new LinkedHashSet<>() : new HashSet<>();
@@ -1427,18 +1446,10 @@ public class JsonBuiltins implements BuiltinProvider {
           paths.add(((RegoString) path).getValue());
         } else if (path instanceof RegoArray) {
           // Path can be an array of path segments
-          RegoArray pathArray = (RegoArray) path;
-          StringBuilder sb = new StringBuilder();
-          for (int i = 0; i < pathArray.length(); i++) {
-            RegoValue segment = pathArray.getValues().get(i);
-            if (segment instanceof RegoString) {
-              if (sb.length() > 0) {
-                sb.append("/");
-              }
-              sb.append(((RegoString) segment).getValue());
-            }
+          final String joined = joinSegments((RegoArray) path);
+          if (joined != null) {
+            paths.add(joined);
           }
-          paths.add(sb.toString());
         }
       }
     } else if (pathsArg instanceof RegoArray) {
@@ -1448,18 +1459,10 @@ public class JsonBuiltins implements BuiltinProvider {
         if (path instanceof RegoString) {
           paths.add(((RegoString) path).getValue());
         } else if (path instanceof RegoArray) {
-          RegoArray pathArray = (RegoArray) path;
-          StringBuilder sb = new StringBuilder();
-          for (int j = 0; j < pathArray.length(); j++) {
-            RegoValue segment = pathArray.getValues().get(j);
-            if (segment instanceof RegoString) {
-              if (sb.length() > 0) {
-                sb.append("/");
-              }
-              sb.append(((RegoString) segment).getValue());
-            }
+          final String joined = joinSegments((RegoArray) path);
+          if (joined != null) {
+            paths.add(joined);
           }
-          paths.add(sb.toString());
         }
       }
     }
