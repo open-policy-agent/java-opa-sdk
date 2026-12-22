@@ -293,6 +293,22 @@ public abstract class BundleDownloader {
     }
   }
 
+  // Records a throwable that got past the catch blocks around reading and activating a bundle,
+  // which only see Exceptions: an Error such as the ExceptionInInitializerError a static
+  // initializer throws when it cannot find an SPI provider. Left alone it would be lost, on the
+  // HTTP path into a future nobody reads and on the file path out of the poll task, which ends
+  // polling. Either way initialActivation would never complete and a caller waiting on it would
+  // hang with nothing logged.
+  private void failUnexpectedly(Throwable cause) {
+    manager.getLogger().error("Bundle '%s': Download error: %s", name, describe(cause));
+    fail(cause);
+  }
+
+  // An Error such as ExceptionInInitializerError often has no message of its own, only a cause.
+  private static String describe(Throwable t) {
+    return t.getCause() == null ? t.toString() : t + ", caused by " + t.getCause();
+  }
+
   // Schedules one download after delaySeconds;
   // once that download completes, schedules the next poll with a fresh jittered delay in [minDelay, maxDelay].
   // Because the next poll is chained off the download's completion — not fired on an independent timer —
@@ -386,6 +402,9 @@ public abstract class BundleDownloader {
       manager.getLogger().error("Bundle '%s': Download error: %s", name, e.getMessage());
       fail(e);
       return CompletableFuture.completedFuture(null);
+    } catch (Error e) {
+      failUnexpectedly(e);
+      return CompletableFuture.completedFuture(null);
     }
   }
 
@@ -446,7 +465,11 @@ public abstract class BundleDownloader {
         .sendAsync(request, HttpResponse.BodyHandlers.ofInputStream())
         .handle(
             (response, throwable) -> {
-              handleHttpResponse(response, throwable);
+              try {
+                handleHttpResponse(response, throwable);
+              } catch (Throwable unexpected) {
+                failUnexpectedly(unexpected);
+              }
               return null;
             });
   }
