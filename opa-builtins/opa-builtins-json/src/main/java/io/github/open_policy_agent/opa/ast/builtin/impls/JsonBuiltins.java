@@ -441,14 +441,19 @@ public class JsonBuiltins implements BuiltinProvider {
     if (segment.isIntegralNumber()) {
       return segment.canConvertToInt() ? Integer.valueOf(segment.asInt()) : null;
     }
-    if (segment.isTextual() && segment.asText().matches("-?\\d+")) {
-      try {
-        return Integer.valueOf(segment.asText());
-      } catch (NumberFormatException e) {
-        return null;
-      }
+    return segment.isFloatingPointNumber() || segment.isString() ? arrayIndexOf(segment.asString(), segment.isNumber()) : null;
+  }
+
+  /**
+   * The array index a path token names as OPA reads it: a whole number, which may be written with a sign or a fraction ("+1", "1.0").
+   * Text with a leading zero is not an index, but a number written as 0.0 is, which is why the caller says which one it has.
+   */
+  private static Integer arrayIndexOf(String token, boolean writtenAsNumber) {
+    if (!writtenAsNumber && token.length() > 1 && token.charAt(0) == '0') {
+      return null;
     }
-    return null;
+    final Long index = TypeUtils.atoi64(token);
+    return index != null && index >= Integer.MIN_VALUE && index <= Integer.MAX_VALUE ? Integer.valueOf(index.intValue()) : null;
   }
 
   /**
@@ -981,21 +986,24 @@ public class JsonBuiltins implements BuiltinProvider {
     JsonNode current = document;
     StringBuilder resolvedPath = new StringBuilder();
 
-    for (String segment : segments) {
+    for (int position = 0; position < segments.length; position++) {
+      final String segment = segments[position];
       // Unescape segment per RFC 6901
       String unescaped = segment.replace("~1", "/").replace("~0", "~");
 
       if (current != null && current.isArray()) {
         // Try to parse as index first
-        try {
-          int index = Integer.parseInt(unescaped);
+        final boolean numberSegment = pathNode.isArray() && pathNode.get(position).isFloatingPointNumber();
+        final Integer parsedIndex = arrayIndexOf(unescaped, numberSegment);
+        if (parsedIndex != null) {
+          final int index = parsedIndex;
           resolvedPath.append("/").append(index);
           if (index >= 0 && index < current.size()) {
             current = current.get(index);
           } else {
             current = null;
           }
-        } catch (NumberFormatException e) {
+        } else {
           // Not a number - search for value in array
           boolean found = false;
           for (int i = 0; i < current.size(); i++) {
