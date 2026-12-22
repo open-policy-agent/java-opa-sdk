@@ -64,13 +64,6 @@ public class RegoDecimal implements RegoValue, RegoNumber {
     } else if (o instanceof RegoDecimal) {
       RegoDecimal l = (RegoDecimal) o;
       return l.getValue().equals(value);
-    } else if (o instanceof RegoString) {
-      RegoString s = (RegoString) o;
-      try {
-        return Double.parseDouble(s.getValue()) == value;
-      } catch (NumberFormatException e) {
-        return false;
-      }
     } else {
       return false;
     }
