@@ -2,12 +2,10 @@ package io.github.open_policy_agent.opa.ast.builtin;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import java.util.stream.StreamSupport;
 import io.github.open_policy_agent.opa.ast.builtin.impls.AggregateBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.ArithmeticBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.ArrayBuiltins;
@@ -30,6 +28,7 @@ import io.github.open_policy_agent.opa.ast.builtin.impls.UriBuiltins;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.rego.Capabilities;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
+import io.github.open_policy_agent.opa.spi.Services;
 
 public class BuiltinRegistry {
 
@@ -68,7 +67,7 @@ public class BuiltinRegistry {
             .flatMap(map -> map.entrySet().stream());
 
     Stream<Map.Entry<String, BiFunction<EvaluationContext, RegoValue[], RegoValue>>> serviceEntries =
-        StreamSupport.stream(ServiceLoader.load(BuiltinProvider.class).spliterator(), false)
+        Services.loadAll(BuiltinProvider.class).stream()
             .map(BuiltinProvider::builtins)
             .flatMap(map -> map.entrySet().stream());
 
