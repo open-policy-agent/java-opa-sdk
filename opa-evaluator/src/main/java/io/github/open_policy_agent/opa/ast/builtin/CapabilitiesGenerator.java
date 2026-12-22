@@ -5,13 +5,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.ServiceLoader;
 import java.util.TreeSet;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.rego.Capabilities;
 import io.github.open_policy_agent.opa.rego.EvaluationContext;
+import io.github.open_policy_agent.opa.spi.Services;
 
 /** Generates Capabilities from @OpaBuiltin annotations on builtin implementation methods. */
 public class CapabilitiesGenerator {
@@ -55,7 +55,7 @@ public class CapabilitiesGenerator {
     }
 
     // Scan ServiceLoader-discovered provider classes
-    for (BuiltinProvider provider : ServiceLoader.load(BuiltinProvider.class)) {
+    for (BuiltinProvider provider : Services.loadAll(BuiltinProvider.class)) {
       scanClass(provider.getClass(), annotationMap);
     }
 
