@@ -461,6 +461,7 @@ class ServicePluginTest {
 
     assertTrue(scheduler.isShutdown(), "scheduler must be shut down after stop()");
   }
+
   private PluginManager buildManagerForServices(Config config) {
     return new PluginManager.Builder()
         .withId("test-opa")
