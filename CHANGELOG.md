@@ -39,6 +39,12 @@ project adheres to [Semantic Versioning](http://semver.org/).
   `some x in xs`, unless a tracer or profiler is attached, and looks a present key up in an object once instead of three
   times. This cuts evaluation time by about 30% on both the rbac and inventory benchmarks ([#354](https://github.com/open-policy-agent/java-opa-sdk/pull/354)) authored by @sspaink
 - `Opa.Builder.build()` stops the plugins it initialized when it fails, so a failed build no longer leaves their scheduler threads (`opa-status-scheduler` and the like) running. The original exception is rethrown unchanged ([#357](https://github.com/open-policy-agent/java-opa-sdk/pull/357)) authored by @kroekle
+- SPI providers (`PolicyReader`, `BundleParser`, `BuiltinProvider` and the others) are also looked up through the class loader
+  that loaded the SDK, not only the thread's context class loader. In a Spring Boot executable jar the first lookup could run
+  on a pool thread whose context class loader cannot see the SDK's jars. Bundle activation then failed with `No PolicyReader
+  implementation found`, and `BuiltinRegistry.ALL_BUILTINS` could be built without the `opa-builtins-*` builtins. An `Error`
+  thrown while downloading or activating a bundle now fails the attempt and is logged. It used to be lost, leaving the
+  initial activation pending forever and, for file bundles, ending polling ([#384](https://github.com/open-policy-agent/java-opa-sdk/pull/384)) authored by @sspaink
 
 ## 0.10.0
 
