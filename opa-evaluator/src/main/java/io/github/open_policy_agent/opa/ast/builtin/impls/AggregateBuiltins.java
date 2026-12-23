@@ -248,20 +248,9 @@ public class AggregateBuiltins {
       }
     } else if (collection instanceof RegoArray) {
       RegoArray array = (RegoArray) collection;
-      if (key instanceof RegoInt32) {
-        int idx = ((RegoInt32) key).getValue();
-        if (idx >= 0 && idx < array.length() && array.getValues().get(idx).equals(value)) {
-          return RegoBoolean.TRUE;
-        }
-      } else if (key instanceof RegoNumber && !((RegoNumber) key).isDecimal()) {
-        BigInteger bigInt = ((RegoNumber) key).getBigIntValue();
-        if (bigInt != null && bigInt.compareTo(BigInteger.ZERO) >= 0
-                && bigInt.compareTo(BigInteger.valueOf(array.length())) < 0) {
-          int idx = bigInt.intValue();
-          if (array.getValues().get(idx).equals(value)) {
-            return RegoBoolean.TRUE;
-          }
-        }
+      final int idx = array.elementIndex(key);
+      if (idx >= 0 && array.getValues().get(idx).equals(value)) {
+        return RegoBoolean.TRUE;
       }
     } else if (collection instanceof RegoSet) {
       RegoSet set = (RegoSet) collection;

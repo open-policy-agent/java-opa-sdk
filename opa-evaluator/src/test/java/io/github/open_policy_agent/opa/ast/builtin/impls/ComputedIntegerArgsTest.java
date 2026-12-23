@@ -66,11 +66,23 @@ public class ComputedIntegerArgsTest {
     assertThrows(TypeError.class, () -> call(substring, new RegoString("abc"), RegoInt32.of(0), new RegoDecimal(1.5)));
   }
 
+  // Expected values come from `opa eval` (OPA 1.23.3): a whole decimal, such as the result of a division, is an integer operand.
   @Test
-  public void integersBeyondIntRangeAreStillRejected() {
+  public void substringAndSliceTakeAWholeDecimalBound() {
     var substring = StringBuiltins.builtins().get("substring");
-    var tooBig = new RegoBigInt(BigInteger.ONE.shiftLeft(40));
+    var slice = ArrayBuiltins.builtins().get("array.slice");
+    var arr = new RegoArray(List.of(RegoInt32.of(1), RegoInt32.of(2), RegoInt32.of(3)));
 
-    assertThrows(TypeError.class, () -> call(substring, new RegoString("abc"), RegoInt32.of(0), tooBig));
+    assertEquals(new RegoString("bc"), call(substring, new RegoString("abcd"), new RegoDecimal(1.0), RegoInt32.of(2)));
+    assertEquals(new RegoArray(List.of(RegoInt32.of(1), RegoInt32.of(2))), call(slice, arr, RegoInt32.of(0), new RegoDecimal(2.0)));
+  }
+
+  @Test
+  public void aBoundBeyondAnIntIsClampedAndBeyondInt64IsRejected() {
+    var substring = StringBuiltins.builtins().get("substring");
+
+    assertEquals(new RegoString("abc"), call(substring, new RegoString("abc"), RegoInt32.of(0), new RegoBigInt(BigInteger.ONE.shiftLeft(40))));
+    assertThrows(TypeError.class, () -> call(substring, new RegoString("abc"), RegoInt32.of(0), new RegoBigInt(BigInteger.ONE.shiftLeft(64))));
+    assertThrows(TypeError.class, () -> call(substring, new RegoString("abc"), new RegoDecimal(1.5), RegoInt32.of(1)));
   }
 }

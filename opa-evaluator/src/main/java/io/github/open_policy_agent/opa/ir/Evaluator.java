@@ -412,7 +412,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                 }
               } else if (source instanceof RegoArray) {
                 RegoArray ra = (RegoArray) source;
-                final int index = arrayIndex(key, ra.getValue().size());
+                final int index = ra.elementIndex(key);
                 if (index < 0) {
                   return false;
                 }
@@ -808,47 +808,6 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
         return intermediate;
       }
     }
-  }
-
-  /** The array index a key stands for, or -1 when the key is not a whole number inside the array. OPA also rejects whole numbers written with an exponent. */
-  private static int arrayIndex(RegoValue key, int size) {
-    if (!(key instanceof RegoNumber)) {
-      return -1;
-    }
-    final String text = ((RegoNumber) key).getSourceText();
-    if (text != null && !isIndexText(text)) {
-      return -1;
-    }
-    if (key instanceof RegoInt32) {
-      final int index = ((RegoInt32) key).getValue();
-      return index >= 0 && index < size ? index : -1;
-    } else if (key instanceof RegoBigInt) {
-      final BigInteger index = ((RegoBigInt) key).getValue();
-      return index.signum() >= 0 && index.compareTo(BigInteger.valueOf(size)) < 0 ? index.intValue() : -1;
-    } else if (key instanceof RegoDecimal) {
-      final double decimal = ((RegoDecimal) key).getValue();
-      return decimal >= 0 && decimal < size && decimal == Math.floor(decimal) ? (int) decimal : -1;
-    }
-    return -1;
-  }
-
-  /** Whether OPA's {@code util.Atoi64} accepts the text: an optional sign, then at most 19 digits and points, with only zeros after the point. */
-  private static boolean isIndexText(String text) {
-    final int start = !text.isEmpty() && (text.charAt(0) == '-' || text.charAt(0) == '+') ? 1 : 0;
-    final int length = text.length() - start;
-    if (length == 0 || length > 19) {
-      return false;
-    }
-    boolean pastPoint = false;
-    for (int i = start; i < text.length(); i++) {
-      final char c = text.charAt(i);
-      if (c == '.' && !pastPoint) {
-        pastPoint = true;
-      } else if (c < '0' || c > (pastPoint ? '0' : '9')) {
-        return false;
-      }
-    }
-    return true;
   }
 
   private static RegoBigInt intValue(long value) {
