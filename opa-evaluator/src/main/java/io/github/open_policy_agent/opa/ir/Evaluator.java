@@ -15,6 +15,7 @@ import io.github.open_policy_agent.opa.ast.types.RegoString;
 import io.github.open_policy_agent.opa.ast.types.RegoUndefined;
 import io.github.open_policy_agent.opa.ast.types.RegoValue;
 import io.github.open_policy_agent.opa.ast.types.TypeMismatchException;
+import io.github.open_policy_agent.opa.ast.types.TypeUtils;
 import io.github.open_policy_agent.opa.ir.policy.Block;
 import io.github.open_policy_agent.opa.ir.policy.Func;
 import io.github.open_policy_agent.opa.ir.policy.Plan;
@@ -369,17 +370,16 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
               }
               // Determine if the source local is data-derived (i.e., obtained via direct data
               // reference traversal). AssignVarStmt does NOT propagate this flag.
-              boolean srcDataDerived = (ds.getSource().getValue() instanceof LocalVal)
-                  && frame.isDataDerived(((LocalVal) ds.getSource().getValue()).getValue());
+              final boolean srcDataDerived = (ds.getSource().getValue() instanceof LocalVal)
+                  && frame.isDataDerived(((LocalVal) ds.getSource().getValue()).getValue())
+                  && !ctx.isWithValue(source);
               if (source instanceof RegoString) {
                 return false;
               } else if (source instanceof RegoSet) {
                 RegoSet rs = (RegoSet) source;
                 if (rs.contains(key)) {
                   frame.setLocal(ds.getTarget(), key);
-                  if (srcDataDerived) {
-                    frame.markDataDerived(ds.getTarget());
-                  }
+                  frame.setDataDerived(ds.getTarget(), srcDataDerived);
                 } else {
                   return false; // Key not in set - fail the statement
                 }
@@ -407,12 +407,10 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                   value = RegoNull.INSTANCE;
                 }
                 frame.setLocal(ds.getTarget(), value);
-                if (srcDataDerived) {
-                  frame.markDataDerived(ds.getTarget());
-                }
+                frame.setDataDerived(ds.getTarget(), srcDataDerived);
               } else if (source instanceof RegoArray) {
                 RegoArray ra = (RegoArray) source;
-                final int index = ra.elementIndex(key);
+                final int index = srcDataDerived && key instanceof RegoString ? dataElementIndex(ra, (RegoString) key) : ra.elementIndex(key);
                 if (index < 0) {
                   return false;
                 }
@@ -421,9 +419,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                   value = RegoNull.INSTANCE;
                 }
                 frame.setLocal(ds.getTarget(), value);
-                if (srcDataDerived) {
-                  frame.markDataDerived(ds.getTarget());
-                }
+                frame.setDataDerived(ds.getTarget(), srcDataDerived);
               } else if (source instanceof RegoNumber) {
                 return false;
               } else if (source instanceof RegoBoolean) {
@@ -505,6 +501,7 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                 return false;
               }
               RegoValue source = frame.getLocal(ss.getSource());
+              frame.setDataDerived(ss.getValue(), frame.isDataDerived(ss.getSource()) && !ctx.isWithValue(source));
               if (source instanceof RegoSet) {
                 RegoSet rs = (RegoSet) source;
                 if (rs.getValue().isEmpty()) {
@@ -698,13 +695,22 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
                 path =
                         ws.getPath().stream().map(i -> ctx.staticStrings.get(i)).toArray(String[]::new);
               }
-              RegoValue patch = resolveOperand(ws.getValue(), ctx, frame);
-              int replaceLocal = ws.getLocal();
-              RegoValue patchedLocal = patchRegoValue(frame.getLocal(replaceLocal), patch, path);
+              final int replaceLocal = ws.getLocal();
+              final RegoValue supplied = resolveOperand(ws.getValue(), ctx, frame);
+              final boolean dataTarget = frame.isDataDerived(replaceLocal);
+              final RegoValue patch = dataTarget ? ctx.registerWithValue(supplied) : supplied;
+              final RegoValue patchedLocal = patchRegoValue(frame.getLocal(replaceLocal), patch, path);
 
-              RegoValue oldLocal = frame.setLocal(replaceLocal, patchedLocal);
-              boolean success = evaluateBlock(withBlock, 0, frame, ctx);
-              frame.setLocal(replaceLocal, oldLocal);
+              final RegoValue oldLocal = frame.setLocal(replaceLocal, patchedLocal);
+              final boolean success;
+              try {
+                success = evaluateBlock(withBlock, 0, frame, ctx);
+              } finally {
+                frame.setLocal(replaceLocal, oldLocal);
+                if (dataTarget) {
+                  ctx.removeWithValue(patch);
+                }
+              }
               if (!success) {
                 return false;
               }
@@ -808,6 +814,12 @@ public class Evaluator implements io.github.open_policy_agent.opa.rego.Evaluator
         return intermediate;
       }
     }
+  }
+
+  /** OPA reads a string key into data as a number: whole-number text naming an index inside the array. */
+  private static int dataElementIndex(RegoArray array, RegoString key) {
+    final Long index = TypeUtils.atoi64(key.getValue());
+    return index == null ? -1 : array.elementIndex(index.longValue());
   }
 
   private static RegoBigInt intValue(long value) {

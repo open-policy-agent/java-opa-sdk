@@ -107,6 +107,15 @@ public class Frame {
     dataLocals[local] = true;
   }
 
+  /** Sets whether a local is data-derived, clearing a flag an earlier pass of the same statement left. */
+  public void setDataDerived(int local, boolean derived) {
+    if (derived) {
+      markDataDerived(local);
+    } else if (dataLocals != null && local >= 0 && local < dataLocals.length) {
+      dataLocals[local] = false;
+    }
+  }
+
   public boolean isDataDerived(int local) {
     return dataLocals != null && local >= 0 && local < dataLocals.length && dataLocals[local];
   }
