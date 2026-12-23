@@ -289,6 +289,8 @@ nd_builtin_cache: true
 |-------|------|---------|-------------|
 | `url` | string | - | Base URL of the service |
 | `credentials.bearer.token` | string | - | Bearer token for authentication |
+| `credentials.bearer.token_path` | path | - | File holding the bearer token, read on every request so a rotated token takes effect without a restart. Cannot be set together with `token` |
+| `credentials.bearer.scheme` | string | `Bearer` | Authentication scheme sent in the `Authorization` header |
 | `credentials.client_tls.cert` | path | - | PEM file path with the client certificate (mTLS) |
 | `credentials.client_tls.private_key` | path | - | PKCS#8 PEM file path with the client private key |
 | `credentials.client_tls.private_key_passphrase` | string | - | (Reserved — encrypted PEM keys not supported. Use a JKS / PKCS#12 keystore instead.) |
