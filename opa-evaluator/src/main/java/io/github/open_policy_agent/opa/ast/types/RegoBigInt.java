@@ -63,13 +63,6 @@ public class RegoBigInt implements RegoValue, RegoNumber {
     } else if (o instanceof RegoDecimal) {
       RegoDecimal d = (RegoDecimal) o;
       return RegoDecimal.equalsInteger(d.getValue(), value);
-    } else if (o instanceof RegoString) {
-      RegoString s = (RegoString) o;
-      try {
-        return new BigInteger(s.getValue()).equals(value);
-      } catch (NumberFormatException e) {
-        return false;
-      }
     } else {
       return false;
     }

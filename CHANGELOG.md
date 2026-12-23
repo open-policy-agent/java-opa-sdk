@@ -18,6 +18,7 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - `BuiltinRegistry.AllBuiltIns` is renamed to `ALL_BUILTINS`, and the `TypeMarker` constant on each IR type (`AnyType`,
   `StringType`, ...) to `TYPE_MARKER`, following Java naming conventions. Every Checkstyle check now fails the build, not
   just indentation and method names ([#353](https://github.com/open-policy-agent/java-opa-sdk/pull/353)) authored by @sspaink
+- `RegoString.equals` is false for every `RegoInt32`, `RegoBigInt` and `RegoDecimal`, and those types are false for a `RegoString`. A string such as `"1"` used to equal the number `1` when a `RegoString` was compared with a `RegoBigInt` or `RegoDecimal` (and in scans of arrays and sets), which let a request that sends a string pass a numeric check; callers that relied on that must convert explicitly ([#385](https://github.com/open-policy-agent/java-opa-sdk/pull/385)) authored by @kroekle
 
 ### Runtime, SDK, Tooling
 
@@ -41,6 +42,7 @@ project adheres to [Semantic Versioning](http://semver.org/).
 - `Opa.Builder.build()` stops the plugins it initialized when it fails, so a failed build no longer leaves their scheduler threads (`opa-status-scheduler` and the like) running. The original exception is rethrown unchanged ([#357](https://github.com/open-policy-agent/java-opa-sdk/pull/357)) authored by @kroekle
 - Indexing an array with anything but a whole number inside it is now undefined, as in OPA, instead of throwing or returning the wrong element. A key written as `1e0` in JSON input still finds the element, because the parser drops the text ([#377](https://github.com/open-policy-agent/java-opa-sdk/pull/377)) authored by @kroekle
 - Integer arguments and array indexes are read as OPA reads them: whole numbers such as `1.0` or a division result, up to 64 bits. `object.get` returns its default instead of a wrapped or truncated element for a path index such as `4294967296` or `1.5`, the three-argument `in` matches a `1.0` key, and `substring` and `array.slice` accept `1.0` and bounds beyond an int ([#378](https://github.com/open-policy-agent/java-opa-sdk/pull/378)) authored by @kroekle
+- A string no longer equals a number, as in OPA. `1 in ["1"]`, `input.s in [1, 1.5]`, a filter such as `[x | some x in nums; input.s == x]` and a number then a string written to the same object key no longer treat `"1"` as `1`, whichever operand comes first. `RegoString.equals` and the number types no longer parse each other, so a request that sends a string where a number is expected can no longer pass a numeric check ([#385](https://github.com/open-policy-agent/java-opa-sdk/pull/385)) authored by @kroekle
 
 ## 0.10.0
 
