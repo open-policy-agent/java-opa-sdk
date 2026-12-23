@@ -441,14 +441,19 @@ public class JsonBuiltins implements BuiltinProvider {
     if (segment.isIntegralNumber()) {
       return segment.canConvertToInt() ? Integer.valueOf(segment.asInt()) : null;
     }
-    if (segment.isTextual() && segment.asText().matches("-?\\d+")) {
-      try {
-        return Integer.valueOf(segment.asText());
-      } catch (NumberFormatException e) {
-        return null;
-      }
+    return segment.isFloatingPointNumber() || segment.isString() ? arrayIndexOf(segment.asString(), segment.isNumber()) : null;
+  }
+
+  /**
+   * The array index a path token names as OPA reads it: a whole number, which may be written with a sign or a fraction ("+1", "1.0").
+   * Text with a leading zero is not an index, but a number written as 0.0 is, which is why the caller says which one it has.
+   */
+  private static Integer arrayIndexOf(String token, boolean writtenAsNumber) {
+    if (!writtenAsNumber && token.length() > 1 && token.charAt(0) == '0') {
+      return null;
     }
-    return null;
+    final Long index = TypeUtils.atoi64(token);
+    return index != null && index >= Integer.MIN_VALUE && index <= Integer.MAX_VALUE ? Integer.valueOf(index.intValue()) : null;
   }
 
   /**
@@ -981,21 +986,24 @@ public class JsonBuiltins implements BuiltinProvider {
     JsonNode current = document;
     StringBuilder resolvedPath = new StringBuilder();
 
-    for (String segment : segments) {
+    for (int position = 0; position < segments.length; position++) {
+      final String segment = segments[position];
       // Unescape segment per RFC 6901
       String unescaped = segment.replace("~1", "/").replace("~0", "~");
 
       if (current != null && current.isArray()) {
         // Try to parse as index first
-        try {
-          int index = Integer.parseInt(unescaped);
+        final boolean numberSegment = pathNode.isArray() && pathNode.get(position).isFloatingPointNumber();
+        final Integer parsedIndex = arrayIndexOf(unescaped, numberSegment);
+        if (parsedIndex != null) {
+          final int index = parsedIndex;
           resolvedPath.append("/").append(index);
           if (index >= 0 && index < current.size()) {
             current = current.get(index);
           } else {
             current = null;
           }
-        } catch (NumberFormatException e) {
+        } else {
           // Not a number - search for value in array
           boolean found = false;
           for (int i = 0; i < current.size(); i++) {
@@ -1416,6 +1424,25 @@ public class JsonBuiltins implements BuiltinProvider {
     return TypeUtils.decodedString(str);
   }
 
+  /**
+   * Joins the segments of an array path, or returns null when one is not a string. OPA never matches a number
+   * segment against a key or an index, so such a path names nothing. For json.filter OPA still keeps the containers
+   * on the way to it ({"a": []} for ["a", 1]) where this keeps nothing.
+   */
+  private static String joinSegments(RegoArray path) {
+    final StringBuilder joined = new StringBuilder();
+    for (RegoValue segment : path.getValues()) {
+      if (!(segment instanceof RegoString)) {
+        return null;
+      }
+      if (joined.length() > 0) {
+        joined.append("/");
+      }
+      joined.append(((RegoString) segment).getValue());
+    }
+    return joined.toString();
+  }
+
   /** Extracts paths from a RegoArray or RegoSet. */
   private Set<String> extractPaths(RegoValue pathsArg, boolean sortedSets) {
     Set<String> paths = sortedSets ? new LinkedHashSet<>() : new HashSet<>();
@@ -1427,18 +1454,10 @@ public class JsonBuiltins implements BuiltinProvider {
           paths.add(((RegoString) path).getValue());
         } else if (path instanceof RegoArray) {
           // Path can be an array of path segments
-          RegoArray pathArray = (RegoArray) path;
-          StringBuilder sb = new StringBuilder();
-          for (int i = 0; i < pathArray.length(); i++) {
-            RegoValue segment = pathArray.getValues().get(i);
-            if (segment instanceof RegoString) {
-              if (sb.length() > 0) {
-                sb.append("/");
-              }
-              sb.append(((RegoString) segment).getValue());
-            }
+          final String joined = joinSegments((RegoArray) path);
+          if (joined != null) {
+            paths.add(joined);
           }
-          paths.add(sb.toString());
         }
       }
     } else if (pathsArg instanceof RegoArray) {
@@ -1448,18 +1467,10 @@ public class JsonBuiltins implements BuiltinProvider {
         if (path instanceof RegoString) {
           paths.add(((RegoString) path).getValue());
         } else if (path instanceof RegoArray) {
-          RegoArray pathArray = (RegoArray) path;
-          StringBuilder sb = new StringBuilder();
-          for (int j = 0; j < pathArray.length(); j++) {
-            RegoValue segment = pathArray.getValues().get(j);
-            if (segment instanceof RegoString) {
-              if (sb.length() > 0) {
-                sb.append("/");
-              }
-              sb.append(((RegoString) segment).getValue());
-            }
+          final String joined = joinSegments((RegoArray) path);
+          if (joined != null) {
+            paths.add(joined);
           }
-          paths.add(sb.toString());
         }
       }
     }
