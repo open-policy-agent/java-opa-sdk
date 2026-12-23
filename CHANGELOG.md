@@ -40,6 +40,7 @@ project adheres to [Semantic Versioning](http://semver.org/).
   times. This cuts evaluation time by about 30% on both the rbac and inventory benchmarks ([#354](https://github.com/open-policy-agent/java-opa-sdk/pull/354)) authored by @sspaink
 - `Opa.Builder.build()` stops the plugins it initialized when it fails, so a failed build no longer leaves their scheduler threads (`opa-status-scheduler` and the like) running. The original exception is rethrown unchanged ([#357](https://github.com/open-policy-agent/java-opa-sdk/pull/357)) authored by @kroekle
 - Indexing an array with anything but a whole number inside it is now undefined, as in OPA, instead of throwing or returning the wrong element. A key written as `1e0` in JSON input still finds the element, because the parser drops the text ([#377](https://github.com/open-policy-agent/java-opa-sdk/pull/377)) authored by @kroekle
+- Bearer credentials support OPA's `token_path` and `scheme`. A service configured with `token_path` used to send no `Authorization` header; the file is now read on every request, so a rotated token takes effect without a restart. `scheme` defaults to `Bearer`, and setting both `token` and `token_path` is rejected, as in OPA ([#370](https://github.com/open-policy-agent/java-opa-sdk/pull/370)) authored by @shichen521
 
 ## 0.10.0
 
