@@ -1,5 +1,6 @@
 package io.github.open_policy_agent.opa.ast.builtin.impls;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Map;
 import java.util.function.BiFunction;
@@ -20,6 +21,11 @@ import io.github.open_policy_agent.opa.rego.EvaluationContext;
 import io.github.open_policy_agent.opa.rego.TypeError;
 
 public class CastBuiltins {
+
+  // OPA's limit on the binary exponent of a number, maxNumberExp in v1/ast/term.go
+  private static final int MAX_BINARY_EXPONENT = 100_000;
+  // A decimal digit takes at most 4 bits, so this many digits plus this large an exponent stay well within the limit
+  private static final int SMALL_EXPONENT = MAX_BINARY_EXPONENT / 8;
 
   public static Map<String, BiFunction<EvaluationContext, RegoValue[], RegoValue>> builtins() {
     CastBuiltins instance = new CastBuiltins();
@@ -65,6 +71,7 @@ public class CastBuiltins {
             throw new TypeError("operand 1 must be valid number string but got " + s);
           }
         }
+        checkExponent(s);
         return result;
       } catch (BuiltinError e) {
         throw e;
@@ -72,5 +79,37 @@ public class CastBuiltins {
     } else {
       throw new TypeError("expected number, boolean, or string, got " + args[0].getTypeName());
     }
+  }
+
+  /**
+   * Rejects a number too close to zero for OPA, as {@code ast.NumberChecked} does. Numbers too far from
+   * zero are infinite as a double, so they are rejected before this.
+   */
+  private static void checkExponent(String number) {
+    final int marker = Math.max(number.indexOf('e'), number.indexOf('E'));
+    if (marker < 0 || number.indexOf('x') >= 0 || number.indexOf('X') >= 0) {
+      return; // no exponent, or a hexadecimal float, where 'e' is a digit
+    }
+    final BigDecimal mantissa;
+    final long exponent;
+    try {
+      exponent = Long.parseLong(number.substring(marker + 1));
+      if (marker < SMALL_EXPONENT && exponent > -SMALL_EXPONENT) {
+        return;
+      }
+      mantissa = new BigDecimal(number.substring(0, marker));
+    } catch (NumberFormatException e) {
+      throw new BuiltinError("invalid number: invalid float");
+    }
+    // The first check keeps a huge exponent from being written out in full by the second.
+    if (mantissa.signum() != 0
+        && (exponent < -MAX_BINARY_EXPONENT - marker || isBelowLimit(mantissa.scaleByPowerOfTen((int) exponent)))) {
+      throw new BuiltinError("invalid number: number too big");
+    }
+  }
+
+  // A value with binary exponent e is at least 2^(e-1)
+  private static boolean isBelowLimit(BigDecimal value) {
+    return value.abs().multiply(BigDecimal.valueOf(2).pow(MAX_BINARY_EXPONENT + 1)).compareTo(BigDecimal.ONE) < 0;
   }
 }
