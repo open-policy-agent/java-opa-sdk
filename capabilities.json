@@ -1462,6 +1462,23 @@
       }
     }
   }, {
+    "name" : "json.pointer_escape",
+    "description" : "Escapes a string for use as a JSON Pointer reference token.",
+    "categories" : [ "encoding" ],
+    "decl" : {
+      "type" : "function",
+      "args" : [ {
+        "type" : "string",
+        "name" : "x",
+        "description" : "the string to escape"
+      } ],
+      "result" : {
+        "type" : "string",
+        "name" : "y",
+        "description" : "`x` with `~` and `/` escaped as `~0` and `~1`"
+      }
+    }
+  }, {
     "name" : "json.remove",
     "description" : "Removes object keys by the given list of JSON Pointers.",
     "categories" : [ "encoding" ],
