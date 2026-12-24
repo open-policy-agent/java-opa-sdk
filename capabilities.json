@@ -2986,6 +2986,23 @@
       }
     }
   }, {
+    "name" : "trace",
+    "description" : "Emits a note event with the given message when tracing is enabled.",
+    "categories" : [ "tracing" ],
+    "decl" : {
+      "type" : "function",
+      "args" : [ {
+        "type" : "string",
+        "name" : "note",
+        "description" : "the note to include"
+      } ],
+      "result" : {
+        "type" : "boolean",
+        "name" : "result",
+        "description" : "always true"
+      }
+    }
+  }, {
     "name" : "trim",
     "description" : "Returns `value` with all leading or trailing instances of the `cutset` characters removed.",
     "categories" : [ "strings" ],

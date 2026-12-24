@@ -23,6 +23,7 @@ import io.github.open_policy_agent.opa.ast.builtin.impls.PrintBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.SetBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.StringBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.TemplateStringBuiltins;
+import io.github.open_policy_agent.opa.ast.builtin.impls.TraceBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.TypeBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.UUIDBuiltins;
 import io.github.open_policy_agent.opa.ast.builtin.impls.UnitsBuiltins;
@@ -54,6 +55,7 @@ public class BuiltinRegistry {
     OpaBuiltins.class,
     GlobBuiltins.class,
     TemplateStringBuiltins.class,
+    TraceBuiltins.class,
   };
 
   public static final Map<String, BiFunction<EvaluationContext, RegoValue[], RegoValue>>
