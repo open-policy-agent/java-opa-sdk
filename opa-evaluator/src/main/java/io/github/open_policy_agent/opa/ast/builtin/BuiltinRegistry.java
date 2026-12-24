@@ -112,8 +112,9 @@ public class BuiltinRegistry {
 
     for (Descriptor descriptor : capabilities.builtins) {
       if (!ALL_BUILTINS.containsKey(descriptor.name)) {
-        throw new UnsupportedOperationException(
-            "Unknown BuiltIn: " + descriptor.name); // TODO: Maybe a custom error type for this?
+        // Capabilities published for OPA also list compiler/planner builtins (eq, assign, print,
+        // rego.metadata.*) that are handled by OPA itself and not implemented by the SDK.
+        continue;
       }
       builtIns.put(descriptor.name, ALL_BUILTINS.get(descriptor.name));
     }
